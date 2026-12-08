@@ -1,0 +1,111 @@
+"""Build the book: a website and an epub in _book/.
+
+Chapters are written in plain GitHub Markdown so they read well on GitHub:
+Mermaid diagrams use ```mermaid fences and boxes use GitHub alerts
+(> [!TIP], > [!WARNING], ...). Quarto needs its own syntax for both, so this
+script copies the sources into .build/, converts them, and runs Quarto there.
+
+Usage:  uv run tools/build.py
+"""
+
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BUILD = ROOT / ".build"
+OUT = ROOT / "_book"
+
+SOURCES = ["_quarto.yml", "index.md", "glossary.md", "book"]
+
+ALERT = re.compile(r"^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$")
+BOLD_LINE = re.compile(r"^\*\*(.+?)\*\*$")
+FENCE = re.compile(r"^(`{3,}|~{3,})(.*)$")
+MD_LINK = re.compile(r"\]\((?!https?://|mailto:|#)([^)\s#]+)\.md(#[^)\s]*)?\)")
+
+
+def convert_alert(lines: list[str]) -> list[str]:
+    """Turn one GitHub alert blockquote into a Quarto callout."""
+    kind = ALERT.match(lines[0]).group(1).lower()
+    body = [line[2:] if line.startswith("> ") else line[1:] for line in lines[1:]]
+    title = ""
+    if body and (m := BOLD_LINE.match(body[0].strip())):
+        title = f' title="{m.group(1)}"'
+        body = body[1:]
+    return [f"::: {{.callout-{kind}{title}}}", *body, ":::"]
+
+
+def convert(text: str, *, unnumbered: bool = False) -> str:
+    """Convert GitHub Markdown to Quarto Markdown, leaving code blocks alone."""
+    out: list[str] = []
+    lines = text.split("\n")
+    fence = None  # the marker that opened the current code block
+    first_heading_done = False
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        m = FENCE.match(line)
+        if fence:
+            if m and m.group(1).startswith(fence) and not m.group(2).strip():
+                fence = None
+            out.append(line)
+        elif m:
+            fence = m.group(1)
+            info = m.group(2).strip()
+            out.append(f"{fence}{{mermaid}}" if info == "mermaid" else line)
+        elif ALERT.match(line):
+            block = [line]
+            while i + 1 < len(lines) and lines[i + 1].startswith(">"):
+                i += 1
+                block.append(lines[i])
+            out.extend(convert_alert(block))
+        else:
+            if unnumbered and not first_heading_done and line.startswith("# "):
+                line += " {.unnumbered}"
+                first_heading_done = True
+            out.append(MD_LINK.sub(lambda k: f"]({k.group(1)}.qmd{k.group(2) or ''})", line))
+        i += 1
+    return "\n".join(out)
+
+
+def prepare() -> None:
+    shutil.rmtree(BUILD, ignore_errors=True)
+    BUILD.mkdir()
+    for name in SOURCES:
+        src = ROOT / name
+        if src.is_dir():
+            shutil.copytree(src, BUILD / name, ignore=shutil.ignore_patterns("__pycache__"))
+        else:
+            shutil.copy2(src, BUILD / name)
+
+    for md in BUILD.rglob("*.md"):
+        text = convert(md.read_text(encoding="utf-8"), unnumbered=md == BUILD / "index.md")
+        md.with_suffix(".qmd").write_text(text, encoding="utf-8")
+        md.unlink()
+
+    config = BUILD / "_quarto.yml"
+    config.write_text(
+        re.sub(r"(?m)^(\s*-\s+\S+)\.md\s*$", r"\1.qmd", config.read_text(encoding="utf-8")),
+        encoding="utf-8",
+    )
+
+
+def main() -> int:
+    prepare()
+    result = subprocess.run(["quarto", "render", *sys.argv[1:]], cwd=BUILD)
+    if result.returncode != 0:
+        return result.returncode
+    shutil.rmtree(OUT, ignore_errors=True)
+    shutil.copytree(BUILD / "_book", OUT)
+    print(f"\nBuilt: {OUT / 'index.html'}")
+    for epub in OUT.glob("*.epub"):
+        print(f"Built: {epub}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
