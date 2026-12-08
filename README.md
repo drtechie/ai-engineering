@@ -20,7 +20,6 @@ Every concept chapter has the same parts:
 - **Working Python** you can run
 - **Gotchas**, marked so they stand out
 - **Quick takeaway** box
-- **What confused me**: the wrong picture I had before, and what corrected it
 - **Chapter test**: explain it in five sentences, then rebuild it from an empty file
 - **What changed**: dated revisions
 
@@ -34,7 +33,7 @@ Status: 🔲 planned · ✏️ draft · ✅ published
 
 | # | Chapter | Status |
 |---|---|---|
-| 1 | [How an LLM works](book/part-1-foundations/01-how-an-llm-works/index.md) | 🔲 |
+| 1 | [How an LLM works](book/part-1-foundations/01-how-an-llm-works/index.md) | ✏️ |
 | 2 | [Prompting reliably](book/part-1-foundations/02-prompting-reliably/index.md) | 🔲 |
 | 3 | [Structured outputs](book/part-1-foundations/03-structured-outputs/index.md) | 🔲 |
 | 4 | [Design: a support-ticket triage and reply-drafting service](book/part-1-foundations/04-design-ticket-triage/index.md) | 🔲 |

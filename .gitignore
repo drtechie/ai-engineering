@@ -21,3 +21,8 @@ __pycache__/
 
 # Build working folder
 /.build/
+
+# Secrets
+.env
+.env.*
+!.env.example
