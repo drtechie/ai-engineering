@@ -3,7 +3,9 @@ name = "ai-engineering-book"
 version = "0.1.0"
 description = "A personal book on applied AI engineering, learned by teaching."
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "anthropic>=2.18.0",
+]
 
 [dependency-groups]
 dev = ["quarto-cli>=1.11"]

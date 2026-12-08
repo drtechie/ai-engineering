@@ -37,9 +37,9 @@ uv run book/part-N-name/NN-chapter-slug/code/example.py
 > **Gotcha**
 > What looks right and fails in practice, and how to notice it.
 
-## What confused me
+## What confused me (optional)
 
-The wrong picture I had before, and what corrected it.
+Include this only when there is a real story to tell: the wrong picture I had before, and what corrected it. Otherwise delete the section.
 
 > [!TIP]
 > **Quick takeaway**
