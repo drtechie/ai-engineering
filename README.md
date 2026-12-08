@@ -1,0 +1,109 @@
+# AI Engineering, Learned by Teaching
+
+> Working title. A personal book on applied AI engineering, written one chapter at a time.
+
+I learn a concept best when I have to teach it. This book is me learning applied AI engineering in public: I explain each concept as simply as I can, then build it in working Python.
+
+It is a living document. I come back to chapters to add what I have learned since, swap in better examples and fix mistakes. Every chapter keeps a dated list of what changed.
+
+## Who this is for
+
+Engineers who know software but are new to building with LLMs. If you already build AI systems, the design chapters at the end of each part are the place to start.
+
+## How a chapter works
+
+Every concept chapter has the same parts:
+
+- **Simple explanation** of the concept
+- **Diagram**
+- **Real-world example**
+- **Working Python** you can run
+- **Gotchas**, marked so they stand out
+- **Quick takeaway** box
+- **What confused me**: the wrong picture I had before, and what corrected it
+- **Chapter test**: explain it in five sentences, then rebuild it from an empty file
+- **What changed**: dated revisions
+
+Each part ends with a **design chapter** that uses the part's concepts on one production-scale system. It gives the requirements and scale, rough estimates for cost and latency, an architecture diagram, the trade-offs, how the system fails, and a small runnable slice of the design. I label what I built and measured, and what I only reasoned out on paper.
+
+## Contents
+
+Status: 🔲 planned · ✏️ draft · ✅ published
+
+### Part 1: Foundations
+
+| # | Chapter | Status |
+|---|---|---|
+| 1 | [How an LLM works](book/part-1-foundations/01-how-an-llm-works/index.md) | 🔲 |
+| 2 | [Prompting reliably](book/part-1-foundations/02-prompting-reliably/index.md) | 🔲 |
+| 3 | [Structured outputs](book/part-1-foundations/03-structured-outputs/index.md) | 🔲 |
+| 4 | [Design: a support-ticket triage and reply-drafting service](book/part-1-foundations/04-design-ticket-triage/index.md) | 🔲 |
+
+### Part 2: Retrieval
+
+| # | Chapter | Status |
+|---|---|---|
+| 5 | [Embeddings and vector search](book/part-2-retrieval/01-embeddings-and-vector-search/index.md) | 🔲 |
+| 6 | [Better retrieval](book/part-2-retrieval/02-better-retrieval/index.md) | 🔲 |
+| 7 | [A RAG pipeline end to end](book/part-2-retrieval/03-rag-pipeline-end-to-end/index.md) | 🔲 |
+| 8 | [Design: question answering over a large policy and contract archive](book/part-2-retrieval/04-design-policy-archive-qa/index.md) | 🔲 |
+
+### Part 3: Tools and agents
+
+| # | Chapter | Status |
+|---|---|---|
+| 9 | [Tool use](book/part-3-tools-and-agents/01-tool-use/index.md) | 🔲 |
+| 10 | [The agent loop](book/part-3-tools-and-agents/02-the-agent-loop/index.md) | 🔲 |
+| 11 | [Long-running agents](book/part-3-tools-and-agents/03-long-running-agents/index.md) | 🔲 |
+| 12 | [Context and memory](book/part-3-tools-and-agents/04-context-and-memory/index.md) | 🔲 |
+| 13 | [Multi-agent systems](book/part-3-tools-and-agents/05-multi-agent-systems/index.md) | 🔲 |
+| 14 | [Design: an agent that upgrades a dependency and opens a pull request](book/part-3-tools-and-agents/06-design-dependency-upgrade-agent/index.md) | 🔲 |
+
+### Part 4: Trust
+
+| # | Chapter | Status |
+|---|---|---|
+| 15 | [Evals](book/part-4-trust/01-evals/index.md) | 🔲 |
+| 16 | [Security and guardrails](book/part-4-trust/02-security-and-guardrails/index.md) | 🔲 |
+| 17 | [Design: an eval and guardrail gate for every prompt change](book/part-4-trust/03-design-release-gate/index.md) | 🔲 |
+
+### Part 5: Production
+
+| # | Chapter | Status |
+|---|---|---|
+| 18 | [Cost and latency](book/part-5-production/01-cost-and-latency/index.md) | 🔲 |
+| 19 | [Observability and reliability](book/part-5-production/02-observability-and-reliability/index.md) | 🔲 |
+| 20 | [Design: from prototype to a fixed cost and latency budget](book/part-5-production/03-design-prototype-to-budget/index.md) | 🔲 |
+
+## What this book leaves out
+
+It covers core applied AI only. General backend and deployment topics appear only where they touch LLMs. Fine-tuning internals, model serving internals and tours of specific frameworks get a glossary line at most.
+
+## Reading the book
+
+- **On GitHub:** open any chapter from the contents above.
+- **As a website or epub:** build it yourself with the steps below.
+
+## Building the book
+
+You need [uv](https://docs.astral.sh/uv/) and Google Chrome (used to draw the diagrams for the epub).
+
+```bash
+uv sync
+uv run tools/build.py
+```
+
+This writes the website to `_book/index.html` and the epub to `_book/ai-engineering.epub`.
+
+## How the repo is organised
+
+| Path | What it holds |
+|---|---|
+| `book/part-N-name/NN-chapter/index.md` | One chapter. Its runnable Python goes in a `code/` folder beside it, and hand-drawn images in `images/`. |
+| `index.md` | The book's opening page. |
+| `glossary.md` | Short entries for topics without a chapter. |
+| `templates/` | Starting points for a concept chapter and a design chapter. |
+| `_quarto.yml` | Chapter order and output formats. |
+| `tools/build.py` | Converts the chapters for [Quarto](https://quarto.org) and builds the website and epub. |
+
+Chapters are plain GitHub Markdown. Diagrams are [Mermaid](https://mermaid.js.org) code blocks, and boxes are GitHub alerts (`> [!TIP]`, `> [!WARNING]`).

@@ -1,0 +1,23 @@
+# Private tooling and planning notes: the public repo holds only the book
+_bmad/
+_bmad-output/
+.claude/
+skills-lock.json
+creative/
+.playwright-mcp/
+
+# Quarto build output
+/.quarto/
+/_book/
+/_site/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Build working folder
+/.build/

@@ -1,0 +1,51 @@
+# Book configuration. Build with: uv run tools/build.py
+# Chapters are plain GitHub Markdown; tools/build.py converts them for Quarto.
+project:
+  type: book
+  output-dir: _book
+
+book:
+  title: "AI Engineering, Learned by Teaching"
+  author: "Mithun James"
+  output-file: "ai-engineering"
+  chapters:
+    - index.md
+    - part: "Part 1: Foundations"
+      chapters:
+        - book/part-1-foundations/01-how-an-llm-works/index.md
+        - book/part-1-foundations/02-prompting-reliably/index.md
+        - book/part-1-foundations/03-structured-outputs/index.md
+        - book/part-1-foundations/04-design-ticket-triage/index.md
+    - part: "Part 2: Retrieval"
+      chapters:
+        - book/part-2-retrieval/01-embeddings-and-vector-search/index.md
+        - book/part-2-retrieval/02-better-retrieval/index.md
+        - book/part-2-retrieval/03-rag-pipeline-end-to-end/index.md
+        - book/part-2-retrieval/04-design-policy-archive-qa/index.md
+    - part: "Part 3: Tools and agents"
+      chapters:
+        - book/part-3-tools-and-agents/01-tool-use/index.md
+        - book/part-3-tools-and-agents/02-the-agent-loop/index.md
+        - book/part-3-tools-and-agents/03-long-running-agents/index.md
+        - book/part-3-tools-and-agents/04-context-and-memory/index.md
+        - book/part-3-tools-and-agents/05-multi-agent-systems/index.md
+        - book/part-3-tools-and-agents/06-design-dependency-upgrade-agent/index.md
+    - part: "Part 4: Trust"
+      chapters:
+        - book/part-4-trust/01-evals/index.md
+        - book/part-4-trust/02-security-and-guardrails/index.md
+        - book/part-4-trust/03-design-release-gate/index.md
+    - part: "Part 5: Production"
+      chapters:
+        - book/part-5-production/01-cost-and-latency/index.md
+        - book/part-5-production/02-observability-and-reliability/index.md
+        - book/part-5-production/03-design-prototype-to-budget/index.md
+  appendices:
+    - glossary.md
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+  epub:
+    toc: true
