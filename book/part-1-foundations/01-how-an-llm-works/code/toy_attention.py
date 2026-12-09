@@ -54,3 +54,15 @@ if __name__ == "__main__":
         for word, weight in zip(sentence, weights):
             print(f"  'bank' pays {weight:.0%} of its attention to {word!r}")
         print(f"  'bank' after attention:  money={new_vector[0]:.2f}  nature={new_vector[1]:.2f}")
+
+    # Attention weights always add up to 1, so more words means less for each.
+    # We pad the sentence with filler words and watch 'river' lose its share.
+    print("\nthe river bank, with filler words added in front:")
+    for filler in (0, 10, 100, 1000):
+        sentence = ["the"] * filler + ["the", "river", "bank"]
+        weights, new_vector = attend(sentence, position=len(sentence) - 1)
+        to_river = weights[-2]
+        print(
+            f"  {filler:4} filler words: {to_river:4.0%} of attention on 'river', "
+            f"nature={new_vector[1]:.2f}"
+        )

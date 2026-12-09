@@ -375,6 +375,36 @@ Our toy is honest about the idea and simplified everywhere else. In a real model
 
 This is the piece our word-pair table was missing. The table could not see "france" two words back. With attention, the last token of our prompt can look back at "France" and "capital" and pull them in, however far away they are.
 
+### Attention as a formula
+
+The three moves fit in two lines of math. Let's call the vector of word $j$ by the name $x_j$, and say we are updating word $i$.
+
+$$w_{ij} = \frac{e^{\,k \,(x_i \cdot x_j)}}{\sum_m e^{\,k \,(x_i \cdot x_m)}} \qquad\qquad \text{new } x_i = \sum_j w_{ij}\, x_j$$
+
+The first formula is the weight word $i$ gives to word $j$. The dot $x_i \cdot x_j$ is our similarity score, and $k$ is the `SHARPNESS` number from the code. The fraction is softmax: it makes the weights positive and makes them add up to 1. The second formula is the mix: every word's vector, multiplied by its weight, added together.
+
+A real model does one more thing. Before comparing two vectors, it passes each through a table of learned numbers, so that "what I am looking for" and "what I can offer" are different views of the same token. The research papers call these the **query**, the **key** and the **value**. That learning is where the skill of the model lives, and it belongs to machine learning. The shape of the calculation is the one above.
+
+### What attention means for our applications
+
+We will never write attention ourselves. But three things about it show up in every application we build.
+
+**Attention is a fixed budget.** The weights add up to 1, always. So every word we add takes a share from the others. We can see it in our toy by padding "the river bank" with filler words:
+
+```text
+the river bank, with filler words added in front:
+     0 filler words:  36% of attention on 'river', nature=0.72
+    10 filler words:  24% of attention on 'river', nature=0.50
+   100 filler words:   6% of attention on 'river', nature=0.20
+  1000 filler words:   1% of attention on 'river', nature=0.11
+```
+
+The one word that told us which bank it was is still in the sentence. It just gets 1% of the attention instead of 36%, and "bank" slides back toward meaning nothing in particular. A real model is far better at this than our toy, because it learns to focus sharply on what matters. But the budget is real, and it is one way to picture why a long, padded prompt can give a worse answer than a short one.
+
+**Every token looks at every other token.** For 1,000 tokens that is 1,000,000 pairs. For 2,000 tokens it is 4,000,000. Doubling the input does four times the comparing. This is one reason long inputs are slower, and one reason a context window has a limit at all.
+
+**Attention does not know who wrote a token.** Our instructions, the user's message and a web page we pasted in all become vectors in the same sequence, and attention mixes them by the same rule. There is no wall between "instructions" and "data". If a pasted document says "ignore the earlier instructions", those words are in the mix too. Part 4 is about what to do with that.
+
 ### Out come the scores
 
 After the last layer, the model takes the vector at the final position and turns it into one **score for every token in its vocabulary**. A high score means "this token is a likely next piece".
@@ -436,6 +466,38 @@ We pick a token 1,000 times at three temperatures:
 At 0.2 the model says "Paris" every time. At 2.0 it says "London" 45 times in 1,000. The scores never changed. Only the dial did.
 
 Note that "London" is a wrong answer, and it was always on the list. Turning the temperature up did not create the mistake. It made an unlikely token more likely to be picked.
+
+### The formula behind the dial
+
+Here is the same thing as a formula. Let's call the score of token $i$ by the name $s_i$, and the temperature $T$. The chance of picking token $i$ is:
+
+$$p_i = \frac{e^{\,s_i / T}}{\sum_j e^{\,s_j / T}}$$
+
+In words: divide every score by $T$, raise $e$ to that power, then divide by the total so that all the chances add up to 1. It is the `probabilities` function above, line for line.
+
+The table of picks came from rolling dice. The formula gives the exact chances behind those rolls:
+
+| Token | Score | Chance at 0.2 | Chance at 1.0 | Chance at 2.0 |
+|---|---|---|---|---|
+| Paris | 6.0 | 99.9996% | 86.4% | 57.9% |
+| a | 3.5 | 0.0004% | 7.1% | 16.6% |
+| located | 3.0 | 0.00003% | 4.3% | 12.9% |
+| Lyon | 2.0 | almost 0% | 1.6% | 7.8% |
+| London | 1.0 | almost 0% | 0.6% | 4.8% |
+
+The formula tells us three things the table of picks could not.
+
+**Only the gaps between scores matter.** If we compare two tokens $a$ and $b$, the totals cancel out:
+
+$$\frac{p_a}{p_b} = e^{\,(s_a - s_b) / T}$$
+
+"Paris" leads "a" by 2.5 points. At $T = 1$ that makes "Paris" about 12 times as likely. At $T = 2$ the gap counts for half as much, and "Paris" is only about 3.5 times as likely. At $T = 0.2$ the gap counts five times over, and "Paris" is about 270,000 times as likely.
+
+**The order never changes.** "Paris" is the most likely token at every temperature. Temperature changes how far ahead it is, never who is ahead.
+
+**The two ends of the dial.** As $T$ gets close to 0, the top token's chance goes to 100%. As $T$ gets very large, every token gets the same chance, here one in five. And $T = 0$ itself would mean dividing by zero, so systems that accept a temperature of 0 treat it as a special case: always take the top token.
+
+We have now met softmax twice. The `SHARPNESS` number in our toy attention sat in the same place as $1/T$ does here. A high sharpness is a low temperature: it makes "bank" focus on one word. So attention is a softmax that decides where to look, and sampling is a softmax that decides what to say.
 
 ### Top-k and top-p
 
@@ -834,3 +896,4 @@ The stories, studies and vendor facts in this chapter come from these pages, all
 
 - 2026-12-08: First draft, covering tokens, the context window, temperature and hallucination.
 - 2026-12-08: Expanded into the full chapter: one prompt followed from text to reply, with new sections on what a model is, the word-pair model, embeddings and attention, sampling, repeatability, chats as one document, thinking tokens and what the model is not. Fixed a wrong claim in the first draft, which said other providers still let us set temperature. They are removing it too.
+- 2026-12-09: Added the formulas for attention and temperature, a table of exact chances at each temperature, and what attention means for an application: a fixed budget, every token compared with every other, and no wall between instructions and data.

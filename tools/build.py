@@ -5,11 +5,16 @@ Mermaid diagrams use ```mermaid fences and boxes use GitHub alerts
 (> [!TIP], > [!WARNING], ...). Quarto needs its own syntax for both, so this
 script copies the sources into .build/, converts them, and runs Quarto there.
 
+Links to code files (code/example.py) are relative in the sources, so they
+open the file on GitHub. In the built book they are rewritten to point at the
+same file on GitHub, because a website would download the file instead.
+
 Usage:  uv run tools/build.py
 """
 
 from __future__ import annotations
 
+import posixpath
 import re
 import shutil
 import subprocess
@@ -26,6 +31,8 @@ ALERT = re.compile(r"^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$")
 BOLD_LINE = re.compile(r"^\*\*(.+?)\*\*$")
 FENCE = re.compile(r"^(`{3,}|~{3,})(.*)$")
 MD_LINK = re.compile(r"\]\((?!https?://|mailto:|#)([^)\s#]+)\.md(#[^)\s]*)?\)")
+CODE_LINK = re.compile(r"\]\((?!https?://|mailto:|#|/)([^)\s#]+\.(?:py|json|txt|csv|toml|ya?ml|sh))\)")
+REPO_FILES = "https://github.com/drtechie/ai-engineering/blob/main"
 
 
 def convert_alert(lines: list[str]) -> list[str]:
@@ -39,8 +46,17 @@ def convert_alert(lines: list[str]) -> list[str]:
     return [f"::: {{.callout-{kind}{title}}}", *body, ":::"]
 
 
-def convert(text: str, *, unnumbered: bool = False) -> str:
-    """Convert GitHub Markdown to Quarto Markdown, leaving code blocks alone."""
+def convert(text: str, *, unnumbered: bool = False, folder: str = "") -> str:
+    """Convert GitHub Markdown to Quarto Markdown, leaving code blocks alone.
+
+    `folder` is the file's folder inside the repository, used to turn a
+    relative link to a code file into a link to that file on GitHub.
+    """
+
+    def on_github(match: re.Match[str]) -> str:
+        path = posixpath.normpath(posixpath.join(folder, match.group(1)))
+        return f"]({REPO_FILES}/{path})"
+
     out: list[str] = []
     lines = text.split("\n")
     fence = None  # the marker that opened the current code block
@@ -67,6 +83,7 @@ def convert(text: str, *, unnumbered: bool = False) -> str:
             if unnumbered and not first_heading_done and line.startswith("# "):
                 line += " {.unnumbered}"
                 first_heading_done = True
+            line = CODE_LINK.sub(on_github, line)
             out.append(MD_LINK.sub(lambda k: f"]({k.group(1)}.qmd{k.group(2) or ''})", line))
         i += 1
     return "\n".join(out)
@@ -83,7 +100,11 @@ def prepare() -> None:
             shutil.copy2(src, BUILD / name)
 
     for md in BUILD.rglob("*.md"):
-        text = convert(md.read_text(encoding="utf-8"), unnumbered=md == BUILD / "index.md")
+        text = convert(
+            md.read_text(encoding="utf-8"),
+            unnumbered=md == BUILD / "index.md",
+            folder=md.parent.relative_to(BUILD).as_posix().removeprefix("."),
+        )
         md.with_suffix(".qmd").write_text(text, encoding="utf-8")
         md.unlink()
 
