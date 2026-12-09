@@ -1,9 +1,8 @@
 name: Build book
 
+# Runs only when started by hand: the Actions tab, "Build book", "Run workflow",
+# or from a terminal with: gh workflow run "Build book"
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -23,14 +22,14 @@ jobs:
           path: _book/ai-engineering.epub
           if-no-files-found: error
       - name: Package the website for GitHub Pages
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
           path: _book
 
   # Publishes the website built above. Runs only for the main branch.
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
