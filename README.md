@@ -81,7 +81,8 @@ It covers core applied AI only. General backend and deployment topics appear onl
 ## Reading the book
 
 - **On GitHub:** open any chapter from the contents above.
-- **As a website or epub:** build it yourself with the steps below.
+- **As a website:** <https://drtechie.github.io/ai-engineering/>. It updates on every push.
+- **As an epub:** build it yourself with the steps below.
 
 ## Building the book
 

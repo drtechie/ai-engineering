@@ -10,7 +10,6 @@ book:
   output-file: "ai-engineering"
   site-url: https://drtechie.github.io/ai-engineering/
   repo-url: https://github.com/drtechie/ai-engineering
-  downloads: [epub]
   chapters:
     - index.md
     - part: "Part 1: Foundations"
