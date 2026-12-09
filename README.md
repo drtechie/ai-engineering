@@ -34,7 +34,7 @@ Status: 🔲 planned · ✏️ draft · ✅ published
 | # | Chapter | Status |
 |---|---|---|
 | 1 | [How an LLM works](book/part-1-foundations/01-how-an-llm-works/index.md) | ✏️ |
-| 2 | [Prompting reliably](book/part-1-foundations/02-prompting-reliably/index.md) | 🔲 |
+| 2 | [Prompting reliably](book/part-1-foundations/02-prompting-reliably/index.md) | ✏️ |
 | 3 | [Structured outputs](book/part-1-foundations/03-structured-outputs/index.md) | 🔲 |
 | 4 | [Design: a support-ticket triage and reply-drafting service](book/part-1-foundations/04-design-ticket-triage/index.md) | 🔲 |
 

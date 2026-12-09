@@ -33,6 +33,8 @@ FENCE = re.compile(r"^(`{3,}|~{3,})(.*)$")
 MD_LINK = re.compile(r"\]\((?!https?://|mailto:|#)([^)\s#]+)\.md(#[^)\s]*)?\)")
 CODE_LINK = re.compile(r"\]\((?!https?://|mailto:|#|/)([^)\s#]+\.(?:py|json|txt|csv|toml|ya?ml|sh))\)")
 REPO_FILES = "https://github.com/drtechie/ai-engineering/blob/main"
+CODE_FOLDER = re.compile(r"\]\((?!https?://|mailto:|#|/)(code/(?:[^)\s#]*/)?)\)")
+REPO_FOLDERS = "https://github.com/drtechie/ai-engineering/tree/main"
 
 
 def convert_alert(lines: list[str]) -> list[str]:
@@ -56,6 +58,10 @@ def convert(text: str, *, unnumbered: bool = False, folder: str = "") -> str:
     def on_github(match: re.Match[str]) -> str:
         path = posixpath.normpath(posixpath.join(folder, match.group(1)))
         return f"]({REPO_FILES}/{path})"
+
+    def folder_on_github(match: re.Match[str]) -> str:
+        path = posixpath.normpath(posixpath.join(folder, match.group(1)))
+        return f"]({REPO_FOLDERS}/{path})"
 
     out: list[str] = []
     lines = text.split("\n")
@@ -84,6 +90,7 @@ def convert(text: str, *, unnumbered: bool = False, folder: str = "") -> str:
                 line += " {.unnumbered}"
                 first_heading_done = True
             line = CODE_LINK.sub(on_github, line)
+            line = CODE_FOLDER.sub(folder_on_github, line)
             out.append(MD_LINK.sub(lambda k: f"]({k.group(1)}.qmd{k.group(2) or ''})", line))
         i += 1
     return "\n".join(out)
