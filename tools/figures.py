@@ -410,7 +410,309 @@ def ch1_window() -> None:
     fig.save(CH1 / "window.svg")
 
 
-FIGURES = [ch1_journey, ch1_training, ch1_attention, ch1_resend, ch1_window]
+# =============================================================================
+# Shared pieces
+# =============================================================================
+
+
+def titled(fig: Figure, cx, cy, label, *, h=32, pad=14, fill=FILL, stroke=INK, color=INK, w=None) -> tuple:
+    """A box with a bold label. Returns its left and right edges."""
+    w = w or text_width(label, SIZE, 600) + 2 * pad
+    fig.box(cx, cy, label, w=w, h=h, fill=fill, stroke=stroke, color=color, weight=600)
+    return cx - w / 2, cx + w / 2
+
+
+def bar_chart(fig: Figure, title, rows, *, left=130, unit=4.2, top=34) -> dict:
+    """Horizontal bars for percentages. Returns the y of each row and the x scale."""
+    fig.text(0, 14, title, size=SMALL, fill=GREY)
+    ys = {}
+    for i, (label, value) in enumerate(rows):
+        y = top + i * 26
+        ys[label] = y
+        fig.text(left - 10, y + 12.5, label, size=SMALL, anchor="end")
+        fig.rect(left, y, 100 * unit, 16, fill=FILL, stroke=None)
+        if value:
+            fig.rect(left, y, value * unit, 16, fill=INK, stroke=None)
+        fig.text(left + 100 * unit + 10, y + 12.5, f"{value}%", size=SMALL, weight=600)
+    fig.line(left, top - 6, left, top + len(rows) * 26 - 4, stroke=INK, sw=1)
+    return ys
+
+
+# =============================================================================
+# About this book
+# =============================================================================
+
+
+def book_parts() -> None:
+    fig = Figure(640, 92, "The five parts of the book in order: Foundations, Retrieval, Tools and agents, "
+                          "Trust, Production. Each part ends with a design chapter")
+    names = ["Foundations", "Retrieval", "Tools and agents", "Trust", "Production"]
+    for i, name in enumerate(names):
+        x = i * 131
+        fig.text(x, 14, f"Part {i + 1}", size=SMALL, fill=GREY)
+        fig.text(x, 34, name, weight=600)
+        fig.line(x, 52, x + 96, 52)
+        fig.rect(x + 96, 46, 12, 12, fill=ACCENT, stroke=None)
+        if i < 4:
+            fig.head(x + 124, 52, 0, fill=GREY, size=6)
+    fig.rect(0, 76, 10, 10, fill=ACCENT, stroke=None)
+    fig.text(18, 85.5, "each part ends with a design chapter: one production-scale system",
+             size=SMALL, fill=GREY)
+    fig.save(ROOT / "images" / "parts.svg")
+
+
+# =============================================================================
+# Chapter 2: Prompting reliably
+# =============================================================================
+
+CH2 = ROOT / "book" / "part-1-foundations" / "02-prompting-reliably" / "images"
+
+
+def ch2_prompt() -> None:
+    fig = Figure(640, 338, "A prompt has two parts. The system prompt is written by us, once. The user "
+                           "message is built by our code for every request, with one support ticket put "
+                           "into a template. Both go to the model, and our code checks that the reply is "
+                           "one of our seven labels")
+    top, h = 26, 112
+    # System prompt
+    fig.text(0, 15, "System prompt", weight=600)
+    fig.text(300, 15, "written by us, once", size=SMALL, fill=GREY, anchor="end")
+    fig.rect(0.75, top, 299.25, h, fill=FILL)
+    fig.lines(14, top + 24, ["You sort incoming support tickets for",
+                             "Tallybook, an invoicing app.",
+                             "Give each ticket exactly one label.",
+                             "1. urgent   2. retention   3. billing  …"], size=SMALL, leading=21)
+    # User message
+    fig.text(340, 15, "User message", weight=600)
+    fig.text(639, 15, "built by our code, every request", size=SMALL, fill=GREY, anchor="end")
+    fig.rect(340, top, 299.25, h, fill=FILL)
+    fig.text(354, top + 24, "our template, with one ticket put in:", size=SMALL, fill=GREY)
+    fig.rect(354, top + 38, 271, 58, fill=WHITE, stroke=ACCENT)
+    fig.lines(366, top + 61, ["I was charged twice for the Pro plan", "this month. Please refund one of them."],
+              size=SMALL, leading=20, fill=ACCENT)
+
+    # Into the model
+    fig.path(f"M150 {top + h} V164 H490 V{top + h}", stroke=INK)
+    fig.arrow(320, 164, 320, 182)
+    titled(fig, 320, 199, "The model")
+    fig.arrow(320, 216, 320, 242)
+    fig.box(320, 259, "billing", w=86, h=32, fill=WHITE)
+    fig.text(376, 264, "the reply", size=SMALL, fill=GREY)
+    fig.arrow(320, 276, 320, 302)
+    left, right = titled(fig, 320, 319, "Is it one of our seven labels?", fill=WHITE)
+    fig.text(right + 13, 324, "our code checks it", size=SMALL, fill=GREY)
+
+    fig.save(CH2 / "prompt.svg")
+
+
+def ch2_loop() -> None:
+    fig = Figure(640, 232, "The loop for every prompt change: change one thing in the prompt, run the test "
+                           "set, compare with the version in use, then keep the change as a new version or "
+                           "throw it away and read the misses, and start again")
+    y = 34
+    l1, r1 = titled(fig, 98, y, "Change one thing", fill=WHITE, stroke=ACCENT, color=ACCENT)
+    fig.text(98, y + 36, "in the prompt", size=SMALL, fill=GREY, anchor="middle")
+    l2, r2 = titled(fig, 296, y, "Run the test set")
+    fig.text(296, y + 36, "every ticket, several times", size=SMALL, fill=GREY, anchor="middle")
+    l3, r3 = titled(fig, 487, y, "Compare")
+    fig.lines(r3 + 12, y - 4, ["better than the", "version in use?"], size=SMALL, fill=GREY)
+    fig.arrow(r1 + 6, y, l2 - 6, y)
+    fig.arrow(r2 + 6, y, l3 - 6, y)
+
+    y2 = 150
+    lk, rk = titled(fig, 408, y2, "Keep it", fill=INK, color=WHITE)
+    fig.lines(408, y2 + 36, ["save it as a", "new version"], size=SMALL, fill=GREY, anchor="middle")
+    lt, rt = titled(fig, 566, y2, "Throw it away", fill=WHITE)
+    fig.lines(566, y2 + 36, ["and read", "the misses"], size=SMALL, fill=GREY, anchor="middle")
+    fig.path(f"M487 {y + 16} V108 H408 V{y2 - 22}", stroke=INK)
+    fig.head(408, y2 - 16, math.pi / 2)
+    fig.path(f"M487 108 H566 V{y2 - 22}", stroke=INK)
+    fig.head(566, y2 - 16, math.pi / 2)
+    fig.text(408 + 8, 126, "yes", size=SMALL, fill=GREY)
+    fig.text(566 + 8, 126, "no", size=SMALL, fill=GREY)
+
+    # and around again
+    fig.path(f"M{lk - 6} {y2} H98 V{y + 62}", stroke=GREY, sw=1)
+    fig.head(98, y + 56, -math.pi / 2, fill=GREY)
+    fig.path(f"M566 {y2 + 62} V222 H98 V{y2}", stroke=GREY, sw=1)
+    fig.text(110, y2 - 8, "then the next change", size=SMALL, fill=GREY)
+
+    fig.save(CH2 / "loop.svg")
+
+
+def ch2_small_model() -> None:
+    fig = Figure(640, 178, "Correct labels on the small model by prompt version: v1 one line 0%, v2 clear "
+                           "100%, v3 tags 79%, v4 examples 95%. The gap between v2 and v4 is smaller than "
+                           "the 13 points that count as a real difference")
+    rows = [("v1 one line", 0), ("v2 clear", 100), ("v3 tags", 79), ("v4 examples", 95)]
+    ys = bar_chart(fig, "Correct labels on the small model, by prompt version", rows)
+    left, unit = 130, 4.2
+    x87, x100 = left + 87 * unit, left + 100 * unit
+    bottom = ys["v4 examples"] + 16
+    fig.path(f"M{n(x87)} {bottom + 4} V{bottom + 10} H{n(x100)} V{bottom + 4}", stroke=ACCENT)
+    fig.text(x100, bottom + 30, "within 13 points of the best: not a real difference",
+             size=SMALL, fill=ACCENT, weight=600, anchor="end")
+    fig.save(CH2 / "small-model.svg")
+
+
+# =============================================================================
+# Chapter 3: Structured outputs
+# =============================================================================
+
+CH3 = ROOT / "book" / "part-1-foundations" / "03-structured-outputs" / "images"
+
+
+def ch3_questions() -> None:
+    fig = Figure(640, 286, "Four questions about a reply, each harder than the one before. Does it parse, "
+                           "and is it the right shape: the API can guarantee both. Is it plausible: our own "
+                           "code can check, in part. Is it correct: only a test set can estimate this")
+    fig.text(0, 14, "A reply from the model: so far, only text", size=SMALL, fill=GREY)
+    rows = [("1. Does it parse?", "is it JSON at all"),
+            ("2. Is it the right shape?", "the keys and types we expect"),
+            ("3. Is it plausible?", "could these values be true for this input"),
+            ("4. Is it correct?", "are the values the right ones")]
+    w, h, gap, top = 330, 50, 14, 30
+    for i, (question, about) in enumerate(rows):
+        y = top + i * (h + gap)
+        hard = i >= 2
+        fig.rect(0.75, y, w, h, fill=WHITE if hard else FILL, stroke=ACCENT if hard else INK)
+        fig.text(14, y + 21, question, weight=600, fill=ACCENT if hard else INK)
+        fig.text(14, y + 39, about, size=SMALL, fill=GREY)
+        if i:
+            fig.arrow(28, y - gap + 1, 28, y - 1, stroke=GREY, sw=1)
+
+    bx = w + 16
+    y1, y2 = top, top + 2 * h + gap
+    fig.path(f"M{bx} {y1} H{bx + 6} V{y2} H{bx}", stroke=INK, sw=1)
+    fig.text(bx + 18, (y1 + y2) / 2 - 4, "the API can guarantee this", weight=600)
+    fig.text(bx + 18, (y1 + y2) / 2 + 14, "form: a machine can check it fully", size=SMALL, fill=GREY)
+    y3 = top + 2 * (h + gap)
+    fig.path(f"M{bx} {y3} H{bx + 6} V{y3 + h} H{bx}", stroke=ACCENT, sw=1)
+    fig.text(bx + 18, y3 + 21, "our own code, in part", weight=600)
+    fig.text(bx + 18, y3 + 39, "it catches some mistakes", size=SMALL, fill=GREY)
+    y4 = top + 3 * (h + gap)
+    fig.path(f"M{bx} {y4} H{bx + 6} V{y4 + h} H{bx}", stroke=ACCENT, sw=1)
+    fig.text(bx + 18, y4 + 21, "only a test set can estimate this", weight=600)
+    fig.text(bx + 18, y4 + 39, "never for a single reply", size=SMALL, fill=GREY)
+
+    fig.save(CH3 / "questions.svg")
+
+
+def ch3_parses() -> None:
+    fig = Figure(640, 178, "Replies from the small model that the parser accepted as they arrived: 1% when "
+                           "the format was not mentioned, 10% when JSON was asked for, 99% with an example, "
+                           "100% when the API enforced a schema")
+    rows = [("1 not mentioned", 1), ("2 asked", 10), ("3 with example", 99), ("4 enforced", 100)]
+    ys = bar_chart(fig, "Replies the parser accepted as they arrived, small model", rows)
+    left, unit = 130, 4.2
+    y = ys["3 with example"]
+    fig.rect(left + 99 * unit, y, unit, 16, fill=ACCENT, stroke=None)
+    x = left + 99.5 * unit
+    bottom = ys["4 enforced"] + 16
+    fig.path(f"M{n(x)} {y + 16} V{y + 21} H{n(x - 30)} V{bottom + 14}", stroke=ACCENT, sw=1)
+    fig.text(x - 24, bottom + 30, "1 reply in 93 still came back in a code fence",
+             size=SMALL, fill=ACCENT, weight=600, anchor="end")
+    fig.save(CH3 / "parses.svg")
+
+
+def ch3_constrained() -> None:
+    fig = Figure(640, 276, "Constrained decoding, one step: the model scores every token, the schema removes "
+                           "the tokens that cannot come next, and one token is picked from the ones that "
+                           "are left. Here the reply so far ends in the label field, so only the seven "
+                           "label words survive")
+    fig.text(0, 15, "The reply so far", size=SMALL, fill=GREY)
+    fig.text(112, 15, '{"label": "', mono=True)
+
+    tokens = [("Billing", 0.95, False), ("billing", 0.8, True), ("refund", 0.62, False),
+              ("urgent", 0.45, True), ("payment", 0.34, False), ("account", 0.2, True)]
+    cols = [0, 226, 468]
+    heads = [("1. The model scores", "every token in its vocabulary"),
+             ("2. The schema removes", "tokens that cannot come next"),
+             ("3. One token is picked", "from the ones that are left")]
+    for x, (name, about) in zip(cols, heads):
+        fig.text(x, 56, name, weight=600)
+        fig.text(x, 74, about, size=SMALL, fill=GREY)
+
+    top = 92
+    for i, (token, score, legal) in enumerate(tokens):
+        y = top + i * 22
+        # as scored
+        fig.text(cols[0], y + 12, token, size=SMALL, mono=True)
+        fig.rect(cols[0] + 70, y, score * 110, 14, fill=RULE, stroke=None)
+        # after the schema
+        x = cols[1]
+        if legal:
+            fig.text(x, y + 12, token, size=SMALL, mono=True)
+            fig.rect(x + 70, y, score * 110, 14, fill=INK, stroke=None)
+        else:
+            w = fig.text(x, y + 12, token, size=SMALL, mono=True, fill=RULE)
+            fig.line(x - 3, y + 8, x + w + 3, y + 8, stroke=ACCENT)
+            fig.text(x + 70, y + 12, "not one of the seven labels", size=SMALL, fill=ACCENT)
+    fig.text(cols[0], top + 6 * 22 + 12, "…and every other token", size=SMALL, fill=GREY)
+    fig.arrow(cols[0] + 186, top + 62, cols[1] - 12, top + 62, stroke=GREY, sw=1)
+    fig.arrow(cols[1] + 204, top + 62, cols[2] - 12, top + 62, stroke=GREY, sw=1)
+    fig.box(cols[2] + 44, top + 62, "billing", w=88, h=32, fill=INK, color=WHITE, weight=600)
+
+    fig.line(0, 252, 640, 252, stroke=RULE, sw=1)
+    fig.text(0, 271, "The reply grows by one token, and the three steps repeat until the object is closed.",
+             size=SMALL, fill=GREY)
+    fig.save(CH3 / "constrained.svg")
+
+
+def ch3_repair() -> None:
+    fig = Figure(640, 384, "The repair loop: ask the model, then check the reply in order. If it was cut "
+                           "off or refused, give up and send the ticket to a person. If it does not parse, "
+                           "has the wrong shape or is not plausible, tell the model what was wrong and ask "
+                           "again while tries are left. Otherwise return the record")
+    cx, rx, gx = 262, 520, 82
+    ya, ys_, yf, ym, yr = 22, 90, 174, 244, 314
+
+    la, ra = titled(fig, cx, ya, "Ask the model")
+    ls, rs = titled(fig, cx, ys_, "Cut off or refused?", fill=WHITE)
+    fig.text(cx, ys_ + 34, "read the stop reason", size=SMALL, fill=GREY, anchor="middle")
+    lf, rf = titled(fig, cx, yf, "Parses, and the right shape?", fill=WHITE)
+    lm, rm = titled(fig, cx, ym, "Plausible for this ticket?", fill=WHITE)
+    lr, rr = titled(fig, cx, yr, "Return the record", fill=INK, color=WHITE)
+
+    def down(y1, y2, label=None):
+        fig.arrow(cx, y1, cx, y2)
+        if label:
+            fig.text(cx + 9, (y1 + y2) / 2 + 5, label, size=SMALL, fill=GREY)
+
+    down(ya + 16, ys_ - 17)
+    down(ys_ + 42, yf - 17, "no")
+    down(yf + 16, ym - 17, "yes")
+    down(ym + 16, yr - 17, "yes")
+
+    # Tell the model what was wrong
+    lt, rt = titled(fig, rx, 209, "Tell the model what was wrong", fill=WHITE, pad=10)
+    fig.path(f"M{rf} {yf} H{rx - 40} V187", stroke=INK)
+    fig.head(rx - 40, 193, math.pi / 2)
+    fig.text(rf + 10, yf - 7, "no", size=SMALL, fill=GREY)
+    fig.path(f"M{rm} {ym} H{rx - 40} V231", stroke=INK)
+    fig.head(rx - 40, 225, -math.pi / 2)
+    fig.text(rm + 10, ym - 7, "no", size=SMALL, fill=GREY)
+    fig.path(f"M{rx + 50} 193 V{ya} H{ra + 6}", stroke=INK)
+    fig.head(ra, ya, math.pi)
+    fig.text(rx + 42, 100, "tries left:", size=SMALL, fill=GREY, anchor="end")
+    fig.text(rx + 42, 117, "ask again", size=SMALL, fill=GREY, anchor="end")
+
+    # Give up
+    lg, rg = titled(fig, gx, yr, "Give up", fill=WHITE, stroke=ACCENT, color=ACCENT)
+    fig.lines(gx, yr + 36, ["send the ticket", "to a person"], size=SMALL, fill=GREY, anchor="middle")
+    fig.path(f"M{ls} {ys_} H{gx} V{yr - 22}", stroke=ACCENT)
+    fig.head(gx, yr - 16, math.pi / 2, fill=ACCENT)
+    fig.text(ls - 10, ys_ - 7, "yes", size=SMALL, fill=GREY, anchor="end")
+    fig.path(f"M{rx + 50} 225 V374 H{lg - 16} V{yr} H{lg - 6}", stroke=ACCENT)
+    fig.head(lg, yr, 0, fill=ACCENT)
+    fig.text(rx + 42, 290, "no tries left", size=SMALL, fill=GREY, anchor="end")
+
+    fig.save(CH3 / "repair.svg")
+
+
+FIGURES = [book_parts, ch1_journey, ch1_training, ch1_attention, ch1_resend, ch1_window,
+           ch2_prompt, ch2_loop, ch2_small_model,
+           ch3_questions, ch3_parses, ch3_constrained, ch3_repair]
 
 
 def main() -> None:

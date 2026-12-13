@@ -8,13 +8,7 @@ It is a living document. I come back to chapters to add what I have learned sinc
 
 The book moves from basics to advanced topics in five parts. Each part ends with a design chapter that uses that part's concepts on one production-scale system.
 
-```mermaid
-flowchart LR
-    P1[1. Foundations] --> P2[2. Retrieval]
-    P2 --> P3[3. Tools and agents]
-    P3 --> P4[4. Trust]
-    P4 --> P5[5. Production]
-```
+![The five parts of the book in order: Foundations, Retrieval, Tools and agents, Trust, Production. Each part ends with a design chapter](images/parts.svg)
 
 ## Boxes you will see
 
