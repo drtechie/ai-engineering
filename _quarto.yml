@@ -47,7 +47,9 @@ book:
 
 format:
   html:
-    theme: cosmo
+    theme:
+      - cosmo
+      - theme.scss
     toc: true
   epub:
     toc: true

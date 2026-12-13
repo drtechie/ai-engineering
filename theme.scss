@@ -1,0 +1,308 @@
+/*-- scss:defaults --*/
+
+// The book's look. It shares its colours and its typeface with the figures
+// (tools/figures.py), so the page and the pictures read as one thing.
+
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap");
+
+$ink: #1b1b18;
+$grey: #74756e;
+$rule: #deded8;
+$fill: #f3f3ef;
+$accent: #d9480f;
+
+$font-family-sans-serif: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+$font-family-monospace: "IBM Plex Mono", SFMono-Regular, Menlo, Consolas, monospace;
+$font-size-root: 17px;
+$line-height-base: 1.65;
+
+$body-bg: #ffffff;
+$body-color: $ink;
+$link-color: $ink;
+$link-hover-color: $accent;
+
+$headings-font-weight: 600;
+$headings-color: $ink;
+$h1-font-size: 2.3rem;
+$h2-font-size: 1.5rem;
+$h3-font-size: 1.15rem;
+
+$code-color: $ink;
+$code-bg: $fill;
+$code-block-bg: $fill;
+
+$grid-sidebar-width: 270px;
+$grid-body-width: 700px;
+$grid-margin-width: 250px;
+
+/*-- scss:rules --*/
+
+// --- Headings ----------------------------------------------------------------
+
+h1, h2, h3, h4 {
+  letter-spacing: -0.02em;
+}
+
+h1.title {
+  font-size: 2.6rem;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  margin-bottom: 1.5rem;
+}
+
+h2 {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-top: 3.2rem;
+  margin-bottom: 0.9rem;
+}
+
+h3 {
+  margin-top: 2.2rem;
+  margin-bottom: 0.6rem;
+}
+
+// Section numbers stay, but step back.
+.header-section-number {
+  color: $grey;
+  font-weight: 400;
+  letter-spacing: 0;
+  margin-right: 0.35em;
+}
+
+h1.title .chapter-number {
+  color: $accent;
+  font-weight: 500;
+}
+
+// --- Text --------------------------------------------------------------------
+
+main a {
+  text-decoration: underline;
+  text-decoration-color: $rule;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+
+  &:hover {
+    text-decoration-color: $accent;
+  }
+}
+
+h1 a, h2 a, h3 a, .anchorjs-link {
+  text-decoration: none !important;
+}
+
+// The "Where we are" line under a section heading.
+h2 + p > em:only-child {
+  color: $grey;
+  font-style: normal;
+  font-size: 0.82rem;
+
+  strong {
+    color: $accent;
+    font-weight: 600;
+  }
+}
+
+// --- Code --------------------------------------------------------------------
+
+code {
+  font-size: 0.86em;
+}
+
+p code:not(.sourceCode), li code:not(.sourceCode), td code:not(.sourceCode) {
+  padding: 0.1em 0.3em;
+  border-radius: 0;
+}
+
+div.sourceCode, pre {
+  border: none;
+  border-radius: 0;
+}
+
+div.sourceCode {
+  background-color: $fill;
+  border-left: 2px solid $ink;
+}
+
+pre.sourceCode, pre {
+  font-size: 0.82rem;
+  line-height: 1.55;
+  padding: 0.9rem 1.1rem;
+}
+
+// Program output: plain text blocks sit quieter than code.
+div.sourceCode:has(> pre.text), pre.text {
+  background-color: transparent;
+  border-left: 2px solid $rule;
+  color: #3d3d39;
+}
+
+// --- Figures -----------------------------------------------------------------
+
+.quarto-figure, main p:has(> img:only-child) {
+  margin: 0.9rem 0;
+  text-align: center;
+}
+
+main img {
+  max-width: 100%;
+  height: auto;
+}
+
+// --- Tables ------------------------------------------------------------------
+
+main table {
+  font-size: 0.88rem;
+  border-top: 1.5px solid $ink;
+  border-bottom: 1.5px solid $ink;
+
+  thead th {
+    font-weight: 600;
+    border-bottom: 1px solid $ink;
+  }
+
+  td, th {
+    border-color: $rule;
+    padding: 0.45rem 0.7rem;
+  }
+}
+
+.table > :not(caption) > * > * {
+  background-color: transparent;
+}
+
+.table-striped > tbody > tr:nth-of-type(odd) > * {
+  --bs-table-bg-type: transparent;
+}
+
+// --- Boxes -------------------------------------------------------------------
+// One shape for every box. A gotcha takes the accent, because the accent
+// always marks the place where engineers get caught.
+
+div.callout {
+  border: none !important;
+  border-left: 2px solid $ink !important;
+  border-radius: 0;
+  background: transparent;
+  margin: 1.8rem 0;
+
+  .callout-header {
+    background: transparent !important;
+    padding: 0 0 0 1rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: $ink;
+  }
+
+  .callout-icon-container {
+    display: none;
+  }
+
+  .callout-body-container, .callout-body {
+    padding: 0.15rem 0 0 1rem;
+    font-size: 0.95rem;
+    color: $ink;
+
+    > :last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+  }
+}
+
+div.callout-warning, div.callout-caution, div.callout-important {
+  border-left-color: $accent !important;
+
+  .callout-header {
+    color: $accent;
+  }
+}
+
+// --- Navigation --------------------------------------------------------------
+
+.sidebar-title a {
+  color: $ink;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+#quarto-sidebar {
+  font-size: 0.82rem;
+
+  .sidebar-item a, .sidebar-item-text {
+    color: $grey;
+  }
+
+  .sidebar-item-section > .sidebar-item-container .sidebar-item-text {
+    color: $ink;
+    font-weight: 600;
+  }
+
+  .sidebar-link:hover, .sidebar-link:hover .menu-text {
+    color: $ink;
+  }
+
+  .sidebar-link.active, .sidebar-link.active .menu-text {
+    color: $accent;
+    font-weight: 500;
+  }
+}
+
+#quarto-margin-sidebar, #TOC {
+  font-size: 0.78rem;
+
+  h2 {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: $grey;
+    margin-top: 0;
+  }
+
+  a.nav-link {
+    color: $grey;
+    border-left: 1.5px solid transparent;
+
+    &:hover {
+      color: $ink;
+    }
+
+    &.active {
+      color: $ink;
+      border-left-color: $accent;
+    }
+  }
+
+  .header-section-number {
+    display: none;
+  }
+}
+
+.quarto-page-breadcrumbs {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+
+  a, .breadcrumb-item {
+    color: $grey;
+    text-decoration: none;
+  }
+}
+
+.nav-page a {
+  color: $ink;
+  text-decoration: none;
+
+  &:hover {
+    color: $accent;
+  }
+}
+
+::selection {
+  background: rgba($accent, 0.18);
+}

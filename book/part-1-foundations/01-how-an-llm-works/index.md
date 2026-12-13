@@ -28,32 +28,11 @@ We will use one small prompt for the whole chapter:
 The capital of France is
 ```
 
-Here is the journey it takes. The rest of the chapter is this diagram, one box at a time.
+Here is the journey it takes. The rest of the chapter is this picture, one step at a time.
 
-```mermaid
-%%{init: {"flowchart": {"rankSpacing": 28, "nodeSpacing": 30}}}%%
-flowchart TB
-    text(["<b>Our text</b><br/>The capital of France is"])
-    tokens["<b>1. Tokens</b><br/>cut the text into small pieces"]
-    vectors["<b>2. Vectors</b><br/>each piece becomes a list of numbers"]
-    attention["<b>3. Attention</b><br/>the pieces look at each other"]
-    scores["<b>4. Scores</b><br/>one for every possible next token"]
-    pick["<b>5. Pick one token</b><br/>Paris"]
-    done(["Reply complete?"])
-    reply(["<b>The reply</b><br/>The capital of France is Paris."])
-    text --> tokens --> vectors --> attention --> scores --> pick --> done
-    done -- "no: add the token and go again" --> tokens
-    done -- "yes" --> reply
+![The journey of one prompt: the text is cut into tokens, each token becomes a vector, attention mixes the vectors, the model scores every possible next token, one token is picked and added to the text, and the loop runs again](images/journey.svg)
 
-    classDef code fill:#e8f1fb,stroke:#3b76b8,color:#12263f
-    classDef net fill:#fdf1dc,stroke:#c98a1b,color:#3d2a05
-    classDef io fill:#e6f5ea,stroke:#3c8f52,color:#12331c
-    class tokens,pick,done code
-    class vectors,attention,scores net
-    class text,reply io
-```
-
-The orange boxes are the model itself, the file of numbers. The blue boxes are ordinary code that runs around it.
+Steps 2 to 4 are the model itself, the file of numbers. Steps 1 and 5 are ordinary code that runs around it.
 
 The model does one small thing: it predicts the next piece of text. Then it adds that piece to the end and predicts again. A full reply is this loop running a few hundred times.
 
@@ -69,27 +48,9 @@ The file has no database of facts inside it and no rules written by a person. Ev
 
 The numbers come from training, which happens in stages.
 
-```mermaid
-%%{init: {"flowchart": {"rankSpacing": 28, "nodeSpacing": 30}}}%%
-flowchart TB
-    data[("A huge amount of text")]
-    pre["<b>Pretraining</b><br/>hide the next piece, predict it, adjust the numbers"]
-    base(["<b>Base model</b><br/>continues any document"])
-    post["<b>Post-training</b><br/>examples of instructions and good responses"]
-    chat(["<b>Chat model</b><br/>answers instead of continuing"])
-    frozen(["<b>The model we call</b><br/>the weights are frozen"])
-    data --> pre --> base --> post --> chat
-    chat -- "released" --> frozen
+![Training in stages: pretraining on a huge amount of text produces a base model, post-training produces a chat model, and the released model is the same file with its weights frozen](images/training.svg)
 
-    classDef step fill:#e8f1fb,stroke:#3b76b8,color:#12263f
-    classDef result fill:#fdf1dc,stroke:#c98a1b,color:#3d2a05
-    classDef io fill:#e6f5ea,stroke:#3c8f52,color:#12331c
-    class pre,post step
-    class base,chat,frozen result
-    class data io
-```
-
-The blue boxes are training stages. The orange boxes are what each stage produces.
+Each arrow is a training stage. Each grid is the file of numbers that the stage produces.
 
 In **pretraining**, the model is shown text with the next piece hidden and asked to predict it. Each time it is wrong, its numbers are nudged a little so it would be less wrong next time. After doing this over an enormous amount of text, we have a **base model**. A base model does one thing: it continues a document.
 
@@ -351,23 +312,9 @@ the money bank
   'bank' after attention:  money=0.72  nature=0.36
 ```
 
-Here is the first sentence as a picture. The thicker the arrow, the more attention "bank" pays to that word.
+Here is the first sentence as a picture. The thicker the line, the more attention "bank" pays to that word.
 
-```mermaid
-flowchart BT
-    the["the"]
-    river["river"]
-    bank["bank"]
-    after(["<b>bank, in this sentence</b><br/>money 0.36 · nature 0.72"])
-    the -. "5%" .-> after
-    river -- "36%" --> after
-    bank == "58%" ==> after
-
-    classDef word fill:#e8f1fb,stroke:#3b76b8,color:#12263f
-    classDef result fill:#fdf1dc,stroke:#c98a1b,color:#3d2a05
-    class the,river,bank word
-    class after result
-```
+![Attention in the sentence "the river bank": bank pays 5% of its attention to "the", 36% to "river" and 58% to itself, and its numbers move from money 0.60, nature 0.60 to money 0.36, nature 0.72](images/attention.svg)
 
 The same word started with the same numbers and ended with different ones. Next to "river" it leaned toward nature. Next to "money" it leaned toward money. It mostly ignored "the".
 
@@ -633,20 +580,7 @@ And of Italy?
 
 Everything from the first turn is there again, including the model's own reply. It has to be. The model keeps nothing between calls. "And of Italy?" means nothing unless the earlier turns are in the document.
 
-```mermaid
-sequenceDiagram
-    participant App as Our application
-    participant Model
-    App->>Model: instructions + "What is the capital of France?"
-    Model-->>App: "The capital of France is Paris."
-    Note over App: We keep the history
-    Note over Model: The model keeps nothing
-    App->>Model: instructions + question 1 + reply 1 + "And of Italy?"
-    Model-->>App: reply 2
-    App->>Model: everything so far + question 3
-    Model-->>App: reply 3
-    Note over App,Model: Every request carries the whole conversation again
-```
+![Three requests in one chat: the first sends the instructions and question 1, the second sends those again with reply 1 and question 2, the third sends everything again with reply 2 and question 3](images/resend.svg)
 
 I checked this against the real model. First I sent "My lucky number is 4721." Then I asked for the number in two ways: once in a fresh request on its own, and once with the earlier exchange included.
 
@@ -708,15 +642,7 @@ How many turns fit in the window:
 
 Here is where the 1,000,000 tokens of the window went on that last turn, turn 47:
 
-```mermaid
-%%{init: {"themeVariables": {"pie1": "#9ec5ee", "pie2": "#bfe3c8", "pie3": "#f5c97a", "pie4": "#d9b3e6", "pie5": "#b0b0b0", "pieStrokeWidth": "1px", "pieOuterStrokeWidth": "1px"}}}%%
-pie showData
-    "Pasted files" : 940000
-    "Still free for the reply" : 32550
-    "Earlier replies" : 18400
-    "Our questions" : 7050
-    "Our instructions" : 2000
-```
+![The 1,000,000-token context window on turn 47, drawn to scale: pasted files take 940,000 tokens, 32,550 are still free for the reply, earlier replies take 18,400, our questions 7,050 and our instructions 2,000](images/window.svg)
 
 The conversation is barely visible. The files are 94% of the window, and each one is sent again on every later turn.
 
@@ -897,3 +823,4 @@ The stories, studies and vendor facts in this chapter come from these pages, all
 - 2026-12-08: First draft, covering tokens, the context window, temperature and hallucination.
 - 2026-12-08: Expanded into the full chapter: one prompt followed from text to reply, with new sections on what a model is, the word-pair model, embeddings and attention, sampling, repeatability, chats as one document, thinking tokens and what the model is not. Fixed a wrong claim in the first draft, which said other providers still let us set temperature. They are removing it too.
 - 2026-12-09: Added the formulas for attention and temperature, a table of exact chances at each temperature, and what attention means for an application: a fixed budget, every token compared with every other, and no wall between instructions and data.
+- 2026-12-13: Redrew the five diagrams as pictures of the example itself: the prompt's journey, the training stages, attention on "the river bank", a chat sent again on every turn, and the context window drawn to scale.

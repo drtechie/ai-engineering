@@ -1,9 +1,10 @@
 """Build the book: a website and an epub in _book/.
 
 Chapters are written in plain GitHub Markdown so they read well on GitHub:
-Mermaid diagrams use ```mermaid fences and boxes use GitHub alerts
-(> [!TIP], > [!WARNING], ...). Quarto needs its own syntax for both, so this
-script copies the sources into .build/, converts them, and runs Quarto there.
+figures are SVG images drawn by tools/figures.py, Mermaid diagrams use
+```mermaid fences and boxes use GitHub alerts (> [!TIP], > [!WARNING], ...).
+Quarto needs its own syntax for these, so this script copies the sources into
+.build/, converts them, and runs Quarto there.
 
 Links to code files (code/example.py) are relative in the sources, so they
 open the file on GitHub. In the built book they are rewritten to point at the
@@ -25,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / ".build"
 OUT = ROOT / "_book"
 
-SOURCES = ["_quarto.yml", "index.md", "glossary.md", "book"]
+SOURCES = ["_quarto.yml", "theme.scss", "index.md", "glossary.md", "book"]
 
 ALERT = re.compile(r"^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$")
 BOLD_LINE = re.compile(r"^\*\*(.+?)\*\*$")
@@ -35,6 +36,7 @@ CODE_LINK = re.compile(r"\]\((?!https?://|mailto:|#|/)([^)\s#]+\.(?:py|json|txt|
 REPO_FILES = "https://github.com/drtechie/ai-engineering/blob/main"
 CODE_FOLDER = re.compile(r"\]\((?!https?://|mailto:|#|/)(code/(?:[^)\s#]*/)?)\)")
 REPO_FOLDERS = "https://github.com/drtechie/ai-engineering/tree/main"
+FIGURE = re.compile(r"^!\[([^\]]*)\]\(([^)\s]+\.svg)\)\s*$")
 
 
 def convert_alert(lines: list[str]) -> list[str]:
@@ -89,6 +91,10 @@ def convert(text: str, *, unnumbered: bool = False, folder: str = "") -> str:
             if unnumbered and not first_heading_done and line.startswith("# "):
                 line += " {.unnumbered}"
                 first_heading_done = True
+            if m := FIGURE.match(line):
+                # The text in the brackets is for screen readers, not a caption.
+                alt = m.group(1).replace('"', "'")
+                line = f'![]({m.group(2)}){{fig-alt="{alt}" fig-align="center"}}'
             line = CODE_LINK.sub(on_github, line)
             line = CODE_FOLDER.sub(folder_on_github, line)
             out.append(MD_LINK.sub(lambda k: f"]({k.group(1)}.qmd{k.group(2) or ''})", line))
