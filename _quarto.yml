@@ -39,9 +39,12 @@ book:
         - book/part-4-trust/03-design-release-gate/index.md
     - part: "Part 5: Production"
       chapters:
-        - book/part-5-production/01-cost-and-latency/index.md
-        - book/part-5-production/02-observability-and-reliability/index.md
-        - book/part-5-production/03-design-prototype-to-budget/index.md
+        - book/part-5-production/01-the-request-path/index.md
+        - book/part-5-production/02-routing-and-gateways/index.md
+        - book/part-5-production/03-cost-and-latency/index.md
+        - book/part-5-production/04-observability-and-reliability/index.md
+        - book/part-5-production/05-shipping-changes/index.md
+        - book/part-5-production/06-design-prototype-to-budget/index.md
   appendices:
     - glossary.md
 

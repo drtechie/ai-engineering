@@ -70,9 +70,12 @@ Status: 🔲 planned · ✏️ draft · ✅ published
 
 | # | Chapter | Status |
 |---|---|---|
-| 18 | [Cost and latency](book/part-5-production/01-cost-and-latency/index.md) | 🔲 |
-| 19 | [Observability and reliability](book/part-5-production/02-observability-and-reliability/index.md) | 🔲 |
-| 20 | [Design: from prototype to a fixed cost and latency budget](book/part-5-production/03-design-prototype-to-budget/index.md) | 🔲 |
+| 18 | [The request path](book/part-5-production/01-the-request-path/index.md) | 🔲 |
+| 19 | [Routing and gateways](book/part-5-production/02-routing-and-gateways/index.md) | 🔲 |
+| 20 | [Cost and latency](book/part-5-production/03-cost-and-latency/index.md) | 🔲 |
+| 21 | [Observability and reliability](book/part-5-production/04-observability-and-reliability/index.md) | 🔲 |
+| 22 | [Shipping changes](book/part-5-production/05-shipping-changes/index.md) | 🔲 |
+| 23 | [Design: from prototype to a fixed cost and latency budget](book/part-5-production/06-design-prototype-to-budget/index.md) | 🔲 |
 
 ## What this book leaves out
 
