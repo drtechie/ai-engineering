@@ -1,0 +1,11 @@
+<ticket>
+{ticket}
+</ticket>
+
+<record>
+{record}
+</record>
+
+<policy>
+{policy}
+</policy>
