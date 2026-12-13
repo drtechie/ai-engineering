@@ -710,9 +710,93 @@ def ch3_repair() -> None:
     fig.save(CH3 / "repair.svg")
 
 
+# =============================================================================
+# Chapter 4: Design, a support-ticket triage and reply-drafting service
+# =============================================================================
+
+CH4 = ROOT / "book" / "part-1-foundations" / "04-design-ticket-triage" / "images"
+
+
+def ch4_architecture() -> None:
+    fig = Figure(640, 668, "The service, following one ticket. The ticket waits in a queue. A small model "
+                           "fills in a record, and our code checks it; a record that fails goes to a person. "
+                           "The label routes the ticket: urgent ones also alert the on-call engineer, and "
+                           "thank-you notes need no reply. A second call writes a draft from the ticket, "
+                           "the record and the policy for that label, and our code checks the draft; a draft "
+                           "that fails is withheld. A support agent reads, edits and sends every reply")
+    w, cx, side = 392, 196, 424
+
+    def note(y, *rows, color=GREY):
+        fig.arrow(w + 4, y, side - 6, y, stroke=color, sw=1)
+        fig.lines(side, y - 4 if len(rows) > 1 else y + 4.5, rows, size=SMALL, fill=color)
+
+    def down(y1, y2):
+        fig.arrow(cx, y1, cx, y2, stroke=GREY, sw=1)
+
+    def step(y, name, about, fill=FILL, stroke=INK, color=INK, h=48):
+        fig.rect(0.75, y, w, h, fill=fill, stroke=stroke)
+        fig.text(14, y + 20, name, weight=600, fill=color)
+        fig.text(14, y + 38, about, size=SMALL, fill=GREY if color == INK else color)
+
+    def data(y, label, *rows, mono=False):
+        fig.text(0, y + 11, label, size=SMALL, fill=GREY)
+        fig.path(f"M0.5 {y + 18} V{y + 26 + len(rows) * 18}", stroke=RULE, sw=2)
+        fig.lines(14, y + 34, rows, size=SMALL if not mono else 12, leading=18, mono=mono)
+
+    data(0, "a ticket arrives", "I was charged $29 twice on November 3.", "Please refund one of the charges.")
+    down(64, 82)
+    fig.rect(0.75, 84, w, 30, fill=WHITE, stroke=INK)
+    fig.text(14, 104, "Queue", weight=600)
+    fig.text(68, 104, "tickets wait here when the model is slow or down", size=SMALL, fill=GREY)
+    down(114, 132)
+
+    step(134, "1. Fill in the record", "small model, held to a schema by the API")
+    data(190, "the record", 'label: billing    refund_requested: true', 'refund_amount: 29  happened_on: 2026-11-03', mono=True)
+    down(254, 272)
+    step(274, "Check the record", "cut off? right shape? could it be true?", fill=WHITE)
+    note(298, "fails: to a person,", "with no record")
+    down(322, 340)
+    step(342, "Route by label", "billing goes to the billing team", fill=WHITE)
+    note(366, "urgent: also alert on-call", "other: no reply needed")
+    down(390, 408)
+
+    step(410, "2. Write a draft", "from the ticket, the record and the billing policy")
+    data(466, "the draft", "An agent will check both charges in our", "billing system. If the second charge is…")
+    down(530, 548)
+    step(550, "Check the draft", "a number from nowhere? a refund promised? a gap?", fill=WHITE)
+    note(574, "fails: the agent gets", "the ticket with no draft")
+    down(598, 616)
+    step(618, "A support agent reads, edits and sends", "nothing reaches the customer without this step",
+         fill=WHITE, stroke=ACCENT, color=ACCENT)
+
+    fig.save(CH4 / "architecture.svg")
+
+
+def ch4_cost() -> None:
+    fig = Figure(640, 176, "Model cost a month for a million tickets, to scale. Small model for both steps "
+                           "with thinking off: 288 dollars. Small model for both steps: 460 dollars. Small "
+                           "model for triage and large model for drafts: 8,388 dollars. Large model for "
+                           "both: 15,281 dollars")
+    fig.text(0, 14, "Model cost a month for a million tickets, from measured token counts", size=SMALL, fill=GREY)
+    rows = [("small for both, thinking off", 288, INK), ("small for both", 460, ACCENT),
+            ("small triage, large drafts", 8388, INK), ("large for both", 15281, INK)]
+    left, unit, top = 196, 360 / 15281, 34
+    for i, (label, value, color) in enumerate(rows):
+        y = top + i * 26
+        fig.text(left - 10, y + 12.5, label, size=SMALL, anchor="end", fill=color,
+                 weight=600 if color == ACCENT else 400)
+        fig.rect(left, y, max(value * unit, 2), 16, fill=color, stroke=None)
+        fig.text(left + value * unit + 10, y + 12.5, f"${value:,}", size=SMALL, weight=600, fill=color)
+    fig.line(left, top - 6, left, top + len(rows) * 26 - 4, stroke=INK, sw=1)
+    fig.text(left, top + len(rows) * 26 + 20, "In accent: the design this chapter chooses.",
+             size=SMALL, fill=ACCENT, weight=600)
+    fig.save(CH4 / "cost.svg")
+
+
 FIGURES = [book_parts, ch1_journey, ch1_training, ch1_attention, ch1_resend, ch1_window,
            ch2_prompt, ch2_loop, ch2_small_model,
-           ch3_questions, ch3_parses, ch3_constrained, ch3_repair]
+           ch3_questions, ch3_parses, ch3_constrained, ch3_repair,
+           ch4_architecture, ch4_cost]
 
 
 def main() -> None:
