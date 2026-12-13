@@ -86,7 +86,7 @@ It covers core applied AI only. General backend and deployment topics appear onl
 
 ## Building the book
 
-You need [uv](https://docs.astral.sh/uv/) and Google Chrome (used to draw the diagrams for the epub).
+You need [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync
@@ -100,7 +100,7 @@ This writes the website to `_book/index.html` and the epub to `_book/ai-engineer
 | Path | What it holds |
 |---|---|
 | `book/part-N-name/NN-chapter/index.md` | One chapter. Its runnable Python goes in a `code/` folder beside it, and its figures in `images/`. |
-| `index.md` | The book's opening page. |
+| `index.md` | The book's opening page. Its figure is in `images/`. |
 | `glossary.md` | Short entries for topics without a chapter. |
 | `templates/` | Starting points for a concept chapter and a design chapter. |
 | `_quarto.yml` | Chapter order and output formats. |
@@ -108,4 +108,4 @@ This writes the website to `_book/index.html` and the epub to `_book/ai-engineer
 | `tools/figures.py` | Draws the figures as SVG files into each chapter's `images/` folder. Run it with `uv run tools/figures.py`. |
 | `theme.scss` | The website's fonts, colours and spacing. |
 
-Chapters are plain GitHub Markdown. Boxes are GitHub alerts (`> [!TIP]`, `> [!WARNING]`). Figures are SVG images drawn by `tools/figures.py`, which holds the rules they all follow: one ink colour, one accent used once per figure, and text in the same typeface as the page. Chapters I have not redrawn yet still use [Mermaid](https://mermaid.js.org) code blocks.
+Chapters are plain GitHub Markdown. Boxes are GitHub alerts (`> [!TIP]`, `> [!WARNING]`). Figures are SVG images drawn by `tools/figures.py`, which holds the rules they all follow: one ink colour, one accent used once per figure, and text in the same typeface as the page.
