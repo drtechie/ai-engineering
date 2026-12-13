@@ -24,23 +24,7 @@ In chapter 1 we saw that a model produces one token at a time, each chosen by ch
 
 When a reply arrives, our program can ask four questions about it. Each one is harder than the one before.
 
-```mermaid
-%%{init: {"flowchart": {"rankSpacing": 26, "nodeSpacing": 30}}}%%
-flowchart TB
-    reply(["<b>A reply from the model</b><br/>so far, only text"])
-    q1["<b>1. Does it parse?</b><br/>is it JSON at all<br/><i>the API can guarantee this</i>"]
-    q2["<b>2. Is it the right shape?</b><br/>the keys and types we expect<br/><i>the API can guarantee this</i>"]
-    q3["<b>3. Is it plausible?</b><br/>could these values be true for this input<br/><i>our own code, in part</i>"]
-    q4["<b>4. Is it correct?</b><br/>are the values the right ones<br/><i>only a test set can estimate this</i>"]
-    reply --> q1 --> q2 --> q3 --> q4
-
-    classDef code fill:#e8f1fb,stroke:#3b76b8,color:#12263f
-    classDef model fill:#fdf1dc,stroke:#c98a1b,color:#3d2a05
-    classDef io fill:#e6f5ea,stroke:#3c8f52,color:#12331c
-    class q1,q2 code
-    class q3 model
-    class q4,reply io
-```
+![Four questions about a reply, each harder than the one before. Does it parse, and is it the right shape: the API can guarantee both. Is it plausible: our own code can check, in part. Is it correct: only a test set can estimate this](images/questions.svg)
 
 The first two questions are about form. A machine can answer them fully, and an API can now guarantee the answer is yes. The third needs code that we write ourselves, and it only catches some mistakes. The fourth cannot be answered for a single reply at all. We can only estimate it, with a test set, the way we did in chapter 2.
 
@@ -146,14 +130,7 @@ The first row has a different lesson. With no format named, the large model most
 
 The third row looks like victory. One example and one firm sentence took both models to 99% or 100%. For a script we run once, that is enough. For a service it is not, for two reasons. On the small model one reply in 93 still came back in a fence, and at a million tickets a month that rate is thousands of failures. And the 100% is a measurement of these models on this day. Nothing guarantees it after the next model update.
 
-```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#3b76b8"}}}}%%
-xychart-beta
-    title "Replies the parser accepted as they arrived, small model"
-    x-axis ["1 not mentioned", "2 asked", "3 with example", "4 enforced"]
-    y-axis "Parses (%)" 0 --> 100
-    bar [1, 10, 99, 100]
-```
+![Replies from the small model that the parser accepted as they arrived: 1% when the format was not mentioned, 10% when JSON was asked for, 99% with an example, 100% when the API enforced a schema](images/parses.svg)
 
 ## Checking the shape ourselves
 
@@ -245,23 +222,7 @@ The technique is called **constrained decoding**, and chapter 1 gave us everythi
 
 At each step, the model gives every token in its vocabulary a score. Normally one token is then picked by chance, with likelier tokens picked more often. With a schema, one step is added in between. The API works out which tokens could legally come next according to the schema, and removes all the others before the pick.
 
-```mermaid
-%%{init: {"flowchart": {"rankSpacing": 26, "nodeSpacing": 30}}}%%
-flowchart TB
-    scores["<b>The model scores every token</b><br/>in its vocabulary"]
-    mask["<b>The schema removes tokens</b><br/>that cannot come next"]
-    pick["<b>One token is picked</b><br/>from the ones that are left"]
-    text(["<b>The reply so far</b><br/>grows by one token"])
-    scores --> mask --> pick --> text
-    text -. "repeat until the object is closed" .-> scores
-
-    classDef code fill:#e8f1fb,stroke:#3b76b8,color:#12263f
-    classDef model fill:#fdf1dc,stroke:#c98a1b,color:#3d2a05
-    classDef io fill:#e6f5ea,stroke:#3c8f52,color:#12331c
-    class mask code
-    class scores,pick model
-    class text io
-```
+![Constrained decoding, one step: the model scores every token, the schema removes the tokens that cannot come next, and one token is picked from the ones that are left. Here the reply so far ends in the label field, so only the seven label words survive](images/constrained.svg)
 
 Suppose the reply so far is `{"label": "`. The schema allows seven words here. Every token that does not begin one of those seven words is removed, however much the model would have liked it. A code fence cannot be written, because a backtick is never a legal next token.
 
@@ -473,33 +434,7 @@ So the rule about order is sound as far as it goes. A field can only be helped b
 
 Now we can put the pieces together. A program that needs a record should never receive a bad one. It should receive a record that passed every check, or a clear statement that there is none.
 
-```mermaid
-%%{init: {"flowchart": {"rankSpacing": 24, "nodeSpacing": 30}}}%%
-flowchart TB
-    ask["<b>Ask the model</b>"]
-    stop["<b>Cut off or refused?</b><br/>read the stop reason"]
-    form["<b>Parses, and the right shape?</b>"]
-    meaning["<b>Plausible for this ticket?</b>"]
-    good(["<b>Return the record</b>"])
-    again["<b>Tell the model what was wrong</b><br/>if tries are left"]
-    person(["<b>Give up</b><br/>send the ticket to a person"])
-    ask --> stop
-    stop -- "no" --> form
-    form -- "yes" --> meaning
-    meaning -- "yes" --> good
-    form -- "no" --> again
-    meaning -- "no" --> again
-    again --> ask
-    stop -- "yes" --> person
-    again -- "no tries left" --> person
-
-    classDef code fill:#e8f1fb,stroke:#3b76b8,color:#12263f
-    classDef model fill:#fdf1dc,stroke:#c98a1b,color:#3d2a05
-    classDef io fill:#e6f5ea,stroke:#3c8f52,color:#12331c
-    class stop,form,meaning,again code
-    class ask model
-    class good,person io
-```
+![The repair loop: ask the model, then check the reply in order. If it was cut off or refused, give up and send the ticket to a person. If it does not parse, has the wrong shape or is not plausible, tell the model what was wrong and ask again while tries are left. Otherwise return the record](images/repair.svg)
 
 The code is in [`code/repair_loop.py`](code/repair_loop.py). The heart of it:
 
@@ -703,3 +638,4 @@ The stories, studies and vendor documentation in this chapter come from these pa
 ## What changed
 
 - 2026-12-12: First published.
+- 2026-12-13: Redrew the four diagrams in the book's new figure style: the four questions, the parse rates, one step of constrained decoding and the repair loop.

@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / ".build"
 OUT = ROOT / "_book"
 
-SOURCES = ["_quarto.yml", "theme.scss", "index.md", "glossary.md", "book"]
+SOURCES = ["_quarto.yml", "theme.scss", "index.md", "glossary.md", "images", "book"]
 
 ALERT = re.compile(r"^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$")
 BOLD_LINE = re.compile(r"^\*\*(.+?)\*\*$")

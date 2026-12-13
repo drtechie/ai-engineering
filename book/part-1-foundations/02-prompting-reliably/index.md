@@ -31,27 +31,7 @@ The **system prompt** holds our instructions. We write it once, and our code sen
 
 The **user message** holds the thing to work on this time: a question, a document, a support ticket. It changes with every request, and it often contains text written by someone we have never met.
 
-```mermaid
-%%{init: {"flowchart": {"rankSpacing": 28, "nodeSpacing": 30}}}%%
-flowchart TB
-    system["<b>System prompt</b><br/>written by us, once:<br/>the job, the rules, the reply format"]
-    data(["<b>This request's data</b><br/>one support ticket"])
-    template["<b>User message</b><br/>our code puts the ticket<br/>into a template"]
-    model["<b>The model</b>"]
-    reply(["<b>The reply</b>"])
-    check["<b>Our code checks it</b><br/>is it one of our labels?"]
-    data --> template
-    system --> model
-    template --> model
-    model --> reply --> check
-
-    classDef code fill:#e8f1fb,stroke:#3b76b8,color:#12263f
-    classDef net fill:#fdf1dc,stroke:#c98a1b,color:#3d2a05
-    classDef io fill:#e6f5ea,stroke:#3c8f52,color:#12331c
-    class system,template,check code
-    class model net
-    class data,reply io
-```
+![A prompt has two parts. The system prompt is written by us, once. The user message is built by our code for every request, with one support ticket put into a template. Both go to the model, and our code checks that the reply is one of our seven labels](images/prompt.svg)
 
 It helps to think of a prompt as a program written in English. It decides what our application does, just as code does. But it is a strange kind of program:
 
@@ -195,27 +175,7 @@ This is why there are two accuracy numbers. "Correct" is what our application wo
 
 Now we have a loop we can repeat for every change:
 
-```mermaid
-%%{init: {"flowchart": {"rankSpacing": 28, "nodeSpacing": 30}}}%%
-flowchart TB
-    change["<b>Change one thing</b><br/>in the prompt"]
-    run["<b>Run the test set</b><br/>every ticket, several times"]
-    compare["<b>Compare</b><br/>better than the version in use?"]
-    keep(["<b>Keep it</b><br/>save it as a new version"])
-    revert(["<b>Throw it away</b><br/>and read the misses"])
-    change --> run --> compare
-    compare -- "yes" --> keep
-    compare -- "no" --> revert
-    keep -.-> change
-    revert -.-> change
-
-    classDef code fill:#e8f1fb,stroke:#3b76b8,color:#12263f
-    classDef good fill:#e6f5ea,stroke:#3c8f52,color:#12331c
-    classDef bad fill:#fdf1dc,stroke:#c98a1b,color:#3d2a05
-    class change,run,compare code
-    class keep good
-    class revert bad
-```
+![The loop for every prompt change: change one thing in the prompt, run the test set, compare with the version in use, then keep the change as a new version or throw it away and read the misses, and start again](images/loop.svg)
 
 ## Say what we mean
 
@@ -382,14 +342,7 @@ On the small model the examples repaired most of the damage: 79% up to 95%, a ga
 
 But look at the whole picture for the small model.
 
-```mermaid
-%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#3b76b8"}}}}%%
-xychart-beta
-    title "Correct labels on the small model, by prompt version"
-    x-axis ["v1 one line", "v2 clear", "v3 tags", "v4 examples"]
-    y-axis "Correct (%)" 0 --> 100
-    bar [0, 100, 79, 95]
-```
+![Correct labels on the small model by prompt version: v1 one line 0%, v2 clear 100%, v3 tags 79%, v4 examples 95%. The gap between v2 and v4 is smaller than the 13 points that count as a real difference](images/small-model.svg)
 
 The fourth prompt is not better than the second. It is 95% against 100%, which is inside the wobble, and it sends more than twice as many tokens on every single ticket. On this task, with these models, the plain clear prompt was already enough.
 
@@ -698,3 +651,4 @@ The stories, studies and vendor guidance in this chapter come from these pages, 
 ## What changed
 
 - 2026-12-09: First published.
+- 2026-12-13: Redrew the three diagrams in the book's new figure style: the two parts of a prompt with a real ticket in it, the change-and-test loop, and the small model's scores with the 13-point wobble marked.

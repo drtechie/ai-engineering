@@ -16,10 +16,10 @@ Back-of-envelope numbers for tokens, cost and latency. Show the arithmetic.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    U[User] --> A[Service] --> M[Model]
-```
+<!-- Draw the figure in tools/figures.py, run `uv run tools/figures.py`, and it lands in this chapter's images/ folder.
+     Show the chapter's own example, not boxes that repeat the text. Use the accent once, on the thing the figure is about. -->
+
+![The architecture: one sentence that names the parts and how a request moves through them](images/architecture.svg)
 
 ## Trade-offs
 

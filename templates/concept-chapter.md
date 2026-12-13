@@ -8,10 +8,10 @@ Explain it to someone who knows software but not this concept. No jargon that ha
 
 ## Diagram
 
-```mermaid
-flowchart LR
-    A[Input] --> B[What happens] --> C[Output]
-```
+<!-- Draw the figure in tools/figures.py, run `uv run tools/figures.py`, and it lands in this chapter's images/ folder.
+     Show the chapter's own example, not boxes that repeat the text. Use the accent once, on the thing the figure is about. -->
+
+![One sentence that says what the figure shows, for readers who cannot see it](images/figure-name.svg)
 
 ## A real-world example
 
