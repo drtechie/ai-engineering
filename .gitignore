@@ -26,3 +26,6 @@ __pycache__/
 .env
 .env.*
 !.env.example
+
+# Documents downloaded by the Part 2 code (GitLab handbook, CC BY-SA 4.0)
+/data/

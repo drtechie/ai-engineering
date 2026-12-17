@@ -42,7 +42,7 @@ Status: 🔲 planned · ✏️ draft · ✅ published
 
 | # | Chapter | Status |
 |---|---|---|
-| 5 | [Embeddings and vector search](book/part-2-retrieval/01-embeddings-and-vector-search/index.md) | 🔲 |
+| 5 | [Embeddings and vector search](book/part-2-retrieval/01-embeddings-and-vector-search/index.md) | ✏️ |
 | 6 | [Better retrieval](book/part-2-retrieval/02-better-retrieval/index.md) | 🔲 |
 | 7 | [A RAG pipeline end to end](book/part-2-retrieval/03-rag-pipeline-end-to-end/index.md) | 🔲 |
 | 8 | [Design: question answering over a large policy and contract archive](book/part-2-retrieval/04-design-policy-archive-qa/index.md) | 🔲 |
