@@ -793,10 +793,137 @@ def ch4_cost() -> None:
     fig.save(CH4 / "cost.svg")
 
 
+# =============================================================================
+# Chapter 5: Embeddings and vector search
+# =============================================================================
+
+CH5 = ROOT / "book" / "part-2-retrieval" / "01-embeddings-and-vector-search" / "images"
+
+
+def ch5_scores() -> None:
+    fig = Figure(640, 300, "One question, Can I get my money back, scored against five sentences in two ways. "
+                           "Counting shared words gives the sentence about refunds a score of 0.00. An "
+                           "embedding model gives it 0.74, the highest of the five. The model's other four "
+                           "scores lie between 0.48 and 0.60, not near zero")
+    fig.text(0, 14, "The question:", size=SMALL, fill=GREY)
+    fig.text(86, 14, "Can I get my money back?", weight=600)
+    rows = [("A refund must be requested within 45 days of the purchase.", 0.00, 0.74),
+            ("An invoice can be downloaded from the billing page.", 0.33, 0.60),
+            ("Do not share a customer's email address in a public issue.", 0.00, 0.55),
+            ("Reset the password from the sign-in page.", 0.00, 0.50),
+            ("The trial ends after 30 days.", 0.00, 0.48)]
+    left, unit, top = 106, 300, 40
+    for i, (sentence, counted, model) in enumerate(rows):
+        y = top + i * 50
+        first = i == 0
+        fig.text(0, y + 12, sentence, size=SMALL, weight=600 if first else 400)
+        for j, (name, value) in enumerate((("word counts", counted), ("model", model))):
+            by = y + 20 + j * 12
+            color = ACCENT if first and j == 1 else (INK if j == 1 else GREY)
+            fig.text(left - 8, by + 8.5, name, size=11, fill=GREY, anchor="end")
+            fig.rect(left, by, unit, 9, fill=FILL, stroke=None)
+            if value:
+                fig.rect(left, by, value * unit, 9, fill=color, stroke=None)
+            fig.text(left + unit + 10, by + 8.5, f"{value:.2f}", size=11, fill=color,
+                     weight=600 if j == 1 else 400)
+    for i in range(5):
+        fig.line(left, top + i * 50 + 18, left, top + i * 50 + 43, stroke=INK, sw=1)
+    fig.text(left + unit + 50, top + 40, "no shared word,", size=SMALL, fill=ACCENT, weight=600)
+    fig.text(left + unit + 50, top + 56, "and still the top score", size=SMALL, fill=ACCENT, weight=600)
+    fig.save(CH5 / "scores.svg")
+
+
+def ch5_pipeline() -> None:
+    fig = Figure(640, 232, "Vector search in two parts. Once, ahead of time: the pages are cut into chunks, a "
+                           "model turns each chunk into a vector, and the vectors are kept as the rows of a "
+                           "matrix. For each question: the same model turns the question into a vector, the "
+                           "matrix is multiplied by it to give one score per chunk, and the chunks with the "
+                           "highest scores are returned")
+    def stage(y, title, about, steps, accent_at=None):
+        fig.text(0, y, title, weight=600)
+        fig.text(0, y + 18, about, size=SMALL, fill=GREY)
+        x = 0
+        cy = y + 52
+        for i, (label, note) in enumerate(steps):
+            hot = i == accent_at
+            w = max(text_width(label, SIZE, 600), text_width(note, SMALL)) + 26
+            fig.rect(x + 0.75, cy - 22, w, 44, fill=WHITE if hot else FILL, stroke=ACCENT if hot else INK)
+            fig.text(x + w / 2, cy - 3, label, weight=600, anchor="middle", fill=ACCENT if hot else INK)
+            fig.text(x + w / 2, cy + 14, note, size=SMALL, fill=GREY, anchor="middle")
+            x += w
+            if i < len(steps) - 1:
+                fig.arrow(x + 4, cy, x + 22, cy, stroke=GREY, sw=1)
+                x += 26
+
+    stage(14, "Once, ahead of time", "about two minutes for our handbook",
+          [("311 pages", "the handbook"), ("4,296 chunks", "cut at headings"),
+           ("the model", "text to 384 numbers"), ("a matrix", "4,296 rows of 384")])
+    stage(132, "For each question", "a few thousandths of a second",
+          [("a question", "plain words"), ("the same model", "it must be the same"),
+           ("multiply", "one score per chunk"), ("top 5 chunks", "highest scores")], accent_at=1)
+    fig.save(CH5 / "pipeline.svg")
+
+
+def ch5_chunks() -> None:
+    fig = Figure(640, 252, "One long page cut three ways, with the passage that answers a question marked. "
+                           "Left whole, the model reads only the first 512 tokens, and the answers to 33 of our "
+                           "60 questions lie in the part it never reads. Cut into equal windows of 128 tokens, "
+                           "6 of 60 answers are cut in two. Cut at the page's own headings, every answer stays "
+                           "in one piece")
+    x0, w, h = 0.75, 440, 26
+    answer_at, answer_w = 250, 30
+    note_x = x0 + w + 16
+
+    def strip(y, title, cuts, read_to=None):
+        fig.text(0, y, title, weight=600)
+        top = y + 10
+        fig.rect(x0, top, w, h, fill=FILL if read_to is None else WHITE, stroke=INK,
+                 dash=None if read_to is None else "4 3")
+        if read_to is not None:
+            fig.rect(x0, top, read_to, h, fill=FILL, stroke=INK)
+        for cut in cuts:
+            fig.line(x0 + cut, top, x0 + cut, top + h, stroke=INK, sw=1.5)
+        fig.rect(x0 + answer_at, top + 7, answer_w, h - 14, fill=ACCENT, stroke=None)
+        return top
+
+    top = strip(14, "Left whole", [], read_to=44)
+    fig.text(4, top + h + 16, "read", size=SMALL, fill=GREY)
+    fig.text(52, top + h + 16, "never read: past the model's 512 tokens", size=SMALL, fill=GREY)
+    fig.text(note_x, top + 12, "27 of 60 answers", weight=600)
+    fig.text(note_x, top + 28, "were read at all", size=SMALL, fill=GREY)
+
+    top = strip(96, "Equal windows of 128 tokens", [i * 44 for i in range(1, 10)])
+    fig.text(4, top + h + 16, "a cut can fall inside the answer", size=SMALL, fill=GREY)
+    fig.text(note_x, top + 12, "54 of 60 answers", weight=600)
+    fig.text(note_x, top + 28, "in one piece", size=SMALL, fill=GREY)
+
+    top = strip(178, "Cut at the page's headings", [58, 96, 170, 236, 318, 352, 405])
+    fig.text(4, top + h + 16, "sections of different lengths, each about one subject", size=SMALL, fill=GREY)
+    fig.text(note_x, top + 12, "60 of 60 answers", weight=600)
+    fig.text(note_x, top + 28, "in one piece", size=SMALL, fill=GREY)
+    fig.save(CH5 / "chunks.svg")
+
+
+def ch5_kinds() -> None:
+    fig = Figure(640, 178, "Share of questions whose answer was among the top 10 chunks, by kind of question: "
+                           "100% when the question used the page's words, 100% for questions about exceptions, "
+                           "87% for questions quoting an exact string, and 30% when the question was written "
+                           "in other words than the page")
+    rows = [("page's own words", 100), ("an exception", 100), ("an exact string", 87), ("other words", 30)]
+    ys = bar_chart(fig, "Answer among the top 10 chunks, by kind of question (60 questions)", rows)
+    left, unit = 130, 4.2
+    y = ys["other words"]
+    fig.rect(left, y, 30 * unit, 16, fill=ACCENT, stroke=None)
+    fig.text(left + 30 * unit + 12, y + 12.5, "14 of 20 paraphrased questions missed",
+             size=SMALL, fill=ACCENT, weight=600)
+    fig.save(CH5 / "kinds.svg")
+
+
 FIGURES = [book_parts, ch1_journey, ch1_training, ch1_attention, ch1_resend, ch1_window,
            ch2_prompt, ch2_loop, ch2_small_model,
            ch3_questions, ch3_parses, ch3_constrained, ch3_repair,
-           ch4_architecture, ch4_cost]
+           ch4_architecture, ch4_cost,
+           ch5_scores, ch5_pipeline, ch5_chunks, ch5_kinds]
 
 
 def main() -> None:
