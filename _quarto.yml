@@ -3,6 +3,9 @@
 project:
   type: book
   output-dir: _book
+  # The teaching slides are plain HTML. Copy them into the website as they are.
+  resources:
+    - slides
 
 book:
   title: "AI Engineering, Learned by Teaching"

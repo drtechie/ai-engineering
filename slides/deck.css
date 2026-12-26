@@ -1,0 +1,347 @@
+/* The look of the teaching slides. Every deck in this folder shares it.
+   Colours and typeface match the book (theme.scss) and its figures. */
+
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap");
+
+:root {
+  --ink: #1b1b18;
+  --grey: #74756e;
+  --rule: #deded8;
+  --fill: #f3f3ef;
+  --paper: #fbfaf6;
+  --accent: #d9480f;
+  --accent-soft: #fbe3d6;
+  --blue: #1c6e8c;
+  --blue-soft: #d9ecf2;
+  --green: #3f7d3a;
+  --green-soft: #dfeedd;
+  --sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0e0e0c;
+}
+
+/* --- The stage: 1920 x 1080, scaled to the window by deck.js ---------------- */
+
+.deck {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 34px;
+  line-height: 1.4;
+  overflow: hidden;
+  cursor: default;
+  user-select: none;
+}
+
+.scene {
+  position: absolute;
+  inset: 0 0 60px 0;
+  padding: 72px 110px 90px;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+}
+
+.scene.active {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.35s ease;
+}
+
+.scene.dark {
+  background: var(--ink);
+  color: #f6f5f0;
+  --rule: #3a3a35;
+  --fill: #2a2a26;
+  --grey: #a5a69e;
+}
+
+/* --- Type ------------------------------------------------------------------- */
+
+h1, h2, h3, p, ul, ol { margin: 0; }
+
+h1 {
+  font-size: 112px;
+  line-height: 1.02;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+h2 {
+  font-size: 62px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  margin-bottom: 36px;
+  max-width: 1300px;
+}
+
+h3 {
+  font-size: 38px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.kicker {
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+
+.lead { font-size: 44px; line-height: 1.3; letter-spacing: -0.015em; }
+.big { font-size: 54px; line-height: 1.2; font-weight: 600; letter-spacing: -0.025em; }
+.small { font-size: 27px; }
+.tiny { font-size: 22px; }
+.mute { color: var(--grey); }
+.hot { color: var(--accent); }
+.mono { font-family: var(--mono); }
+b, strong { font-weight: 600; }
+
+ul.plain { list-style: none; padding: 0; }
+ul.plain li { padding-left: 34px; position: relative; margin-bottom: 14px; }
+ul.plain li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 14px;
+  height: 3px;
+  background: var(--accent);
+}
+
+/* --- Layout helpers ---------------------------------------------------------- */
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 70px; align-items: start; }
+.cols.wide-left { grid-template-columns: 1.35fr 1fr; }
+.cols.wide-right { grid-template-columns: 1fr 1.35fr; }
+.stack { display: flex; flex-direction: column; gap: 26px; }
+.row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.center { text-align: center; }
+.middle { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+
+/* Layers that take turns in the same place. */
+.swap { display: grid; }
+.swap > * { grid-area: 1 / 1; }
+
+/* --- Building step by step ---------------------------------------------------
+   data-step="3"   appears on the third click
+   data-until="5"  leaves on the fifth click
+   The scene also carries classes s1, s2, ... for every step reached, so a
+   deck's own CSS can move things with ".scene.s3 .thing { ... }". */
+
+[data-step] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.5s var(--ease), transform 0.5s var(--ease);
+}
+[data-step].on { opacity: 1; transform: none; }
+[data-step].pop { transform: scale(0.86); }
+[data-step].pop.on { transform: none; }
+[data-step].still { transform: none; }
+[data-until] { transition: opacity 0.35s ease, transform 0.5s var(--ease); }
+[data-until].gone, [data-step].on.gone { opacity: 0; pointer-events: none; }
+
+/* --- Parts ------------------------------------------------------------------- */
+
+/* Code and program output. */
+.code {
+  font-family: var(--mono);
+  font-size: 27px;
+  line-height: 1.5;
+  background: var(--ink);
+  color: #f1f0ea;
+  border-radius: 14px;
+  padding: 26px 34px;
+  white-space: pre;
+  margin: 0;
+}
+.scene.dark .code { background: #000; border: 1px solid #3a3a35; }
+.code.light { background: var(--fill); color: var(--ink); }
+.code .dim { color: #8f9087; }
+.code .hot { color: #ff9a62; }
+.code.light .hot { color: var(--accent); }
+.code .ok { color: #9fd89a; }
+
+/* A piece of text the model sees: a token. */
+.tok {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 34px;
+  padding: 8px 16px;
+  border-radius: 9px;
+  background: var(--fill);
+  border: 2px solid var(--rule);
+  white-space: pre;
+  transition: all 0.5s var(--ease);
+}
+.tok.a { background: var(--accent-soft); border-color: var(--accent); }
+.tok.b { background: var(--blue-soft); border-color: var(--blue); }
+.tok.g { background: var(--green-soft); border-color: var(--green); }
+.scene.dark .tok { color: var(--ink); }
+
+/* The two boxes from the book. */
+.gotcha, .takeaway {
+  border-radius: 14px;
+  padding: 24px 32px 26px;
+  font-size: 30px;
+  line-height: 1.38;
+}
+.gotcha { background: var(--accent-soft); border-left: 10px solid var(--accent); color: var(--ink); }
+.takeaway { background: var(--ink); color: #f6f5f0; }
+.scene.dark .takeaway { background: #f6f5f0; color: var(--ink); }
+.gotcha::before, .takeaway::before {
+  display: block;
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.gotcha::before { content: "Gotcha"; color: var(--accent); }
+.takeaway::before { content: "Quick takeaway"; color: #ff9a62; }
+.scene.dark .takeaway::before { color: var(--accent); }
+
+/* One large number with a line under it. */
+.stat { font-size: 132px; line-height: 1; font-weight: 600; letter-spacing: -0.05em; color: var(--accent); }
+.stat + p { margin-top: 10px; }
+
+/* Bars. Each row: <div class="bar" style="--v: 53.3"><span>label</span><i></i><em>533</em></div> */
+.bars { display: flex; flex-direction: column; gap: 14px; }
+.bar { display: grid; grid-template-columns: var(--label, 220px) 1fr var(--val, 150px); align-items: center; gap: 20px; font-size: 30px; }
+.bar > span { font-family: var(--mono); white-space: nowrap; }
+.bar > i { display: block; height: 40px; background: var(--fill); border-radius: 6px; position: relative; overflow: hidden; }
+.bar > i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: calc(var(--v, 0) * 1%);
+  background: var(--c, var(--ink));
+  border-radius: 6px;
+  transition: width 0.9s var(--ease), background 0.4s ease;
+}
+.bar > em { font-style: normal; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.bar.hot { --c: var(--accent); }
+.bar.cut { opacity: 0.35; }
+.bar { transition: opacity 0.4s ease; }
+
+/* Tables. */
+table { border-collapse: collapse; font-size: 30px; width: 100%; }
+th { text-align: left; font-family: var(--mono); font-size: 21px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--grey); padding: 0 18px 12px 0; border-bottom: 2px solid var(--ink); }
+td { padding: 13px 18px 13px 0; border-bottom: 1px solid var(--rule); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* A card. */
+.card { background: #fff; border: 2px solid var(--rule); border-radius: 14px; padding: 26px 30px; }
+.scene.dark .card { background: #24241f; }
+
+/* --- "Where we are": the steps of the deck's running example ------------------
+   <body data-trail="text,tokens,..."> and <section data-here="tokens"> */
+
+.trail {
+  position: absolute;
+  right: 110px;
+  top: 40px;
+  display: flex;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 20px;
+  color: var(--grey);
+}
+.trail span { padding: 5px 12px; border-radius: 20px; border: 1.5px solid var(--rule); }
+.trail span.here { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* --- Footer, notes, pen ------------------------------------------------------ */
+
+.deck-foot {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 60px;
+  padding: 0 110px;
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  font-size: 21px;
+  color: var(--grey);
+  background: var(--paper);
+  border-top: 1px solid var(--rule);
+  z-index: 5;
+}
+.deck-foot .where { white-space: nowrap; }
+.deck-foot .where b { color: var(--ink); font-weight: 500; }
+.deck-foot .ticks { flex: 1; display: flex; gap: 5px; }
+.deck-foot .ticks i { flex: 1; height: 6px; border-radius: 3px; background: var(--rule); position: relative; overflow: hidden; }
+.deck-foot .ticks i::after { content: ""; position: absolute; inset: 0; width: calc(var(--p, 0) * 100%); background: var(--accent); transition: width 0.3s ease; }
+.deck-foot .count { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.deck-foot .pen-on { display: none; color: var(--accent); font-weight: 600; }
+.deck.drawing .deck-foot .pen-on { display: inline; }
+
+/* What sits under the heading is centred in the space that is left: the first
+   block and the hidden notes at the end share the free space between them. */
+.scene > h2 + * { margin-top: auto; }
+.notes { height: 0; overflow: hidden; visibility: hidden; margin-top: auto; }
+.deck-notes {
+  position: absolute;
+  left: 0; right: 0; bottom: 60px;
+  padding: 22px 110px 24px;
+  background: rgba(20, 20, 18, 0.95);
+  color: #f6f5f0;
+  font-size: 27px;
+  line-height: 1.4;
+  z-index: 6;
+  display: none;
+}
+.deck.show-notes .deck-notes { display: block; }
+.deck-notes::before { content: "Say"; display: block; font-family: var(--mono); font-size: 18px; letter-spacing: 0.14em; text-transform: uppercase; color: #ff9a62; margin-bottom: 4px; }
+
+.deck-help {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 20, 18, 0.9);
+  color: #f6f5f0;
+}
+.deck.show-help .deck-help { display: flex; }
+.deck-help dl { display: grid; grid-template-columns: auto auto; gap: 14px 50px; font-size: 32px; margin: 0; }
+.deck-help dt { font-family: var(--mono); color: #ff9a62; }
+.deck-help dd { margin: 0; }
+
+.deck-ink { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
+.deck.drawing .deck-ink { pointer-events: auto; cursor: crosshair; }
+
+@media (prefers-reduced-motion: reduce) {
+  .deck *, .deck *::before, .deck *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
+  }
+}
+
+@media print {
+  html, body { overflow: visible; background: #fff; }
+}

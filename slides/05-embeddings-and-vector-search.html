@@ -1,0 +1,1567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embeddings and vector search · slides</title>
+<link rel="stylesheet" href="deck.css">
+<style>
+/* Things only this deck draws. */
+
+.mode { font-family: var(--mono); font-size: 24px; color: var(--accent); font-weight: 600; letter-spacing: 0.04em; margin-bottom: 18px; min-height: 34px; }
+.picker { display: flex; gap: 12px; font-family: var(--mono); font-size: 25px; flex-wrap: wrap; }
+.picker span { padding: 7px 18px; border-radius: 30px; border: 2px solid var(--rule); color: var(--grey); transition: all 0.3s ease; white-space: nowrap; }
+.picker span.sel { background: var(--ink); border-color: var(--ink); color: #fff; }
+.quote { border-left: 6px solid var(--accent); padding: 4px 0 4px 28px; font-style: italic; }
+.panels { display: grid; }
+.panels > * { grid-area: 1 / 1; opacity: 0; transition: opacity 0.4s ease; }
+.hint { position: absolute; left: 110px; bottom: 60px; font-family: var(--mono); font-size: 22px; color: #8f9087; }
+
+/* The hook: asked for one thing, got a similar one. */
+.find { display: grid; grid-template-columns: 1fr 56px 1fr; align-items: stretch; }
+.find > div { border: 2px solid var(--rule); border-radius: 14px; padding: 16px 22px 18px; background: #24241f; font-size: 29px; line-height: 1.3; }
+.find > b { display: flex; align-items: center; justify-content: center; font-size: 40px; color: var(--grey); font-weight: 400; }
+.find small { display: block; font-family: var(--mono); font-size: 20px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--grey); margin-bottom: 6px; }
+.find .got { border-color: var(--accent); }
+.find .got small { color: #ff9a62; }
+
+/* Too long to send. */
+#handbook .grow { --v: 0; }
+#handbook.s1 .grow { --v: 100; }
+.rag { display: grid; grid-template-columns: 1fr 50px 1fr 50px 1fr; align-items: stretch; }
+.rag > div { border: 2px solid var(--rule); border-radius: 14px; background: #fff; padding: 16px 24px 18px; }
+.rag > div.now { border-color: var(--accent); background: var(--accent-soft); }
+.rag > b { display: flex; align-items: center; justify-content: center; font-size: 40px; color: var(--grey); font-weight: 400; }
+.rag h3 { font-size: 34px; }
+.rag p { font-size: 25px; color: var(--grey); }
+
+/* The test set. */
+.chips { display: flex; gap: 12px; flex-wrap: wrap; }
+.chips span { font-size: 26px; padding: 8px 20px; border-radius: 40px; border: 2px solid var(--rule); background: #fff; }
+.kinds td { transition: background 0.5s ease; vertical-align: middle; }
+.kinds .n i { display: inline-block; width: 14px; height: 30px; border-radius: 3px; background: var(--ink); margin-right: 4px; vertical-align: -5px; }
+.kinds tr.other .n i { background: var(--accent); }
+#docs.s4 .kinds tr.other td { background: var(--accent-soft); }
+.kinds td:first-child { padding-left: 16px; }
+
+/* Word counts and the angle. */
+.cells34 { display: grid; grid-template-columns: repeat(17, 1fr); gap: 5px; }
+.cells34 i { height: 44px; border-radius: 5px; background: var(--fill); border: 1.5px solid var(--rule); font: 500 22px var(--mono); display: flex; align-items: center; justify-content: center; color: var(--grey); }
+.cells34 i.one { background: var(--accent); border-color: var(--accent); color: #fff; }
+.angle svg { display: block; overflow: visible; }
+.angle .arrow { stroke-width: 9; stroke-linecap: round; }
+.angle .turn { transform-origin: 90px 470px; transform: rotate(calc(var(--a) * -1deg)); transition: transform 1.1s var(--ease); }
+.angle .arc { fill: none; stroke: var(--accent); stroke-width: 6; stroke-dasharray: var(--a) 200; transition: stroke-dasharray 1.1s var(--ease); }
+.angle .val { font-family: var(--mono); font-size: 120px; font-weight: 600; letter-spacing: -0.04em; color: var(--accent); line-height: 1; }
+
+/* A ranked list that reorders. */
+.rank { position: relative; height: 396px; }
+.rank .r { position: absolute; left: 0; right: 0; top: 0; height: 68px; display: grid; grid-template-columns: 100px 880px 1fr; gap: 24px; align-items: center; padding: 0 24px; background: #fff; border: 2px solid var(--rule); border-radius: 12px; transform: translateY(calc(var(--pos) * 82px)); transition: transform 1.1s var(--ease), opacity 0.4s ease, border-color 0.4s ease; }
+.rank .r b { font-family: var(--mono); font-size: 32px; font-variant-numeric: tabular-nums; }
+.rank .r span { font-size: 29px; white-space: nowrap; }
+.rank .r i { display: block; height: 26px; background: var(--fill); border-radius: 5px; position: relative; overflow: hidden; }
+.rank .r i::after { content: ""; position: absolute; inset: 0; width: calc(var(--v) * 1%); background: var(--ink); border-radius: 5px; transition: width 0.9s var(--ease); }
+.rank .r.refund { border-color: var(--accent); }
+.rank .r.refund i::after { background: var(--accent); }
+.rank .r.refund b { color: var(--accent); }
+.rank .r.dim { opacity: 0.3; }
+.rank .r.mark { border-color: var(--ink); box-shadow: 0 0 0 3px var(--ink); }
+
+/* The embedding model. */
+.flow { display: grid; grid-template-columns: 130px 40px 240px 40px 1fr; align-items: stretch; gap: 0 6px; row-gap: 16px; font-size: 28px; }
+.flow > span { border: 2px solid var(--rule); border-radius: 12px; background: #fff; padding: 18px 16px; text-align: center; line-height: 1.25; display: flex; align-items: center; justify-content: center; }
+.flow > b { color: var(--grey); font-weight: 400; font-size: 34px; text-align: center; align-self: center; }
+.flow > span.out { border-color: var(--accent); background: var(--accent-soft); }
+.flow > small { grid-column: 1 / -1; font-family: var(--mono); font-size: 21px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--grey); margin: 10px 0 -8px; }
+.space { position: relative; height: 470px; background: #fff; border: 2px solid var(--rule); border-radius: 14px; }
+.space .dot { position: absolute; left: calc(var(--x0) * 1px); top: calc(var(--y0) * 1px); font-family: var(--mono); font-size: 23px; display: flex; align-items: center; gap: 10px; white-space: nowrap; transition: left 1.3s var(--ease), top 1.3s var(--ease); }
+.space .dot::before { content: ""; width: 22px; height: 22px; border-radius: 50%; background: var(--c); flex: none; }
+.space .dot.p::before { border-radius: 4px; }
+#model.s3 .space .dot { left: calc(var(--x1) * 1px); top: calc(var(--y1) * 1px); }
+.space .axis-note { position: absolute; left: 22px; bottom: 14px; font-size: 22px; color: var(--grey); }
+
+/* The scale of scores. */
+.axis { position: relative; height: 250px; margin: 0 50px; }
+.axis::before { content: ""; position: absolute; left: 0; right: 0; bottom: 60px; height: 4px; background: var(--ink); border-radius: 2px; }
+.axis .tick { position: absolute; bottom: 14px; left: calc(var(--x) * 1%); transform: translateX(-50%); font-family: var(--mono); font-size: 24px; color: var(--grey); }
+.axis .tick::before { content: ""; position: absolute; left: 50%; top: -18px; width: 2px; height: 14px; background: var(--ink); }
+.axis .band { position: absolute; left: calc(var(--a) * 1%); width: calc((var(--b) - var(--a)) * 1%); top: 54px; bottom: 64px; border-radius: 8px; background: var(--fill); border: 2px dashed var(--grey); }
+.axis .band.good { background: var(--accent-soft); border-color: var(--accent); }
+.axis .band span { position: absolute; left: 50%; top: -44px; transform: translateX(-50%); white-space: nowrap; font-size: 25px; font-weight: 600; }
+.axis .band.good span { color: var(--accent); }
+.axis .pt { position: absolute; left: calc(var(--x) * 1%); bottom: calc(72px + var(--y, 0) * 28px); width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: var(--ink); }
+.axis .pt.o { background: #fff; border: 3px solid var(--grey); }
+.axis .pt.hit { background: var(--accent); }
+.axis .pt.hit::after { content: attr(data-v); position: absolute; left: 50%; top: -34px; transform: translateX(-50%); font: 600 24px var(--mono); color: var(--accent); }
+.unrel { display: grid; grid-template-columns: 90px auto 30px auto; gap: 10px 20px; align-items: center; font-size: 29px; justify-content: start; }
+.unrel b { font-family: var(--mono); }
+.unrel i { font-style: normal; color: var(--grey); }
+
+/* Opposites and near-twins. */
+.twins { display: grid; grid-template-columns: 80px 1fr 170px; gap: 14px 22px; align-items: center; font-size: 28px; }
+.twins b { font-family: var(--mono); font-size: 31px; }
+.twins u { text-decoration: none; background: var(--accent-soft); border: 2px dashed var(--accent); border-radius: 7px; padding: 0 8px; color: var(--accent); font-weight: 600; white-space: nowrap; }
+.twins i { display: block; height: 26px; background: var(--fill); border-radius: 5px; position: relative; }
+.twins i::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--v) * 1%); background: var(--ink); border-radius: 5px; }
+.twins i::before { content: ""; position: absolute; left: 85%; top: -8px; bottom: -8px; width: 3px; background: var(--accent); z-index: 1; }
+.twins .hi i::after { background: var(--accent); }
+.twins > div { display: contents; }
+
+/* The pipeline. */
+.lane { display: grid; grid-template-columns: 1fr 44px 1fr 44px 1fr 44px 1fr 44px 1fr; align-items: stretch; }
+.lane > b { display: flex; align-items: center; justify-content: center; font-size: 36px; color: var(--grey); font-weight: 400; }
+.node { border: 2px solid var(--rule); border-radius: 14px; background: #fff; padding: 16px 20px 18px; min-height: 170px; }
+.node h3 { font-size: 30px; line-height: 1.2; margin-bottom: 6px; }
+.node p { font-size: 24px; line-height: 1.3; color: var(--grey); }
+.node.key { border-color: var(--accent); background: var(--accent-soft); }
+.node.same { border-color: var(--blue); background: var(--blue-soft); }
+.matrix { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin-top: 10px; }
+.matrix i { height: 11px; border-radius: 2px; background: var(--accent); opacity: calc(var(--o) / 10); }
+
+/* Searching the handbook. */
+.grid-wrap { position: relative; width: 768px; height: 360px; overflow: hidden; }
+.grid-wrap canvas { display: block; }
+.grid-wrap .sweep { position: absolute; top: 0; bottom: 0; left: -90px; width: 90px; background: linear-gradient(90deg, transparent, rgba(217, 72, 15, 0.45)); border-right: 4px solid var(--accent); opacity: 0; }
+#on-handbook.s1 .sweep { left: 100%; opacity: 1; transition: left 1.2s linear, opacity 0.1s; }
+.grid-wrap .lit { position: absolute; width: 14px; height: 14px; margin: -4px; border-radius: 3px; background: var(--accent); box-shadow: 0 0 0 5px rgba(217, 72, 15, 0.3); opacity: 0; }
+#on-handbook.s1 .lit { opacity: 1; transition: opacity 0.3s ease 1s; }
+.hit3 { display: grid; grid-template-columns: 90px 1fr; gap: 14px 22px; align-items: start; }
+.hit3 > b { font-family: var(--mono); font-size: 34px; color: var(--accent); }
+.hit3 p { font-size: 26px; line-height: 1.3; }
+.hit3 p span { color: var(--grey); }
+.maps { display: grid; grid-template-columns: auto 40px auto; gap: 10px 14px; align-items: center; justify-content: start; font-size: 27px; }
+.maps span { padding: 6px 16px; border-radius: 9px; border: 2px solid var(--rule); background: #fff; white-space: nowrap; }
+.maps span.to { border-color: var(--green); background: var(--green-soft); }
+.maps b { color: var(--grey); font-weight: 400; text-align: center; }
+.maps small { font-family: var(--mono); font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--grey); }
+
+/* The limit. */
+.pagebar { position: relative; height: 96px; border-radius: 10px; overflow: hidden; border: 3px solid var(--ink); background: var(--ink); }
+.pagebar .rest { position: absolute; left: 2.5%; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, #fff 0 10px, var(--fill) 10px 20px); opacity: 0; transition: opacity 0.9s ease; }
+.pagebar .read { position: absolute; left: 0; width: 2.5%; top: 0; bottom: 0; background: var(--accent); }
+.pagebar .added { position: absolute; right: 0; width: 22px; top: 0; bottom: 0; background: var(--green); opacity: 0; transition: opacity 0.5s ease; }
+#limit.s1 .pagebar .rest { opacity: 1; }
+#limit.s2 .pagebar .added { opacity: 1; }
+.pagecap { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 24px; margin-top: 10px; }
+.wins { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 26px; margin-bottom: 14px; }
+.wins span { padding: 12px 14px; border-radius: 8px; border: 2px solid var(--ink); background: #fff; text-align: center; }
+.wins .mk { background: var(--ink); color: #fff; }
+.wins em { font-style: normal; margin-left: 16px; font-weight: 600; }
+
+/* Cutting. */
+.cut { display: grid; grid-template-columns: 290px 1fr 420px; gap: 0 30px; align-items: center; margin-bottom: 22px; }
+.cut h3 { font-size: 31px; }
+.cut .cap { font-size: 25px; line-height: 1.3; }
+.cut .cap small { display: block; font-family: var(--mono); font-size: 20px; color: var(--grey); }
+.strip { position: relative; height: 60px; }
+.strip .seg { position: absolute; top: 0; bottom: 0; left: calc(var(--l) * 1%); width: calc(var(--w) * 1%); border: 2.5px solid var(--ink); background: #fff; border-radius: 6px; }
+.strip .seg.unread { background: repeating-linear-gradient(135deg, #fff 0 8px, var(--fill) 8px 16px); border-style: dashed; border-color: var(--grey); }
+.strip .seg.up { bottom: 32px; }
+.strip .seg.down { top: 32px; }
+.strip .seg.holds { border-color: var(--green); background: var(--green-soft); }
+.strip .ans { position: absolute; top: 18px; height: 24px; left: 58%; width: 7%; background: var(--accent); border-radius: 4px; z-index: 2; }
+.strip .knife { position: absolute; top: -8px; bottom: -8px; left: 60%; width: 0; border-left: 4px dashed var(--accent); z-index: 3; }
+.legend-ans::before { content: ""; display: inline-block; width: 44px; height: 18px; border-radius: 4px; background: var(--accent); margin-right: 10px; vertical-align: -1px; }
+
+/* Measuring. */
+.mrow { display: grid; grid-template-columns: 320px 84px 70px 1fr 84px 76px; gap: 14px; align-items: center; font-size: 27px; padding: 7px 14px; border-radius: 8px; transition: background 0.4s ease; }
+.mrow.head { font-family: var(--mono); font-size: 20px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--grey); padding-bottom: 2px; }
+.mrow > i { display: block; height: 30px; background: var(--fill); border-radius: 5px; position: relative; overflow: hidden; }
+.mrow > i::after { content: ""; position: absolute; inset: 0; width: calc(var(--v, 0) * 1%); background: var(--ink); border-radius: 5px; transition: width 0.9s var(--ease); }
+.mrow em, .mrow .w, .mrow .rd, .mrow .mrr { font-style: normal; font-family: var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+.mrow .w, .mrow .rd, .mrow .mrr { opacity: 0; transition: opacity 0.5s ease, background 0.4s ease, color 0.4s ease; border-radius: 6px; padding: 0 6px; }
+#measure.s3 .mrow .w, #measure.s4 .mrow .rd, #measure.s5 .mrow .mrr { opacity: 1; }
+#measure[data-at="3"] .mrow .w.flag, #measure[data-at="4"] .mrow .rd.flag { background: var(--accent); color: #fff; }
+#measure[data-at="5"] .mrow .mrr { color: var(--accent); }
+#measure[data-at="6"] .mrow.top { background: var(--accent-soft); }
+#measure[data-at="7"] .mrow.low { background: var(--fill); }
+#measure[data-at="7"] .mrow.top { background: var(--accent-soft); }
+.mrow.last > i::after { background: var(--accent); }
+
+/* By kind. */
+.kbar { display: grid; grid-template-columns: 330px 1fr 130px; gap: 22px; align-items: center; margin-bottom: 22px; }
+.kbar span { font-family: var(--mono); font-size: 30px; line-height: 1.15; }
+.kbar span small { display: block; font-family: var(--sans); font-size: 23px; color: var(--grey); }
+.kbar i { display: block; height: 58px; background: var(--fill); border-radius: 8px; position: relative; overflow: hidden; }
+.kbar i::after { content: ""; position: absolute; inset: 0; width: calc(var(--v, 0) * 1%); background: var(--ink); border-radius: 8px; transition: width 0.9s var(--ease); }
+.kbar.hot i::after { background: var(--accent); }
+.kbar em { font-style: normal; font-family: var(--mono); font-size: 40px; font-weight: 600; }
+.kbar.hot em { color: var(--accent); }
+
+/* One that missed. */
+.ladder { font-size: 26px; }
+.ladder .rk { font-family: var(--mono); color: var(--grey); text-align: right; }
+.ladder b { font-family: var(--mono); font-size: 30px; }
+.ladder .gap { display: flex; align-items: center; gap: 20px; padding: 10px 0 10px 40px; color: var(--accent); font-weight: 600; }
+.ladder .gap::before { content: ""; width: 0; height: 76px; border-left: 5px dotted var(--accent); }
+.ladder .right { color: var(--green); }
+.ladder > div { display: grid; grid-template-columns: 70px 90px 1fr; gap: 18px; align-items: center; margin-bottom: 12px; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+.three .card { min-height: 380px; }
+.three h3 { font-size: 34px; line-height: 1.2; margin-bottom: 14px; }
+.three p { font-size: 28px; line-height: 1.36; }
+
+/* What helps. */
+.hrow { display: grid; grid-template-columns: 440px 1fr 110px; gap: 20px; align-items: center; font-size: 28px; margin-bottom: 18px; transition: opacity 0.5s ease; }
+.hrow.off { opacity: 0; }
+.hrow i { display: block; height: 46px; background: var(--fill); border-radius: 6px; position: relative; overflow: hidden; }
+.hrow i::after { content: ""; position: absolute; inset: 0; width: calc(var(--v, 0) * 1%); background: var(--c, var(--ink)); border-radius: 6px; transition: width 0.9s var(--ease); }
+.hrow em { font-style: normal; font-family: var(--mono); font-size: 32px; font-weight: 600; text-align: right; }
+.hrow.either { --c: var(--green); }
+.hrow.either span { color: var(--green); font-weight: 600; }
+.hrow.new { --c: var(--accent); }
+
+/* The chunk that lost its first line. */
+.chunk { background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 22px 30px 24px; font-family: var(--mono); font-size: 24px; line-height: 1.42; }
+.chunk .from { color: var(--grey); font-size: 22px; margin-bottom: 14px; }
+.chunk ul { margin: 0; padding-left: 28px; list-style: "- "; }
+.chunk li:first-child { color: var(--accent); font-weight: 600; }
+.chunk .leadin { max-height: 0; opacity: 0; overflow: hidden; transition: max-height 0.8s var(--ease), opacity 0.6s ease; }
+#opposite.s1 .chunk .leadin { max-height: 130px; opacity: 1; }
+.chunk .leadin b { display: block; font-size: 34px; color: var(--accent); }
+.chunk .leadin .edge { display: flex; align-items: center; gap: 14px; margin: 6px -30px 10px; color: var(--accent); font-size: 21px; opacity: 0; transition: opacity 0.5s ease; white-space: nowrap; }
+.chunk .leadin .edge::before, .chunk .leadin .edge::after { content: ""; flex: 1; border-top: 4px dashed var(--accent); }
+#opposite.s2 .chunk .leadin .edge { opacity: 1; }
+.two-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+.two-stats .stat { font-size: 104px; }
+.same3 { display: grid; grid-template-columns: 220px 1fr 1fr 1fr; gap: 14px 22px; align-items: center; font-size: 28px; }
+.same3 small { font-family: var(--mono); font-size: 21px; color: var(--grey); letter-spacing: 0.08em; }
+.same3 div { height: 52px; border-radius: 6px; background: var(--fill); position: relative; overflow: hidden; }
+.same3 div::after { content: ""; position: absolute; inset: 0; width: calc(var(--v) * 1%); background: var(--ink); border-radius: 6px; }
+.same3 div span { position: absolute; left: 14px; top: 8px; z-index: 1; color: #fff; font-family: var(--mono); font-weight: 600; }
+
+/* Brute force. */
+.trow { display: grid; grid-template-columns: 300px 150px 1fr 170px; gap: 22px; align-items: center; font-size: 30px; margin-bottom: 16px; }
+.trow span { font-family: var(--mono); }
+.trow small { font-family: var(--mono); font-size: 24px; color: var(--grey); text-align: right; }
+.trow i { display: block; height: 44px; background: var(--fill); border-radius: 6px; position: relative; overflow: hidden; }
+.trow i::after { content: ""; position: absolute; inset: 0; width: calc(var(--v) * 1%); min-width: 3px; background: var(--c, var(--ink)); border-radius: 6px; }
+.trow em { font-style: normal; font-family: var(--mono); text-align: right; font-weight: 600; }
+.trow.ask { --c: var(--accent); color: var(--accent); }
+.trow.ask span { font-family: var(--sans); }
+.trow.head { font-family: var(--mono); font-size: 20px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--grey); margin-bottom: 8px; }
+.trow.head span, .trow.head small, .trow.head em { font-size: 20px; color: var(--grey); font-weight: 600; }
+
+/* Buckets. */
+#buckets svg { display: block; background: #fff; border: 2px solid var(--rule); border-radius: 14px; }
+#buckets circle { transition: fill 0.7s ease, opacity 0.6s ease, r 0.4s ease; }
+#buckets .centre { transition: opacity 0.6s ease; }
+#buckets .ask { transition: opacity 0.5s ease; }
+
+/* What the index loses. */
+.meter { margin-bottom: 30px; }
+.meter .cap { display: flex; justify-content: space-between; align-items: baseline; font-size: 28px; margin-bottom: 8px; }
+.meter .cap b { font-family: var(--mono); font-size: 36px; }
+.meter i { display: block; height: 56px; background: var(--fill); border-radius: 8px; position: relative; overflow: hidden; border: 2px solid var(--rule); }
+.meter i::after { content: ""; position: absolute; inset: 0; width: calc(var(--v) * 1%); background: var(--c, var(--ink)); transition: width 0.9s var(--ease); }
+.meter.work { --c: var(--grey); }
+.meter.truth { --c: var(--accent); }
+.meter.truth i::before { content: ""; position: absolute; left: 73.33%; top: 0; bottom: 0; width: 4px; background: var(--ink); z-index: 1; }
+
+/* The store. */
+.duties { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin-bottom: 34px; }
+.duties > div { border: 2px solid var(--rule); border-radius: 14px; background: #fff; padding: 18px 24px 20px; transition: opacity 0.5s var(--ease), transform 0.5s var(--ease), border-color 0.4s ease, background 0.4s ease; }
+.duties h3 { font-size: 36px; }
+.duties p { font-size: 25px; color: var(--grey); line-height: 1.3; }
+.duties > div.cur { border-color: var(--accent); background: var(--accent-soft); }
+.detail { min-height: 390px; }
+
+/* Closeness. */
+#closeness svg { display: block; overflow: visible; }
+#closeness .vec { stroke-width: 8; stroke-linecap: round; }
+#closeness .shrink { transform-origin: 330px 330px; transition: transform 1s var(--ease); }
+#closeness.s2 .shrink { transform: scale(0.55); }
+#closeness .chord { fill: none; stroke: var(--blue); stroke-width: 5; stroke-dasharray: 10 8; transition: d 1s var(--ease); }
+#closeness.s2 #chord-a { d: path("M 590 180 L 424.7 194.9"); }
+#closeness .lab { font-family: var(--mono); font-size: 26px; }
+.sizes { display: grid; grid-template-columns: 1fr; gap: 12px; }
+
+/* Cost and retirement. */
+.bill { border: 2px solid var(--rule); border-radius: 14px; background: #fff; padding: 26px 32px 28px; }
+.bill h3 { margin-bottom: 8px; }
+.bill .stat { font-size: 116px; }
+.bill table { margin-top: 18px; font-size: 28px; }
+.bill td { transition: background 0.5s ease, color 0.5s ease; }
+#cost.s1 .bill td.heavy { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.life { position: relative; height: 150px; margin: 10px 0 6px; }
+.life::before { content: ""; position: absolute; left: 0; right: 0; top: 40px; height: 44px; border-radius: 8px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 1.2s var(--ease); }
+#cost.s2 .life::before { transform: scaleX(1); }
+.life span { position: absolute; top: 96px; font-family: var(--mono); font-size: 24px; }
+.life b { position: absolute; left: 50%; top: 44px; transform: translateX(-50%); color: #fff; font-size: 27px; white-space: nowrap; }
+
+/* What it is not. */
+.nots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+.nots div { border-radius: 14px; border: 2px solid var(--rule); background: #fff; padding: 22px 26px 24px; min-height: 290px; }
+.nots h3 { font-size: 33px; line-height: 1.18; margin-bottom: 10px; }
+.nots h3 s { text-decoration-color: var(--accent); text-decoration-thickness: 4px; }
+.nots p { font-size: 26px; color: var(--grey); line-height: 1.32; }
+</style>
+</head>
+<body>
+<main class="deck">
+
+<!-- 1 ----------------------------------------------------------------------->
+<section class="scene dark" id="title" data-title="Start">
+  <div class="middle">
+    <p class="kicker">Part 2: Retrieval · Chapter 5</p>
+    <h1>Embeddings and vector search</h1>
+    <p class="lead mute" style="margin-top: 36px; max-width: 1300px">How do we find the one paragraph that answers a question, and how do we know we found it?</p>
+  </div>
+  <p class="hint">→ next &nbsp; ← back &nbsp; N notes &nbsp; D pen &nbsp; F full screen &nbsp; ? keys</p>
+  <aside class="notes"><p data-n="0">A model can only use what is in its prompt. When the answer sits somewhere in a few hundred pages of company documents, something has to find the right paragraph and put it there. That step is called retrieval. Today we build the most common way of doing it, from an empty file, and then we measure it.</p></aside>
+</section>
+
+<!-- 2 ----------------------------------------------------------------------->
+<section class="scene dark" id="hook" data-title="Similar is not the same as right">
+  <h2>Similar is not the same as right</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1.25fr; gap: 70px">
+    <div class="stack">
+      <p class="mute">May 2024. Stanford researchers test legal research tools from two large legal publishers.</p>
+      <p>The tool searches real cases first. The model answers from what the search returned.</p>
+      <p class="small mute">More than 200 legal questions. Answers checked by hand. Many were wrong.</p>
+      <p class="quote" data-step="1">"Many failures in the three systems stem from poor retrieval"</p>
+    </div>
+    <div class="stack" style="gap: 22px">
+      <div class="find" data-step="2">
+        <div><small>Asked about</small>the "moral wrong doctrine"</div><b>→</b>
+        <div class="got"><small>Answer built on</small>a source that defines "moral turpitude"</div>
+      </div>
+      <div class="find" data-step="3">
+        <div><small>Asked about</small>"Judge Luther A. Wilgarten", a judge the researchers made up</div><b>→</b>
+        <div class="got"><small>Answered with</small>a real case, <i>Luther v. Locke</i></div>
+      </div>
+      <p class="small mute" data-step="4">The products are closed. The embedding explanation is the authors' inference. These were test questions.</p>
+      <p data-step="5">Nothing broke. A search by similarity always returns something, and what it returns always looks related.</p>
+    </div>
+  </div>
+  <p data-step="6" class="big" style="position: absolute; left: 110px; bottom: 50px">The closest text is not always the right text.</p>
+  <aside class="notes">
+    <p data-n="0">These tools do what this part of the book teaches. Before the model answers a lawyer's question, the tool searches a database of real cases, and the model writes from what came back. The paper is titled "Hallucination-Free?", after the claim it set out to test.</p>
+    <p data-n="1">The paper sorted the wrong answers by likely cause. One cause it named was the search itself.</p>
+    <p data-n="2">First example. Asked to define the moral wrong doctrine, one tool built its answer on a source about moral turpitude. The paper calls that a term with a seemingly similar but actually unrelated meaning.</p>
+    <p data-n="3">Second example. The researchers made up a judge named Luther Wilgarten. A tool answered with a real case, Luther versus Locke. Their guess: the order says "judge" nine times, and the plaintiff is William Luther.</p>
+    <p data-n="4">Some care. The products are closed and the authors say they cannot point to one cause for each wrong answer. The embedding explanation is their inference. And no client was harmed, these were test questions.</p>
+    <p data-n="5">But look at it as a search engineer. The search was asked for the most similar text and returned similar text. Nothing broke.</p>
+    <p data-n="6">This is the sentence to carry through the session. We will build the search, and then we will count.</p>
+  </aside>
+</section>
+
+<!-- 3 ----------------------------------------------------------------------->
+<section class="scene" id="handbook" data-title="A handbook too long to send">
+  <h2>A handbook too long to send</h2>
+  <div>
+    <p class="mode">INPUT TOKENS ON ONE CALL, TO SCALE</p>
+    <div class="bars" style="--label: 500px; --val: 180px">
+      <div class="bar" style="--v: 0.19"><span>one triage call, chapter 4</span><i></i><em>1,106</em></div>
+      <div class="bar hot grow still" data-step="1"><span>the whole handbook</span><i></i><em>578,000</em></div>
+    </div>
+    <div class="cols" style="margin-top: 26px; gap: 50px">
+      <p data-step="1">About 300,000 words. Attached to every ticket, each call reads <b class="hot">more than five hundred times as much.</b></p>
+      <p data-step="2" class="mute">At a million tickets a month: from a few hundred dollars to tens of thousands. Slower too. And a model uses a very long prompt less well than a short one.</p>
+    </div>
+    <div data-step="3" style="margin-top: 34px">
+      <p class="mode">SO WE SEND ONLY THE PART THAT MATTERS: RETRIEVAL-AUGMENTED GENERATION, RAG</p>
+      <div class="rag">
+        <div class="now"><h3>Retrieve</h3><p>a few relevant pieces of text. This chapter and the next.</p></div><b>→</b>
+        <div><h3>Augment</h3><p>add them to the prompt.</p></div><b>→</b>
+        <div><h3>Generate</h3><p>the answer. Chapter 7.</p></div>
+      </div>
+    </div>
+    <p data-step="4" class="small" style="margin-top: 26px">One note on scale: a collection under about 200,000 tokens can simply be put in the prompt whole. <b>Below that size, the simplest retrieval system is none.</b></p>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Chapter 4 ended with a weakness. Our drafting model knew five sentences about the company per label. A real support team has a handbook. Why not send all of it with every ticket? Here is one triage call from chapter 4: 1,106 input tokens.</p>
+    <p data-n="1">And here is the handbook. The tokenizer of our embedding model counts 578,000 tokens. The first bar is still on screen. It is that sliver on the left.</p>
+    <p data-n="2">For the small model the bill goes from a few hundred dollars a month to tens of thousands. The calls are slower. And chapter 1 told us a very long prompt is used less well.</p>
+    <p data-n="3">So we send only the part that matters. The plan has a name: retrieve a few relevant pieces, add them to the prompt, generate. Today and next time are about the first word.</p>
+    <p data-n="4">Before we build anything: Anthropic wrote in 2024 that under about 200,000 tokens we can put the collection in the prompt whole. Below that size, the simplest retrieval system is none.</p>
+  </aside>
+</section>
+
+<!-- 4 ----------------------------------------------------------------------->
+<section class="scene" id="docs" data-title="The documents and the test set">
+  <h2>Real documents, and a test set first</h2>
+  <div class="swap">
+    <div class="cols" data-until="3" style="gap: 70px">
+      <div class="stack">
+        <p>GitLab's public support handbook, as it was on 16 December 2026.</p>
+        <pre class="code">311 pages, 298,438 words
+shortest 0, typical 564, longest 11,105</pre>
+        <div data-step="1">
+          <p class="small mute" style="margin-bottom: 12px">Real documents, with their real mess:</p>
+          <div class="chips"><span>tables</span><span>long lists of links</span><span>diagrams written as code</span><span>pages of eleven thousand words</span><span>eight pages with no text at all</span></div>
+        </div>
+      </div>
+      <div class="stack" data-step="2">
+        <p>Before building anything: <b>a way to know whether it works.</b></p>
+        <pre class="code light" style="font-size: 24px">question  How long is the activation token in a
+          confirmation email valid?
+page      workflows/confirmation_emails.md
+answer    <span class="hot">The activation token in a confirmation
+          email will only be valid for 24 hours.</span></pre>
+        <p class="small"><b>60 questions.</b> A result is a hit when the text it returns contains that passage. A model drafted them. A script checked every one: the passage is on its page, and nowhere else.</p>
+      </div>
+    </div>
+    <div data-step="3">
+      <table class="kinds">
+        <tr><th style="padding-left: 16px">Kind of question</th><th style="width: 450px">How many</th><th>Example</th></tr>
+        <tr><td>The page's own words</td><td class="n" data-n="15"></td><td class="small">How many accounts does each ASE work with?</td></tr>
+        <tr class="other"><td><b>Other words</b></td><td class="n" data-n="20"></td><td class="small">Can a customer stack two separately bought keys on the same server?</td></tr>
+        <tr><td>An exact string</td><td class="n" data-n="15"></td><td class="small">What is the "customer_log_requests" ticket tag for?</td></tr>
+        <tr><td>An exception</td><td class="n" data-n="10"></td><td class="small">Can a customer claim downtime credits for several months in a single ticket?</td></tr>
+      </table>
+      <div class="cols" data-step="4" style="margin-top: 30px; gap: 50px">
+        <p class="small">The page says: "Only one <b>license</b> can be used on a GitLab <b>instance</b> at a time". The question says <b class="hot">"keys"</b> and <b class="hot">"server"</b>, as a customer might.</p>
+        <p class="small">These 20 share as few words with the page as possible. That makes them <b>harder than most real questions.</b> Keep that in mind when the numbers come.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Earlier chapters used an invented company. For retrieval we need real documents, so we use a public one: the support handbook of GitLab. 311 pages. They tell a support engineer what to do: when a refund is possible, who to page, what must never be promised.</p>
+    <p data-n="1">And they are not tidy. Tables, lists of links, pages of eleven thousand words, eight pages with nothing in them. That is what a search has to work on.</p>
+    <p data-n="2">Now the part most tutorials skip. Before building, we need to know whether it works. In chapter 2 that was tickets with the right label. Here it is 60 questions with the right passage for each, copied exactly from the page. A model drafted them and a script checked them.</p>
+    <p data-n="3">The questions come in four kinds. Some use the page's own words. Some quote an exact string. Some ask about an exception to a rule.</p>
+    <p data-n="4">The second kind matters most. "Keys" for licenses, "server" for instance. These were written on purpose to avoid the page's words. So they are harder than most real questions. Remember that.</p>
+  </aside>
+</section>
+
+<!-- 5 ----------------------------------------------------------------------->
+<section class="scene angle" id="vector" data-title="Meaning as a list of numbers">
+  <h2>Meaning as a list of numbers</h2>
+  <div class="cols" style="grid-template-columns: 900px 1fr; gap: 70px">
+    <div class="swap">
+      <div class="stack" data-until="5">
+        <p>The simplest idea, with no model. Five sentences. Every word that appears in them: <b>34 words.</b></p>
+        <p><span class="tok" style="font-size: 26px">A refund must be requested within 45 days of the purchase.</span></p>
+        <div data-step="1">
+          <div class="cells34" id="cells34"></div>
+          <p class="small" style="margin-top: 14px">34 numbers, one per word: how many times that word appears. A list of numbers like this is a <b>vector</b>.</p>
+        </div>
+      </div>
+      <div class="stack" data-step="5">
+        <pre class="code" style="font-size: 24px">def cosine(a: list[float], b: list[float]) -> float:
+    <span class="hot">dot = sum(x * y for x, y in zip(a, b))</span>
+    length_a = math.sqrt(sum(x * x for x in a))
+    length_b = math.sqrt(sum(y * y for y in b))
+    if length_a == 0 or length_b == 0:
+        return 0.0
+    return dot / (length_a * length_b)</pre>
+        <p class="small"><span class="mono hot">dot</span> is the <b>dot product</b>: multiply position by position and add up. Dividing by the two lengths removes the effect of one text simply being longer.</p>
+      </div>
+    </div>
+    <div data-step="2">
+      <p class="mode">COSINE SIMILARITY: THE ANGLE BETWEEN TWO ARROWS</p>
+      <div style="display: grid; grid-template-columns: 500px 1fr; align-items: end">
+        <svg width="500" height="500" viewBox="0 0 500 500" id="angle-svg" style="--a: 90">
+          <path class="arc" pathLength="90" d="M210 470 A120 120 0 0 0 90 350"/>
+          <line class="arrow" x1="90" y1="470" x2="480" y2="470" stroke="#1b1b18"/>
+          <path d="M480 470 l-26 -14 v28 z" fill="#1b1b18"/>
+          <g class="turn">
+            <line class="arrow" x1="90" y1="470" x2="480" y2="470" stroke="#d9480f"/>
+            <path d="M480 470 l-26 -14 v28 z" fill="#d9480f"/>
+          </g>
+        </svg>
+        <div style="padding-bottom: 60px">
+          <div class="val" id="cos-val">0.00</div>
+          <p class="small" id="cos-say" style="margin-top: 12px; min-height: 110px">nothing in common</p>
+        </div>
+      </div>
+      <p class="tiny mute">A picture in two dimensions. Our vectors have 34.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Start with the simplest idea that could work, with no model at all. Take five sentences and list every word in them. 34 words.</p>
+    <p data-n="1">Now each sentence can be written as 34 numbers, one per word, saying how often that word appears. This is the first sentence. A list of numbers like this is a vector.</p>
+    <p data-n="2">To compare two vectors we use cosine similarity. Think of each vector as an arrow from the origin. Two arrows with nothing in common: the score is 0.</p>
+    <p data-n="3">Two arrows pointing the same way: the score is 1. Counts are never negative, so these scores stay between 0 and 1. For vectors in general it runs from minus 1 to 1.</p>
+    <p data-n="4">And here is a real one. The question "How many days do I have to request a refund?" against this refund sentence scores 0.45.</p>
+    <p data-n="5">In code it is three sums. The first is the dot product: large when both lists have large numbers in the same places. Dividing by the lengths means a longer text does not win just by being longer.</p>
+  </aside>
+</section>
+
+<!-- 6 ----------------------------------------------------------------------->
+<section class="scene" id="counts" data-title="Where word counts fail">
+  <h2>Rank five sentences by word counts</h2>
+  <div>
+    <p class="mode"></p>
+    <div class="rank">
+      <div class="r refund" data-k="A"><b></b><span>A refund must be requested within 45 days of the purchase.</span><i></i></div>
+      <div class="r" data-k="B"><b></b><span>Do not share a customer's email address in a public issue.</span><i></i></div>
+      <div class="r" data-k="C"><b></b><span>The trial ends after 30 days.</span><i></i></div>
+      <div class="r" data-k="D"><b></b><span>Reset the password from the sign-in page.</span><i></i></div>
+      <div class="r" data-k="E"><b></b><span>An invoice can be downloaded from the billing page.</span><i></i></div>
+    </div>
+    <div class="swap" style="margin-top: 26px; min-height: 150px">
+      <p data-step="1" data-until="2">It works, though only just. The email sentence is a close second: it shares <b>"do"</b> and <b>"a"</b> with the question. Counting words cannot tell an important word from a filler word.</p>
+      <div class="cols" style="gap: 60px">
+        <p data-step="3">The refund sentence scores <b class="hot">zero</b>. The two share no word. The winner wins because both contain <b>"can"</b>.</p>
+        <p data-step="4"><b>We want "money back" and "refund" to land close together.</b> Word counts cannot do that. For that we need a model.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">We ask a question and rank the five sentences by cosine similarity of their word counts. The refund sentence is on top with 0.45.</p>
+    <p data-n="1">But look at second place. A sentence about email addresses, at 0.42, because it shares "do" and "a" with the question.</p>
+    <p data-n="2">Now a second question: "Can I get my money back?" Watch the refund sentence.</p>
+    <p data-n="3">It drops to zero. The question is about refunds and the refund sentence shares no word with it. The invoice sentence wins because both contain "can".</p>
+    <p data-n="4">This is the whole problem in small. We want vectors where "money back" and "refund" are close even though they share no word.</p>
+  </aside>
+</section>
+
+<!-- 7 ----------------------------------------------------------------------->
+<section class="scene" id="model" data-title="A model that makes the numbers">
+  <h2>A model that makes the numbers</h2>
+  <div class="swap">
+    <div class="cols" data-until="5" style="grid-template-columns: 1fr 800px; gap: 70px">
+      <div class="stack" style="gap: 30px">
+        <p>An <b>embedding model</b> is a small language model with a different last step.</p>
+        <div class="flow">
+          <small>A chat model, chapter 1</small>
+          <span>text</span><b>→</b><span>layers mix the vectors</span><b>→</b><span>predicts the next token</span>
+          <small data-step="1" class="still">An embedding model</small>
+          <span data-step="1">text</span><b data-step="1">→</b><span data-step="1">layers mix the vectors</span><b data-step="1">→</b><span class="out" data-step="1"><span><b>one vector</b> for the whole text</span></span>
+        </div>
+        <p data-step="4"><b>Nobody decides what each of the numbers means.</b> Only the distances between vectors are trained.</p>
+      </div>
+      <div data-step="2">
+        <p class="mode" id="train-mode">BEFORE TRAINING</p>
+        <div class="space">
+          <span class="dot" style="--c: var(--accent); --x0: 60; --y0: 50; --x1: 120; --y1: 70">question 1</span>
+          <span class="dot p" style="--c: var(--accent); --x0: 400; --y0: 360; --x1: 170; --y1: 116">passage that answers it</span>
+          <span class="dot" style="--c: var(--blue); --x0: 440; --y0: 90; --x1: 470; --y1: 210">question 2</span>
+          <span class="dot p" style="--c: var(--blue); --x0: 90; --y0: 300; --x1: 520; --y1: 256">its passage</span>
+          <span class="dot" style="--c: var(--green); --x0: 300; --y0: 220; --x1: 80; --y1: 350">question 3</span>
+          <span class="dot p" style="--c: var(--green); --x0: 560; --y0: 200; --x1: 130; --y1: 396">its passage</span>
+          <span class="axis-note">a picture: two dimensions standing for many</span>
+        </div>
+        <p class="small" style="margin-top: 16px">Shown a very large number of pairs that belong together. <span data-step="3" class="still">The weights are adjusted until a pair comes out <b class="hot">close</b>, and unrelated texts <b>far apart</b>.</span></p>
+      </div>
+    </div>
+    <div class="cols" data-step="5" style="gap: 70px">
+      <div class="stack">
+        <p class="small mute">Anthropic does not offer an embedding model. We run a small open one on a laptop.</p>
+        <pre class="code">model       BAAI/bge-small-en-v1.5
+shape       <span class="hot">(1, 384)</span>
+first five  -0.0330, -0.0358, 0.0493, -0.0138, -0.0208
+length      <span class="ok">1.0000</span></pre>
+        <div class="chips"><span>33 million weights</span><span>English only</span><span>67 MB, runs on the CPU</span><span>no account, no key</span></div>
+      </div>
+      <div class="stack" style="gap: 34px">
+        <div data-step="6">
+          <div class="stat">384</div>
+          <p>numbers come out. For a text of one word, and for a text of five hundred words.</p>
+        </div>
+        <p data-step="7" class="lead">Every vector has <b>length 1</b>. So the division in <span class="mono">cosine</span> does nothing: cosine similarity is <b class="hot">just the dot product.</b></p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">In chapter 1 the first thing a language model did was swap each token for a vector, and the layers mixed those vectors so each came to reflect its context.</p>
+    <p data-n="1">An embedding model is a small model of the same kind with a different last step. It does not predict a next token. It combines what it has computed into a single vector for the whole text, and returns that.</p>
+    <p data-n="2">What makes the vectors useful is the training. The model is shown a very large number of pairs that belong together, such as a question and a passage that answers it. Before training, they are anywhere.</p>
+    <p data-n="3">The weights are adjusted so the two vectors of a pair come out close, and unrelated texts come out far apart.</p>
+    <p data-n="4">Nobody decides what number 17 means. Only the distances are trained. Hold on to that. It explains what comes later.</p>
+    <p data-n="5">The model we use. Anthropic's documentation says it does not offer an embedding model. So we use a small open one that runs on a laptop, with no account and no key. 33 million weights is tiny next to a chat model.</p>
+    <p data-n="6">One sentence went in and 384 numbers came out. Always 384, whatever the length of the text.</p>
+    <p data-n="7">And the last line of the output: the vector has length 1. This model scales every vector to length 1, so cosine similarity is just the dot product. We use that in the search.</p>
+  </aside>
+</section>
+
+<!-- 8 ----------------------------------------------------------------------->
+<section class="scene" id="meaning" data-title="Search by meaning">
+  <h2>The same question, scored by the model</h2>
+  <div>
+    <p class="mode"></p>
+    <div class="rank">
+      <div class="r refund" data-k="A"><b></b><span>A refund must be requested within 45 days of the purchase.</span><i></i></div>
+      <div class="r" data-k="B"><b></b><span>Do not share a customer's email address in a public issue.</span><i></i></div>
+      <div class="r" data-k="C"><b></b><span>The trial ends after 30 days.</span><i></i></div>
+      <div class="r" data-k="D"><b></b><span>Reset the password from the sign-in page.</span><i></i></div>
+      <div class="r" data-k="E"><b></b><span>An invoice can be downloaded from the billing page.</span><i></i></div>
+    </div>
+    <div class="cols" style="margin-top: 26px; gap: 60px; min-height: 150px">
+      <p data-step="2">It finds the refund sentence, <b class="hot">with no word in common.</b> Second place is sensible too: an invoice is nearer to money than a password is. This is <b>semantic search</b>.</p>
+      <p data-step="3">Now look at the bottom. A password reset scores <b>0.50</b> against a question about money. <b>Nothing scores near 0.</b></p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">This is where word counts left us. "Can I get my money back?", and the refund sentence at zero, second from the top only because of how ties are listed.</p>
+    <p data-n="1">Now the same five sentences and the same question, scored with the model's vectors. Watch the refund sentence.</p>
+    <p data-n="2">0.74, the highest of the five, with no word in common. And the invoice sentence second, which is sensible. This is what people mean by semantic search, or search by meaning.</p>
+    <p data-n="3">But look at the bottom of the list. With word counts, unrelated sentences scored 0. Here the lowest score is 0.48. So what do these numbers mean?</p>
+  </aside>
+</section>
+
+<!-- 9 ----------------------------------------------------------------------->
+<section class="scene" id="scale" data-title="What the scores do not mean">
+  <h2>What the scores do not mean</h2>
+  <div>
+    <div class="axis">
+      <div class="band" data-step="2" style="--a: 35; --b: 50"><span>"nothing in common": about 0.35 to 0.50</span></div>
+      <div class="band good" data-step="2" style="--a: 75; --b: 85"><span>a good match: about 0.75 to 0.85</span></div>
+      <span class="tick" style="--x: 0">0</span><span class="tick" style="--x: 20">0.2</span><span class="tick" style="--x: 40">0.4</span><span class="tick" style="--x: 60">0.6</span><span class="tick" style="--x: 80">0.8</span><span class="tick" style="--x: 100">1.0</span>
+      <i class="pt pop" data-step="1" style="--x: 35"></i><i class="pt pop" data-step="1" style="--x: 35; --y: 1"></i><i class="pt pop" data-step="1" style="--x: 40"></i>
+      <i class="pt o pop" data-step="2" style="--x: 45"></i><i class="pt o pop" data-step="2" style="--x: 48; --y: 1"></i><i class="pt o pop" data-step="2" style="--x: 50"></i><i class="pt o pop" data-step="2" style="--x: 50; --y: 2"></i><i class="pt o pop" data-step="2" style="--x: 55"></i><i class="pt o pop" data-step="2" style="--x: 58; --y: 1"></i><i class="pt o pop" data-step="2" style="--x: 59; --y: 2"></i><i class="pt o pop" data-step="2" style="--x: 60"></i>
+      <i class="pt hit pop" data-step="2" data-v="0.74" style="--x: 74"></i><i class="pt hit pop" data-step="2" data-v="0.85" style="--x: 85"></i>
+    </div>
+    <div class="swap" style="margin-top: 30px; min-height: 330px">
+      <div data-until="3">
+        <p data-until="1" style="max-width: 1300px">With word counts, unrelated sentences scored 0. So what does the model give two sentences that have nothing to do with each other?</p>
+        <div data-step="1" style="margin-top: -90px">
+          <p class="mode">UNRELATED SENTENCES</p>
+          <div class="unrel">
+            <b>0.35</b><span>The trial ends after 30 days.</span><i>|</i><span>My cat sleeps on the radiator.</span>
+            <b>0.35</b><span>Reset the password from the sign-in page.</span><i>|</i><span>The recipe needs two eggs and a lemon.</span>
+            <b>0.40</b><span>An invoice can be downloaded from the billing page.</span><i>|</i><span>The river froze in January.</span>
+          </div>
+          <p class="small mute" data-step="2" style="margin-top: 20px">Hollow dots: the wrong sentences for our two questions. Orange: the refund sentence. In these few examples, with this model.</p>
+        </div>
+      </div>
+      <div class="cols" data-step="3" style="gap: 60px">
+        <div class="stack">
+          <p><b>Another model has another range.</b> The authors of a different popular model are asked why its scores sit around 0.7 to 1.0. Their answer ends:</p>
+          <p class="quote">"what matters is the relative order of the scores instead of the absolute values"</p>
+        </div>
+        <div class="gotcha" data-step="4">A similarity score is not a percentage and not a probability. A rule such as "use the result only if it scores above 0.8" works for one model on one kind of text. If you need a cutoff, find it from your own test questions, and find it again whenever the model changes.</div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Here is the scale from 0 to 1. With word counts, sentences that had nothing in common scored 0. Let's try pairs that have nothing to do with each other.</p>
+    <p data-n="1">A trial period and a cat on a radiator: 0.35. A password reset and a recipe: 0.35. An invoice and a frozen river: 0.40. Nothing is near zero.</p>
+    <p data-n="2">Add the scores from our five sentences. In these few examples, "nothing in common" is about 0.35 to 0.50 with this model, and a good match is about 0.75 to 0.85. The useful range is narrow and sits in the upper half.</p>
+    <p data-n="3">And another model has another range. One model's page answers the question of why its scores sit around 0.7 to 1.0. What matters is the order, not the value.</p>
+    <p data-n="4">So a score is not a percentage. A fixed cutoff like 0.8 belongs to one model and one kind of text. If we need one, we find it from our own test questions, and again when the model changes.</p>
+  </aside>
+</section>
+
+<!-- 10 ---------------------------------------------------------------------->
+<section class="scene" id="opposites" data-title="About the same subject">
+  <h2>Close means "about the same subject"</h2>
+  <div class="cols" style="grid-template-columns: 1040px 1fr; gap: 60px">
+    <div>
+      <div data-step="1">
+        <p class="mode">A SENTENCE AND ITS OPPOSITE</p>
+        <div class="twins">
+          <div class="hi"><b class="hot">0.96</b><span>Refunds are <u>not</u> allowed after 45 days.</span><i style="--v: 96"></i></div>
+          <div><b>0.84</b><span><u>Do not</u> share the customer's email address in the issue.</span><i style="--v: 84"></i></div>
+          <div><b>0.90</b><span>The license has <u>not</u> expired.</span><i style="--v: 90"></i></div>
+        </div>
+      </div>
+      <div data-step="3" style="margin-top: 34px">
+        <p class="mode">ONE OR TWO CHARACTERS APART</p>
+        <div class="twins">
+          <div><b>0.87</b><span>The export failed with error code <u>5031</u> <u>5013</u>.</span><i style="--v: 87"></i></div>
+          <div class="hi"><b class="hot">0.98</b><span>Invoice <u>INV-2041</u> <u>INV-2042</u> shows a total of $0.</span><i style="--v: 98"></i></div>
+          <div><b>0.88</b><span>A refund must be requested within <u>45</u> <u>14</u> days.</span><i style="--v: 88"></i></div>
+        </div>
+      </div>
+      <p class="tiny mute" data-step="1" style="margin-top: 22px">Each row is two sentences. Dashed: the only difference. Orange line: 0.85, the best score a question got against its right answer.</p>
+    </div>
+    <div class="swap">
+      <div class="stack" data-step="2" data-until="4">
+        <p>A rule and its opposite score <b class="hot">0.96</b>. Higher than any question scored against its correct answer.</p>
+        <p class="small">Both sentences are about the same subject, and that is what closeness means. The model was never asked whether two texts agree.</p>
+        <p class="small mute">A study called NevIR found that on negation most search models did "the same or worse than a random ranking".</p>
+      </div>
+      <div class="stack" data-step="4">
+        <p>For a customer asking about invoice 2041, invoice 2042 is <b>exactly wrong.</b></p>
+        <p data-step="5" class="lead">The vectors capture what a text is <b class="hot">about</b>. Much less of what it <b>says</b>: yes or no, 45 or 14, this invoice or the next.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Two more experiments with the same script. First, opposites.</p>
+    <p data-n="1">"Refunds are allowed after 45 days" against "Refunds are not allowed after 45 days". 0.96. Share the address, do not share the address: 0.84. Expired, not expired: 0.90.</p>
+    <p data-n="2">0.96 is higher than any question scored against its right answer. It makes sense from the training: both sentences are about the same subject, and being about the same subject is what closeness means. A study called NevIR tested this on many search models.</p>
+    <p data-n="3">Second experiment: texts that differ by one or two characters. Error code 5031 and 5013. Invoice 2041 and 2042: 0.98. 45 days and 14 days.</p>
+    <p data-n="4">For a person reading about invoices, calling those two the same is right. For a customer asking about invoice 2041, it is exactly wrong.</p>
+    <p data-n="5">So the vectors capture what a text is about, and much less of what it says about it. That is the Stanford examples again, in three lines of output each.</p>
+  </aside>
+</section>
+
+<!-- 11 ---------------------------------------------------------------------->
+<section class="scene" id="pipeline" data-title="The whole search">
+  <h2>The whole search, in two parts</h2>
+  <div class="swap">
+    <div data-until="5">
+      <p class="mode">ONCE, AHEAD OF TIME: BUILD THE INDEX</p>
+      <div class="lane">
+        <div class="node"><h3>311 pages</h3><p>the handbook</p></div>
+        <b data-step="1">→</b>
+        <div class="node" data-step="1"><h3>Cut into chunks</h3><p>pieces of each page</p></div>
+        <b data-step="2">→</b>
+        <div class="node same" data-step="2"><h3>Embedding model</h3><p>one vector per chunk</p></div>
+        <b data-step="2">→</b>
+        <div class="node key" data-step="2" style="grid-column: span 3"><h3>A matrix: one row per chunk</h3><div class="matrix" id="matrix"></div></div>
+      </div>
+      <p class="mode" data-step="3" style="margin-top: 40px">FOR EACH QUESTION</p>
+      <div class="lane">
+        <div class="node" data-step="3"><h3>The question</h3><p>as the user typed it</p></div>
+        <b data-step="3">→</b>
+        <div class="node same" data-step="3"><h3>The same model</h3><p>one vector</p></div>
+        <b data-step="4">→</b>
+        <div class="node key" data-step="4"><h3>matrix @ vector</h3><p>one dot product per row: one score per chunk</p></div>
+        <b data-step="4">→</b>
+        <div class="node" data-step="4" style="grid-column: span 3"><h3>Take the highest <span class="mono">k</span></h3><p>the chunks with the highest scores are returned</p></div>
+      </div>
+    </div>
+    <div class="stack" data-step="5">
+      <pre class="code" style="font-size: 25px">@dataclass
+class Index:
+    chunks: list[Chunk]
+    vectors: np.ndarray  <span class="dim"># one row per chunk, each of length 1</span>
+
+    def search(self, question: str, k: int = 5) -> list[tuple[float, Chunk]]:
+        asked = embed([question])[0]
+        <span class="hot">scores = self.vectors @ asked</span>            <span class="dim"># cosine similarity with every chunk</span>
+        best = np.argsort(scores)[::-1][:k]      <span class="dim"># positions of the k highest scores</span>
+        return [(float(scores[i]), self.chunks[i]) for i in best]</pre>
+      <div class="cols" style="gap: 50px">
+        <p class="small" data-step="6"><span class="mono hot">@</span> is matrix multiplication in <span class="mono">numpy</span>. One multiplication gives one score per chunk.</p>
+        <p class="small" data-step="6">Finding the <span class="mono">k</span> closest vectors is <b>nearest-neighbor search</b>. Comparing against every vector, as here, is <b>exact</b> or <b>brute-force</b> search.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">We now have everything needed to search the handbook. The work splits in two. The first part happens once, ahead of time.</p>
+    <p data-n="1">We cut every page into pieces called chunks. How to cut gets its own scene.</p>
+    <p data-n="2">We embed every chunk and stack the vectors as the rows of one table of numbers, a matrix. This is called building an index.</p>
+    <p data-n="3">The second part happens for each question. We embed the question with the same model.</p>
+    <p data-n="4">We compute its dot product with every row. One matrix multiplication gives one score per chunk. And we take the highest k. That is the whole search.</p>
+    <p data-n="5">The second part is this much code. An index is the chunks and their vectors. Search is four lines.</p>
+    <p data-n="6">The highlighted line is the search. The at sign is matrix multiplication in numpy. Because every vector has length 1, the dot product is the cosine similarity. Two names to know. Finding the k closest vectors is nearest-neighbor search. Doing it by comparing against every vector is exact or brute-force search.</p>
+  </aside>
+</section>
+
+<!-- 12 ---------------------------------------------------------------------->
+<section class="scene" id="on-handbook" data-title="On the handbook">
+  <h2>On the handbook</h2>
+  <div>
+    <p class="lead" style="font-size: 38px; margin-bottom: 26px">"A customer bought the wrong plan by mistake. Can they get their money back?"</p>
+    <div class="cols" style="grid-template-columns: 768px 1fr; gap: 70px">
+      <div>
+        <div class="grid-wrap"><canvas id="grid" width="768" height="360"></canvas><i class="sweep"></i><i class="lit" style="left: 163px; top: 91px"></i><i class="lit" style="left: 427px; top: 203px"></i><i class="lit" style="left: 451px; top: 211px"></i></div>
+        <p class="tiny mute" style="margin-top: 10px">4,296 chunks, one square each. Which squares light up is only a picture.</p>
+        <div class="bars" data-step="2" style="--label: 300px; --val: 120px; margin-top: 14px">
+          <div class="bar" style="--v: 100; font-size: 26px"><span>embed the question</span><i></i><em>2.8 ms</em></div>
+          <div class="bar hot" style="--v: 1.4; font-size: 26px"><span>compare with all</span><i></i><em>0.04 ms</em></div>
+        </div>
+      </div>
+      <div class="stack" style="gap: 24px">
+        <div class="hit3" data-step="1">
+          <b>0.72</b><p><span>Billing, invoice and payments requests &gt; Paying invoices &gt;</span> <b>Renewal reversal</b></p>
+          <b>0.72</b><p><span>Incorrect SaaS or Self-Managed purchase &gt; Web direct purchase &gt;</span> <b>Recent purchase or mid-term subscription</b></p>
+          <b>0.70</b><p><span>Incorrect SaaS or Self-Managed purchase &gt;</span> <b>Sales-assisted or reseller purchase</b></p>
+        </div>
+        <div class="maps" data-step="3">
+          <small>The question says</small><b></b><small>The pages say</small>
+          <span>wrong plan</span><b>→</b><span class="to">incorrect purchase</span>
+          <span>mistake</span><b>→</b><span class="to">accidentally renewed</span>
+          <span>money back</span><b>→</b><span class="to">reversal</span>
+        </div>
+        <p data-step="4" class="small">This is the result that makes people fall for vector search. The rest of the session is about <b>how far to trust it.</b> The fifth result gets a scene of its own.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Here it is on the handbook. Cut at headings, the 311 pages are 4,296 chunks. Embedding them took about two minutes on a laptop, once. The question is the kind Tallybook's customers sent in chapter 3.</p>
+    <p data-n="1">The question is compared with every chunk, and the three highest come back. Renewal reversal. Incorrect purchase, recent purchase. Incorrect purchase through sales or a reseller.</p>
+    <p data-n="2">Embedding the question takes 2.8 milliseconds. Comparing it with all 4,296 chunks takes four hundredths of a millisecond.</p>
+    <p data-n="3">Look at the words. The question says wrong plan, mistake, money back. The pages say incorrect purchase, accidentally renewed, reversal. The search found them anyway, in 300,000 words.</p>
+    <p data-n="4">This is the result that makes people fall for vector search. The rest of today is about how far to trust it. And remember the fifth result, which we have not shown. We come back to it.</p>
+  </aside>
+</section>
+
+<!-- 13 ---------------------------------------------------------------------->
+<section class="scene" id="limit" data-title="Why cut pages: the limit">
+  <h2>Why cut the pages at all? A trap.</h2>
+  <div class="swap">
+    <div data-until="4">
+      <p style="margin-bottom: 22px">Our model reads <b>512 tokens</b>. The typical page has 1,169. The longest has <b>20,155</b>:</p>
+      <div class="pagebar"><i class="rest"></i><i class="read"></i><i class="added"></i></div>
+      <div class="pagecap"><span class="hot" data-step="1">read: the first 2.5% of the page</span><span data-step="2" style="color: var(--green)">a new sentence, added at the very end</span></div>
+      <div class="cols" style="margin-top: 26px; gap: 60px">
+        <div class="stack" data-step="2">
+          <pre class="code" style="font-size: 25px">same vector with a sentence
+added at the end?  <span class="hot">True</span></pre>
+          <p class="small">Identical, number for number. The model read the first 512 tokens, stopped, and returned a vector.</p>
+        </div>
+        <div data-step="3">
+          <p class="small" style="margin-bottom: 12px">"Who has to approve a refund before the customer is told?" scored against:</p>
+          <div class="bars" style="--label: 400px; --val: 80px">
+            <div class="bar" style="--v: 90; --c: var(--green); font-size: 26px"><span>the added sentence alone</span><i></i><em>0.90</em></div>
+            <div class="bar hot" style="--v: 54; font-size: 26px"><span>the page that contains it</span><i></i><em>0.54</em></div>
+          </div>
+        </div>
+      </div>
+      <p data-step="3" class="lead" style="margin-top: 26px">No error and no warning. <b class="hot">97.5% of this page is not in the index</b>, and nothing tells us.</p>
+    </div>
+    <div class="cols" data-step="4" style="gap: 70px">
+      <div class="gotcha">Text past the model's limit is dropped in silence. This was the default in the libraries and in most of the vendor APIs whose documentation I read. Count the tokens of every chunk with the model's own tokenizer before embedding, and treat a chunk over the limit as a bug.</div>
+      <div data-step="5">
+        <p class="small" style="margin-bottom: 18px">I walked into a small version myself. My first chunks were windows of 512 tokens. The check reported <b class="hot">987 chunks over the limit.</b></p>
+        <div class="wins"><span class="mk">marker</span><span style="width: 330px">512 tokens</span><span class="mk">marker</span><em class="hot">= 514</em></div>
+        <div class="wins"><span class="mk">marker</span><span style="width: 322px">510 tokens</span><span class="mk">marker</span><em style="color: var(--green)">= 512</em></div>
+        <p class="small" style="margin-top: 18px">The model adds a marker token at each end. Each chunk would have lost its last two tokens, silently.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Why cut the pages at all? There are two reasons, and the first is a trap. Every embedding model has a limit on how much text it reads. Ours reads 512 tokens. This bar is the longest page, 20,155 tokens. What does the model do with it?</p>
+    <p data-n="1">It reads the first 2.5% of the page. The orange sliver. The rest is never read.</p>
+    <p data-n="2">We can prove it. Embed the page twice, the second time with a new sentence added at the very end. The two vectors are identical, number for number.</p>
+    <p data-n="3">What that costs. The added sentence says who must approve a refund. Embedded alone it scores 0.90 against the question. The page that contains it scores 0.54, because the model never reached it. There was no error and no warning. For this page, 97.5% of the text is simply not in the index.</p>
+    <p data-n="4">This is the default behaviour almost everywhere. One vendor's documentation says its system "silently truncates". So count the tokens of every chunk with the model's own tokenizer, and treat one over the limit as a bug.</p>
+    <p data-n="5">The author walked into it too. Windows of exactly 512 tokens, to match the limit, and 987 chunks over. The model adds a marker token at each end, so the longest window that fits is 510.</p>
+  </aside>
+</section>
+
+<!-- 14 ---------------------------------------------------------------------->
+<section class="scene" id="cuts" data-title="Three ways to cut">
+  <h2>Three ways to cut a page</h2>
+  <div>
+    <div class="cols" style="grid-template-columns: 1.5fr 1fr; gap: 60px; margin-bottom: 30px; align-items: end">
+      <p class="small">The second reason to cut: <b>one vector has to stand for the whole chunk.</b> A page about ten subjects gets a vector in the middle of all ten, close to none of them.</p>
+      <p class="tiny mute"><span class="legend-ans"></span>the passage that answers a question. One long page, as a picture, not to scale.</p>
+    </div>
+    <div class="cut" data-step="1">
+      <h3>Whole page</h3>
+      <div class="strip"><i class="seg" style="--l: 0; --w: 14"></i><i class="seg unread" style="--l: 14; --w: 86"></i><i class="ans"></i></div>
+      <p class="cap"><b class="hot">33 of 60</b> answers lie in the part the model never reads<small>303 chunks, 228 over the limit</small></p>
+    </div>
+    <div class="cut" data-step="2">
+      <h3>Fixed windows</h3>
+      <div class="strip" id="fixed-strip"><i class="ans"></i><i class="knife"></i></div>
+      <p class="cap"><b class="hot">6 of 60</b> answers cut in two. No search can return them<small>128 tokens: 4,663 chunks</small></p>
+    </div>
+    <div class="cut" data-step="3">
+      <h3>Windows with <b>overlap</b></h3>
+      <div class="strip" id="overlap-strip"><i class="ans"></i></div>
+      <p class="cap">Each window starts a little before the last one ended. <b>60 of 60</b> whole<small>256, overlap 64: 3,059 chunks</small></p>
+    </div>
+    <div class="cut" data-step="4">
+      <h3>By heading</h3>
+      <div class="strip"><i class="seg" style="--l: 0; --w: 12"></i><i class="seg" style="--l: 12; --w: 18"></i><i class="seg" style="--l: 30; --w: 22"></i><i class="seg holds" style="--l: 52; --w: 18"></i><i class="seg" style="--l: 70; --w: 14"></i><i class="seg" style="--l: 84; --w: 16"></i><i class="ans"></i></div>
+      <p class="cap">Cut where the author did. <b>60 of 60</b> in one piece<small>up to 256: 4,296 chunks</small></p>
+    </div>
+    <div class="cols" style="gap: 50px; margin-top: 8px">
+      <div data-step="5" class="card" style="padding: 16px 24px 18px">
+        <p class="mono tiny hot">Incorrect SaaS or Self-Managed purchase &gt; Web direct purchase</p>
+        <p class="mono" style="font-size: 27px">Route the request to Billing</p>
+        <p class="tiny mute" style="margin-top: 6px">With its headings in front, the chunk says what request.</p>
+      </div>
+      <p data-step="6" class="small">Which is best? Published advice runs from about 130 tokens to over 1,000, with overlap by half or none at all. <b>So we measure on our own documents.</b></p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The second reason to cut is that one vector has to stand for the whole chunk. A page about ten subjects is close to none of them. A chunk about one subject can be found by a question about that subject. There are three ways to cut. The orange mark is the passage that answers some question.</p>
+    <p data-n="1">Whole page: no cutting, one vector per page. The model reads only the first 512 tokens. For 33 of our 60 questions the answer lies in the part it never reads.</p>
+    <p data-n="2">Fixed windows: count off a fixed number of tokens, cut, repeat. With windows of 128 tokens, six answers are cut in two by a boundary. No chunk holds them, so no search can return them.</p>
+    <p data-n="3">With overlap, each window starts a little before the previous one ended. A sentence cut by one boundary is whole in the neighbouring chunk. All 60 answers are whole again.</p>
+    <p data-n="4">By heading: cut where the author did, at the page's own headings. A section that is still too long is packed paragraph by paragraph up to the size we want. All 60 in one piece.</p>
+    <p data-n="5">A chunk also remembers where it came from. We can put its heading line in front before embedding. "Route the request to Billing" says very little alone. With the headings, it says what request.</p>
+    <p data-n="6">Which is best? The published advice does not agree, and the few studies that measure do not agree either. So we measure on our own documents.</p>
+  </aside>
+</section>
+
+<!-- 15 ---------------------------------------------------------------------->
+<section class="scene" id="measure" data-title="Measuring the search" data-steps="7">
+  <h2>Measuring the search</h2>
+  <div class="cols" style="grid-template-columns: 1130px 1fr; gap: 60px">
+    <div>
+      <div class="row" style="margin-bottom: 14px; justify-content: space-between">
+        <p class="mode" style="margin: 0">ANSWER PASSAGE INSIDE THE TOP K CHUNKS, 60 QUESTIONS</p>
+        <div class="picker" id="m-pick"><span>recall@1</span><span>@5</span><span>@10</span></div>
+      </div>
+      <div class="mrow head"><span>how the pages are cut</span><span class="w">whole</span><span class="rd">read</span><span></span><span style="text-align: right" id="m-head">@1</span><span class="mrr">MRR</span></div>
+      <div id="m-rows">
+        <div class="mrow"><span>whole page</span><span class="w">60</span><span class="rd flag">27</span><i></i><em></em><span class="mrr">0.46</span></div>
+        <div class="mrow low"><span>fixed, 500 tokens</span><span class="w flag">57</span><span class="rd">57</span><i></i><em></em><span class="mrr">0.51</span></div>
+        <div class="mrow low"><span>fixed, 256 tokens</span><span class="w flag">57</span><span class="rd">57</span><i></i><em></em><span class="mrr">0.47</span></div>
+        <div class="mrow low"><span>fixed, 128 tokens</span><span class="w flag">54</span><span class="rd">54</span><i></i><em></em><span class="mrr">0.41</span></div>
+        <div class="mrow top"><span>fixed, 256, overlap 64</span><span class="w">60</span><span class="rd">60</span><i></i><em></em><span class="mrr">0.55</span></div>
+        <div class="mrow top"><span>by heading, up to 256</span><span class="w">60</span><span class="rd">60</span><i></i><em></em><span class="mrr">0.55</span></div>
+        <div class="mrow top last"><span>by heading, heading added</span><span class="w">60</span><span class="rd">60</span><i></i><em></em><span class="mrr">0.57</span></div>
+      </div>
+    </div>
+    <div class="panels" id="m-says">
+      <div class="stack"><p><b>recall@k</b>: the share of questions whose answer passage is inside one of the top <span class="mono">k</span> chunks.</p><p class="small mute">One index for each way of cutting. All 60 questions asked of each.</p></div>
+      <div class="stack"><p><b>Recall@5</b> says how often the answer would be in the prompt if we sent the model five chunks.</p></div>
+      <div class="stack"><p>At <b>recall@10</b>, plain fixed windows are about ten points behind the best rows. The smallest windows are worst.</p></div>
+      <div class="stack"><p><b>whole</b>: questions for which some chunk contains the whole answer passage.</p><p class="small">Windows of 128 tokens: 54 of 60. Six answers were cut in two. Overlap and headings bring this back to 60.</p></div>
+      <div class="stack"><p><b>read</b>: questions whose answer the model read at all. Whole pages: <b class="hot">27 of 60.</b></p><p class="small">It still finds many pages from their opening lines. But a hit means handing a model a page of a thousand tokens or more.</p></div>
+      <div class="stack"><p><b>MRR</b>, mean reciprocal rank, rewards a higher position.</p><p class="small">A question scores 1 if its answer is the first result, 1/2 if second, 1/3 if third. Then the scores are averaged.</p></div>
+      <div class="stack"><p>With 60 questions, <b>one question is 1.7 points.</b></p><p class="small">The top three rows differ by one question at recall@5 and recall@10, and by two at recall@1.</p></div>
+      <div class="stack"><p class="small"><b>What the table supports:</b> do not cut blindly through the text without overlap, and very small chunks did not help.</p><p class="small"><b class="hot">It does not tell us that headings beat overlap.</b></p><p class="small mute">We continue with the last row.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">We build an index for each way of cutting and ask all 60 questions. The main number is recall at k: the share of questions whose answer passage is inside one of the top k chunks. Here is k of 1: the answer is the very first result.</p>
+    <p data-n="1">Recall at 5. This is the practical one. It says how often the answer would be in the prompt if we sent the model five chunks. The best rows are at 67 and 68%.</p>
+    <p data-n="2">Recall at 10. Cutting at headings with the heading added is at the top, with overlapping windows level with it. Plain fixed windows are about ten points behind.</p>
+    <p data-n="3">Two columns explain a lot. "Whole" counts the questions for which some chunk holds the whole answer. With plain fixed windows some answers were cut in two. Six of them at 128 tokens. No search can then return them.</p>
+    <p data-n="4">"Read" counts the questions whose answer the model read at all. With whole pages it is 27 of 60. Its recall is not terrible because it finds pages from their opening lines. But a hit there means a page of a thousand tokens, or twenty thousand.</p>
+    <p data-n="5">MRR is mean reciprocal rank. It rewards a higher position: 1 for first, a half for second, a third for third, averaged.</p>
+    <p data-n="6">Now be careful how much to read into this. One question is 1.7 points. The top three rows differ by one question at recall at 5 and at 10.</p>
+    <p data-n="7">So what the table supports is this much: do not cut blindly without overlap, and very small chunks did not help. It does not tell us that headings beat overlap. We continue with the last row.</p>
+  </aside>
+</section>
+
+<!-- 16 ---------------------------------------------------------------------->
+<section class="scene" id="kinds" data-title="By kind of question">
+  <h2>The same result, by kind of question</h2>
+  <div class="cols" style="grid-template-columns: 1040px 1fr; gap: 70px">
+    <div>
+      <div class="row" style="margin-bottom: 26px; justify-content: space-between">
+        <p class="mode" style="margin: 0">BY HEADING, HEADING ADDED</p>
+        <div class="picker" id="k-pick"><span>recall@1</span><span>@5</span><span>@10</span></div>
+      </div>
+      <div id="k-rows">
+        <div class="kbar"><span>same-words<small>the page's own words · 15</small></span><i></i><em></em></div>
+        <div class="kbar hot"><span>paraphrase<small>other words · 20</small></span><i></i><em></em></div>
+        <div class="kbar"><span>identifier<small>an exact string · 15</small></span><i></i><em></em></div>
+        <div class="kbar"><span>exception<small>an exception to a rule · 10</small></span><i></i><em></em></div>
+      </div>
+    </div>
+    <div class="stack">
+      <p data-step="3"><b>This is not the result I expected.</b> The usual account says embeddings are good at meaning and bad at exact strings.</p>
+      <ul class="plain" data-step="3">
+        <li>Exact strings did well: <b>13 of 15.</b></li>
+        <li>Exceptions did perfectly.</li>
+        <li>Other words, the kind embeddings are supposed to exist for: <b class="hot">6 times in 20.</b></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Here is the last row again, split by the four kinds of question. Recall at 1 first. Exceptions 80%, same-words and identifiers 60%, paraphrases 15%.</p>
+    <p data-n="1">Recall at 5. Three kinds climb. The paraphrases go to 20%.</p>
+    <p data-n="2">Recall at 10. Same-words and exceptions are at 100%. Identifiers 87%. Paraphrases 30%.</p>
+    <p data-n="3">This is not what the usual account predicts. Embeddings are supposed to be good at meaning and bad at exact strings. Here the exact strings did well, 13 of 15. The exceptions did perfectly. And the questions in other words found their answer in the top ten only 6 times in 20. Let's look at one that missed.</p>
+  </aside>
+</section>
+
+<!-- 17 ---------------------------------------------------------------------->
+<section class="scene" id="miss" data-title="One that missed">
+  <h2>One that missed</h2>
+  <div class="swap">
+    <div data-until="5">
+      <p style="margin-bottom: 30px; max-width: 1560px">"A customer who launched our image from <b class="hot">Amazon's store</b> has outgrown the <b class="hot">bundled headcount</b>; who do they talk to?"</p>
+      <div class="cols" style="grid-template-columns: 1fr 640px; gap: 70px">
+        <div class="ladder">
+          <div data-step="1"><span class="rk">1</span><b>0.67</b><span>Incorrect SaaS or Self-Managed purchase &gt; Sales-assisted or reseller purchase</span></div>
+          <div data-step="1"><span class="rk">2</span><b>0.67</b><span>Incorrect SaaS or Self-Managed purchase &gt; Sales-assisted or reseller purchase</span></div>
+          <div data-step="1"><span class="rk">3</span><b>0.66</b><span>Incorrect SaaS or Self-Managed purchase &gt; Check the purchase route</span></div>
+          <p class="gap" data-step="2">624 other chunks fit into that gap</p>
+          <div data-step="2"><span class="rk right">625</span><b class="right">0.56</b><span class="right"><b style="font-family: var(--sans); font-size: 26px">The right chunk:</b> AWS Marketplace license &gt; AWS Marketplace License Overview</span></div>
+        </div>
+        <div class="stack" style="gap: 30px">
+          <div class="maps" data-step="3">
+            <small>The question says</small><b></b><small>The page says</small>
+            <span>Amazon's store</span><b>=</b><span class="to">AWS Marketplace</span>
+            <span>bundled headcount</span><b>=</b><span class="to">5 users license seats</span>
+          </div>
+          <p class="small" data-step="3">This small model does not know that AWS is Amazon's, or it does not weigh it enough.</p>
+          <p class="big" data-step="4">They are similar. They are not right.</p>
+        </div>
+      </div>
+    </div>
+    <div data-step="5">
+      <p class="mode">THREE THINGS ABOUT THAT 30%</p>
+      <div class="three">
+        <div class="card"><h3>The paraphrases were built to be hard</h3><p>They avoid the page's words on purpose. A real mix would score higher. This is the known weakness of questions written from the documents.</p></div>
+        <div class="card" data-step="6"><h3>The exceptions did well for an unflattering reason</h3><p>The page about a rule is also the page about its exceptions. With two pages that disagreed, this search would not know which one we wanted.</p></div>
+        <div class="card" data-step="7"><h3>60 questions is a small test</h3><p>30% against 100% is far too large to be chance. 87% against 100% is two questions.</p></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">One of the paraphrased questions. A customer launched our image from Amazon's store and has outgrown the bundled headcount. Who do they talk to?</p>
+    <p data-n="1">The top three results. All about incorrect purchases and who to contact. Scores of 0.67 and 0.66.</p>
+    <p data-n="2">The right chunk is at rank 625 with a score of 0.56. It lost by about a tenth, and 624 other chunks fit into that gap.</p>
+    <p data-n="3">The page says "AWS Marketplace" and "5 users license seats". A person who knows the product sees at once these are the same. This small model does not know that AWS is Amazon's, or does not weigh it enough.</p>
+    <p data-n="4">The chunks it returned are about purchases and who to contact, which is also what the question is about. Similar, not right. And notice the scores: nothing about 0.67 says "wrong".</p>
+    <p data-n="5">Three things have to be said about that 30%. First, the paraphrased questions were built to be hard. Whoever writes questions from the documents has just read the page, so they lean toward its words or, when told to avoid them, away from how people talk. A real mix would score higher.</p>
+    <p data-n="6">Second, the exceptions did well for a reason that is not flattering. The model cannot tell a rule from its opposite. But in a handbook the rule and its exceptions are on the same page. The search found the subject, and the exception was there.</p>
+    <p data-n="7">Third, 60 questions is a small test. 30 against 100 is not chance. 87 against 100 is two questions.</p>
+  </aside>
+</section>
+
+<!-- 18 ---------------------------------------------------------------------->
+<section class="scene" id="helps" data-title="What helps, and what does not" data-steps="9">
+  <h2>What helps, and what does not</h2>
+  <div class="cols" style="grid-template-columns: 1000px 1fr; gap: 70px">
+    <div>
+      <div class="row" style="margin-bottom: 30px">
+        <p class="mode" style="margin: 0">ANSWER IN THE TOP 10:</p>
+        <div class="picker" id="h-pick"><span>all 60</span><span>paraphrase</span><span>identifier</span></div>
+      </div>
+      <div id="h-rows">
+        <div class="hrow"><span>small model</span><i></i><em></em></div>
+        <div class="hrow"><span>small model, instruction added</span><i></i><em></em></div>
+        <div class="hrow"><span>model three times the size</span><i></i><em></em></div>
+        <div class="hrow"><span>word counts, no model</span><i></i><em></em></div>
+        <div class="hrow either"><span>either one finds it</span><i></i><em></em></div>
+      </div>
+      <p class="tiny mute">Same chunks, same 60 questions.</p>
+    </div>
+    <div class="panels" id="h-says">
+      <div class="stack"><p>When a search misses, there are some standard things to try. We try three.</p></div>
+      <div class="stack"><p><b>The instruction.</b> A fixed phrase in front of each question:</p><p class="mono small">"Represent this sentence for searching relevant passages: "</p><p class="small">Our library does not add it. It moved <b>one question.</b> The model's page says leaving it out costs only "a slight degradation".</p></div>
+      <div class="stack"><p><b>A larger model.</b> <span class="mono small">BAAI/bge-base-en-v1.5</span>: same family, about three times the size, 768 numbers.</p><p><b class="hot">It was not better.</b></p></div>
+      <div class="stack"><p>On the paraphrases it was <b class="hot">two questions worse.</b></p><p class="small">I would not conclude that larger models are worse. "Use a bigger model" is a guess until it is measured on your own questions.</p></div>
+      <div class="gotcha">Some models need a fixed phrase in front of every question, and lose accuracy without it. Some libraries add it for you and some do not. Read the model's own page, put the phrases in the one function that calls the model, and measure with and without.</div>
+      <div class="stack"><p><b>No model.</b> The word counts from earlier, improved in two ways:</p><ul class="plain small"><li>a rare word counts for more than a common one</li><li>a string such as <span class="mono">customer_log_requests</span> is kept as one word</li></ul><p class="small mute">Roughly what a keyword search does. The subject of the next chapter.</p></div>
+      <div class="stack"><p>Word counts found <b>none</b> of the paraphrased questions.</p><p class="small">That is what the questions were built to do, so it tells us little.</p></div>
+      <div class="stack"><p>On exact strings, counting words was <b class="hot">one question ahead</b> of the model: 14 of 15 against 13.</p></div>
+      <div class="stack"><p><b style="color: var(--green)">Either one</b> finds every exact-string question, and 77% overall.</p><p class="small">Word counts found two the model missed. The model found ten that word counts missed. This is not a search we have built. It is the reason for the next chapter.</p><p class="small mute">Stack Overflow: "If you're looking for a specific error code or unique keyword, then semantic search may not do as well."</p></div>
+      <div class="stack"><p class="lead"><b>Nothing in this table fixed the paraphrases.</b></p><p class="small">A different cut, an instruction, a larger model: none of them taught the search that Amazon's store is the AWS Marketplace. Chapter 6 brings in something that knows more about language.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">When a search misses, there are standard things to try. We try three, on the same chunks and the same questions. This is where we are: the small model puts the answer in the top ten for 73% of the questions.</p>
+    <p data-n="1">First, the instruction. Many embedding models are trained with a fixed phrase in front of each question. The library we use does not add it for this model. With it: 75%. It moved one question.</p>
+    <p data-n="2">Second, a larger model from the same family. Three times the size, 768 numbers. 70%. It was not better.</p>
+    <p data-n="3">Switch to the paraphrased questions only. The larger model got 20% where the small one got 30%. Two questions worse. That does not mean larger models are worse. It means "use a bigger model" is a guess until we measure it.</p>
+    <p data-n="4">A warning about the instruction. For some models it matters much more than here. Our library's function for questions returned the same vector as its function for documents. Read the model's page, and measure with and without.</p>
+    <p data-n="5">Third, no model at all. The word counts from earlier, improved: rare words count for more, and identifiers are kept as one word. Roughly a keyword search. 60% overall.</p>
+    <p data-n="6">On the paraphrases: zero. But those questions were built to share no words with the page, so that tells us little.</p>
+    <p data-n="7">The interesting column is the exact strings. Counting words was one question ahead of the model. 14 of 15 against 13.</p>
+    <p data-n="8">The last row asks: for how many questions did at least one of the two methods find the answer? Every exact-string question, and 77% overall. We have not built that search. It is the reason for the next chapter. Stack Overflow and Dropbox have written the same about their own systems.</p>
+    <p data-n="9">Back to all 60. And nothing here fixed the paraphrases. That needs something that knows more about language than a small embedding model.</p>
+  </aside>
+</section>
+
+<!-- 19 ---------------------------------------------------------------------->
+<section class="scene" id="opposite" data-title="A chunk that says the opposite">
+  <h2>A chunk that says the opposite</h2>
+  <div class="swap">
+    <div class="cols" data-until="4" style="grid-template-columns: 900px 1fr; gap: 70px">
+      <div class="chunk">
+        <p class="from">result 5, score 0.70: Incorrect SaaS or Self-Managed purchase &gt; How to move the ticket forward</p>
+        <div class="leadin"><b>Do not:</b><p class="edge">where the page was cut</p></div>
+        <ul>
+          <li>Promise a refund or cancellation.</li>
+          <li>Manually transfer a subscription between SaaS and Self-Managed.</li>
+          <li>Tell a Community Program customer to contact general Billing or Sales.</li>
+          <li>Ask a sales-assisted or reseller customer to repurchase without first involving the Account Owner/Sales team.</li>
+          <li>Rely solely on Salesforce Initial Source to determine the purchase route.</li>
+        </ul>
+      </div>
+      <div class="swap">
+        <div class="stack" data-until="3">
+          <p>The fifth result of our first search, exactly as returned.</p>
+          <p class="small mute">"A customer bought the wrong plan by mistake. Can they get their money back?"</p>
+          <p data-step="1">On the page, just above that list, are <b class="hot">two words.</b></p>
+          <p data-step="2" class="small">My way of cutting packs paragraphs into a chunk until 256 tokens are used. "Do not:" was the last paragraph that fit. The list began the next chunk. <b>Each chunk is embedded and returned by itself.</b></p>
+        </div>
+        <div class="stack" data-step="3">
+          <p>I found this by reading the results of one search, and not from any number. Then the script counted:</p>
+          <div class="two-stats">
+            <div><div class="stat">200</div><p class="small">of 4,296 chunks begin right after a line that ends in a colon</p></div>
+            <div><div class="stat">23</div><p class="small">of those lines contain a word such as 'not' or 'never'</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cols" data-step="4" style="gap: 70px">
+      <div class="stack">
+        <p><b>The repair is one rule:</b> a line that ends in a colon stays with the paragraph it introduces.</p>
+        <div class="same3">
+          <span></span><small>RECALL@1</small><small>@5</small><small>@10</small>
+          <span>as run</span><div style="--v: 48"><span>48%</span></div><div style="--v: 68"><span>68%</span></div><div style="--v: 73"><span>73%</span></div>
+          <span>lead-ins kept</span><div style="--v: 48"><span>48%</span></div><div style="--v: 68"><span>68%</span></div><div style="--v: 73"><span>73%</span></div>
+        </div>
+        <p class="lead"><b class="hot">Identical.</b></p>
+      </div>
+      <div class="stack">
+        <p data-step="5">Our test asks whether the returned chunks <b>contain</b> the answer passage. It does not ask whether a chunk still <b>means</b> what the page meant.</p>
+        <div class="gotcha" data-step="6" style="font-size: 28px">A cut can do worse than lose an answer. It can remove the "not" from it. No recall number will show this, because the chunk is still found. Before trusting an index, read some of its chunks alone, as the model will. Look for lists without their first line, tables without their header row, and sentences that begin with "it" or "this".</div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The fifth result of our first search, exactly as the search returned it. Under the heading "How to move the ticket forward" it lists five things, and the first is to promise a refund.</p>
+    <p data-n="1">Now the page itself. Just above that list are two words. Do not.</p>
+    <p data-n="2">The cut packs paragraphs into a chunk until 256 tokens are used. "Do not:" was the last paragraph that fit, and the list began the next chunk. Each chunk is returned by itself. This one, alone, says the opposite of the handbook, on the exact point where chapter 4's drafting model must not go wrong.</p>
+    <p data-n="3">This was found by reading results, not from a number. Then the script counted. 200 chunks begin right after a line ending in a colon. In 23, that line contains a word like "not" or "never".</p>
+    <p data-n="4">The repair is one rule: a line that ends in a colon stays with the paragraph it introduces. And the measurement after the repair? Identical.</p>
+    <p data-n="5">The test asks whether the chunks contain the answer. It does not ask whether a chunk still means what the page meant. Every by-heading result so far was computed on an index holding a chunk that tells the reader to promise refunds. With the repair the count goes from 4,296 to 4,308, and 32 chunks still begin after a colon.</p>
+    <p data-n="6">So read the chunks. A few hundred at random, and every chunk the test searches return. Alone, as the model will see them.</p>
+  </aside>
+</section>
+
+<!-- 20 ---------------------------------------------------------------------->
+<section class="scene" id="brute" data-title="How long without an index?">
+  <h2>How long can we go without an index?</h2>
+  <div>
+    <div class="trow head"><span>vectors</span><small>memory</small><span></span><em>one search</em></div>
+    <div class="trow"><span>3,000</span><small>5 MB</small><i style="--v: 0.17"></i><em>0.05 ms</em></div>
+    <div class="trow"><span>10,000</span><small>15 MB</small><i style="--v: 0.47"></i><em>0.14 ms</em></div>
+    <div class="trow" data-step="1"><span>100,000</span><small>154 MB</small><i style="--v: 9.9"></i><em>2.95 ms</em></div>
+    <div class="trow" data-step="1"><span>1,000,000</span><small>1,536 MB</small><i style="--v: 100"></i><em>29.75 ms</em></div>
+    <div class="trow ask" data-step="2"><span>embed one question</span><small></small><i style="--v: 9.4"></i><em>2.8 ms</em></div>
+    <p class="tiny mute">Made-up vectors of the same shape as ours, on one laptop. Our handbook: 4,296.</p>
+    <div class="cols" style="grid-template-columns: 1fr 1fr 1fr; gap: 40px; margin-top: 26px">
+      <p class="small" data-step="2">At 100,000 vectors the search costs <b>no more than embedding the question.</b> For our handbook it is a rounding error.</p>
+      <p class="small" data-step="3">10,000 pages like ours, thirty-two times the size: around 140,000 chunks. <b>Still nothing but this.</b></p>
+      <p class="small" data-step="4">The first limit we would meet is <b class="hot">memory</b>. A million vectors of 384 numbers are 1.5 GB, and many models return 1,024 or more.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Our search compares the question with every chunk. That sounds wasteful, and most introductions move straight to a vector database with a special index. Before doing that, measure. One search against 3,000 vectors: five hundredths of a millisecond. 10,000: fourteen hundredths.</p>
+    <p data-n="1">A hundred thousand vectors: about three milliseconds. A million: about thirty.</p>
+    <p data-n="2">Compare that with turning the question into a vector, which takes about three milliseconds on the same laptop. So even at a hundred thousand vectors, the search costs no more than embedding the question.</p>
+    <p data-n="3">A handbook of 10,000 pages like ours would be around 140,000 chunks and would still need nothing but this. Published advice on where brute force stops ranges from ten thousand vectors to a million. For one company's documents on one machine, we may never get there.</p>
+    <p data-n="4">The first limit we would meet is memory, not time. A million vectors of 384 numbers are 1.5 gigabytes, and many models return 1,024 numbers or more.</p>
+  </aside>
+</section>
+
+<!-- 21 ---------------------------------------------------------------------->
+<section class="scene" id="buckets" data-title="An approximate index">
+  <h2>An approximate index</h2>
+  <div class="cols" style="grid-template-columns: 860px 1fr; gap: 60px">
+    <div>
+      <svg width="860" height="600" viewBox="0 0 860 600" id="bucket-svg"></svg>
+      <p class="tiny mute" style="margin-top: 10px">A picture: 6 buckets in two dimensions. Our index has 64 buckets and 384.</p>
+    </div>
+    <div class="swap">
+      <div class="stack" data-until="1"><p>At tens of millions of vectors, comparing with every one is too slow, and an index is needed.</p><p>Every such index rests on the same bargain. We build the simplest one and look at the bargain directly.</p></div>
+      <div class="stack" data-step="1" data-until="2"><p><b>Before any question arrives:</b> group the vectors into buckets of neighbors.</p><p class="small">Pick 64 center points. Put each vector in the bucket of its nearest center. Move each center to the middle of its bucket. Repeat a few times. This grouping method is called <b>k-means</b>.</p></div>
+      <div class="stack" data-step="2" data-until="3"><p><b>When a question arrives:</b> compare it with the 64 centers, choose the nearest buckets, and search only the vectors inside them.</p><pre class="code" style="font-size: 21px; padding: 20px 24px">buckets = np.argsort(
+    self.centres @ asked)[::-1][:probe]</pre></div>
+      <div class="stack" data-step="3" data-until="4"><p><b class="hot">The catch is at the edges.</b> A chunk that is close to the question sits just across the border, in a bucket we did not open.</p><p>It is not returned, and nothing says so. This is why such an index is called <b>approximate</b>.</p></div>
+      <div class="stack" data-step="4"><p>Open a second bucket and it is found.</p><p>More buckets, more work, fewer misses. That number is the dial. In our code it is called <span class="mono hot">probe</span>.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">At tens of millions of vectors, comparing with every one is too slow, and an index is needed. Every such index rests on the same bargain, so we build the simplest one. Each dot stands for one chunk's vector.</p>
+    <p data-n="1">Before any question arrives, we group the vectors into buckets of neighbours. We pick centre points, put each vector in the bucket of its nearest centre, move each centre to the middle of its bucket, and repeat. That is k-means.</p>
+    <p data-n="2">A question arrives. We compare it with the centres only, choose the nearest bucket, and search only the vectors inside it. The rest are never looked at.</p>
+    <p data-n="3">The catch is at the edges. This chunk is close to the question, but it sits just across the border in a bucket we did not open. It is not returned, and nothing says so.</p>
+    <p data-n="4">Open the second-nearest bucket as well and it is found. That is the dial: how many buckets to open. More work, fewer misses. Let's measure what it costs.</p>
+  </aside>
+</section>
+
+<!-- 22 ---------------------------------------------------------------------->
+<section class="scene" id="loses" data-title="What the index loses" data-steps="6">
+  <h2>What the index loses</h2>
+  <div class="cols" style="grid-template-columns: 980px 1fr; gap: 70px">
+    <div>
+      <div class="row" style="margin-bottom: 30px">
+        <p class="mode" style="margin: 0">BUCKETS SEARCHED, OF 64:</p>
+        <div class="picker" id="l-pick"><span>all</span><span>1</span><span>4</span><span>16</span><span>32</span></div>
+      </div>
+      <div class="meter work"><div class="cap"><span>chunks compared, of 4,296</span><b id="l-work"></b></div><i></i></div>
+      <div class="meter"><div class="cap"><span>recall of top 10: how much of the exact top ten came back</span><b id="l-rec"></b></div><i></i></div>
+      <div class="meter truth"><div class="cap"><span>questions with the answer in the top 10, of 60</span><b id="l-ans"></b></div><i></i></div>
+      <p class="tiny mute">The black line marks exact search: 44 of 60. 4,296 chunks in 64 buckets: smallest 7, typical 62, largest 169.</p>
+    </div>
+    <div class="panels" id="l-says">
+      <div class="stack"><p><b>Exact search.</b> Every chunk compared. 44 of our 60 questions have their answer in the top ten.</p></div>
+      <div class="stack"><p><b>One bucket.</b> 76 chunks compared, not 4,296.</p><p>It returns a third of the right top ten.</p></div>
+      <div class="stack"><p><b>Four buckets.</b> 72.0%, and 36 of 60.</p></div>
+      <div class="stack"><p><b>16 buckets.</b> A quarter of the work, 94.5%. That sounds fine.</p><p><b class="hot">Three questions that the exact search answered are now unanswered.</b></p><p class="small">The index did not get slower or raise an error. It quietly returned different chunks.</p></div>
+      <div class="stack"><p><b>32 buckets.</b> 99.3%, and all 44 are back.</p></div>
+      <div class="stack"><p><b>"Recall" has two meanings</b>, and they are easy to mix up.</p><ul class="plain small"><li>Before: did we find the passage that answers the question?</li><li>Here: of the ten chunks exact search returns, how many did the index also return?</li></ul><p class="small">The second measures the index against brute force, not against the truth.</p></div>
+      <div class="stack"><div class="gotcha" style="font-size: 28px">An approximate index returns fewer of the right results than exact search, and never tells you. Keep a set of questions whose exact results you have saved, and compare after every change to the index or its settings. Start with exact search, and add an index only when you have measured that you need one.</div><p class="small mute">Real designs such as HNSW all have a dial like our <span class="mono">probe</span>, and a default somebody else chose.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">We measure the bucket index against the exact search. The exact search compares all 4,296 chunks. For 44 of our 60 questions the answer is in the top ten.</p>
+    <p data-n="1">Open one bucket. 76 chunks compared, not 4,296. It returns a third of the right top ten, and 19 answers.</p>
+    <p data-n="2">Four buckets. 72%, 36 answers.</p>
+    <p data-n="3">Sixteen buckets. A quarter of the work and 94.5% of the exact top ten. That sounds fine. The last bar says what it costs: 41, not 44. Three questions the exact search answered are now unanswered. No error. It quietly returned different chunks.</p>
+    <p data-n="4">32 buckets: 99.3%, and all 44 are back. Our handbook does not need this index at all. The exact search takes four hundredths of a millisecond.</p>
+    <p data-n="5">A warning about the word recall. Earlier it meant: did we find the passage that answers the question? Here "recall of top 10" compares the index with brute force, not with the truth.</p>
+    <p data-n="6">Real systems use better designs than buckets. The most common is HNSW, which links each vector to its near neighbours and walks that graph. But every one has a dial like our probe, with a default somebody else chose. The pgvector documentation says an approximate index "trades some recall for speed". So start with exact search, and keep saved exact results to compare against.</p>
+  </aside>
+</section>
+
+<!-- 23 ---------------------------------------------------------------------->
+<section class="scene" id="store" data-title="What a vector store adds">
+  <h2>What a vector store adds</h2>
+  <div>
+    <div class="duties">
+      <div data-step="1"><h3>Remember</h3><p>the vectors, the text, the source</p></div>
+      <div data-step="2"><h3>Keep up</h3><p>documents change</p></div>
+      <div data-step="4"><h3>Filter</h3><p>search only some of the chunks</p></div>
+      <div data-step="5"><h3>Refuse</h3><p>vectors from another model</p></div>
+    </div>
+    <div class="swap detail">
+      <p data-until="1" class="lead" style="max-width: 1400px">Our index lives in memory and is rebuilt on every run. A <b>vector store</b> is what we get when we add the ordinary duties of a database. Four of them, in about fifty lines.</p>
+      <p data-step="1" data-until="2" class="lead" style="max-width: 1400px">Save the vectors, the text of each chunk, and where it came from.</p>
+      <div class="cols" data-step="2" data-until="4" style="gap: 60px">
+        <div class="stack">
+          <pre class="code" style="font-size: 25px">first sync (embedded, kept, removed): (592, 0, 0)
+after editing one page: <span class="hot">(1, 591, 1)</span>
+after deleting that page: (0, 590, 2)</pre>
+          <p class="small">The store keeps a fingerprint of each chunk's text. One page edited: one chunk embedded again, 591 left alone.</p>
+        </div>
+        <div class="stack" data-step="3">
+          <p>After the deletion, the same question got the next best thing, score <b class="hot">0.75</b>, looking just as confident.</p>
+          <p class="small"><b>A store that does not remove deleted pages keeps answering from them.</b></p>
+        </div>
+      </div>
+      <div class="stack" data-step="4" data-until="5" style="max-width: 1400px">
+        <p class="lead">One product, one language, one customer's documents.</p>
+        <p>Where the filter is <b>who is allowed to see a document</b>, it must be applied inside the search, every time.</p>
+      </div>
+      <div class="cols" data-step="5" style="gap: 60px">
+        <pre class="code" style="font-size: 24px">the same store, after someone switches
+the embedding model:
+  <span class="hot">refused</span>: these vectors were made by
+  BAAI/bge-small-en-v1.5, and the question
+  by sentence-transformers/all-MiniLM-L6-v2</pre>
+        <div class="stack">
+          <p>Both models return 384 numbers. Without the check, the dot product would run without error and return five chunks, <b class="hot">chosen by nothing.</b></p>
+          <p class="small">Do not count on a store to make this check. Keep the model's name next to the vectors, and compare it ourselves.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Our index lives in memory and is rebuilt on every run. A vector store, or vector database, is what we get when we add the ordinary duties of a database. The chapter's code writes four of them out in about fifty lines, to show that none is mysterious.</p>
+    <p data-n="1">Remember. Save the vectors, the text of each chunk, and where it came from.</p>
+    <p data-n="2">Keep up. Documents change. The store keeps a fingerprint of each chunk's text and embeds only what is new. First sync: 592 chunks embedded. After editing one page: one embedded, 591 kept, one removed. Notion wrote that checking fingerprints first gave them a 70% reduction in data volume.</p>
+    <p data-n="3">Then the page was deleted and its two chunks left the store. Before, a question about that page returned it first. After, it returned the next best thing with a score of 0.75, looking just as confident. A store that does not remove deleted pages keeps answering from them.</p>
+    <p data-n="4">Filter. Search only some chunks. And where the filter is about who may see a document, it must be applied inside the search, every time. The next chapter returns to filters.</p>
+    <p data-n="5">Refuse. A vector is only comparable with vectors from the same model. Our store records which model made its vectors. Both of these models return 384 numbers, so without the check nothing would fail. We would get five chunks chosen by nothing. Do not count on a store to check this for us. Keep the model's name next to the vectors.</p>
+  </aside>
+</section>
+
+<!-- 24 ---------------------------------------------------------------------->
+<section class="scene" id="closeness" data-title="Two details before choosing a store">
+  <h2>Two details before choosing a store</h2>
+  <div class="cols" style="grid-template-columns: 660px 1fr; gap: 70px">
+    <div>
+      <svg width="660" height="600" viewBox="0 0 660 600">
+        <circle cx="330" cy="330" r="300" fill="none" stroke="#deded8" stroke-width="3" stroke-dasharray="6 8"/>
+        <path class="chord" id="chord-a" d="M 590 180 L 502.1 84.3"/>
+        <path class="chord" d="M 590 180 L 150.3 89.8"/>
+        <line class="vec" x1="330" y1="330" x2="590" y2="180" stroke="#d9480f"/>
+        <g class="shrink"><line class="vec" x1="330" y1="330" x2="502.1" y2="84.3" stroke="#1b1b18"/></g>
+        <line class="vec" x1="330" y1="330" x2="150.3" y2="89.8" stroke="#1b1b18"/>
+        <circle cx="330" cy="330" r="9" fill="#1b1b18"/>
+        <text class="lab" x="600" y="252" text-anchor="middle" fill="#d9480f">question</text>
+        <text class="lab" x="500" y="60">chunk A</text>
+        <text class="lab" x="60" y="70">chunk B</text>
+        <text class="lab" x="250" y="560" fill="#74756e">length 1</text>
+      </svg>
+      <p class="tiny mute">A picture. Blue dashes: Euclidean distance, tip to tip.</p>
+    </div>
+    <div class="stack" style="gap: 24px">
+      <p><b>How it measures closeness.</b> Cosine similarity, the dot product, or <b style="color: var(--blue)">Euclidean distance</b>: the straight-line distance between the tips of two arrows.</p>
+      <p class="small">For vectors of length 1, all three put results in the same order.</p>
+      <p class="small" data-step="1">Chroma and LanceDB use Euclidean distance unless told otherwise. Harmless as long as our vectors have length 1.</p>
+      <p class="small" data-step="2">Some models let us keep only the first part of each vector to save space. Vectors cut that way <b class="hot">no longer have length 1</b>, and must be scaled again.</p>
+      <div data-step="3">
+        <p style="margin-bottom: 12px"><b>Size limits.</b></p>
+        <div class="bars" style="--label: 470px; --val: 110px">
+          <div class="bar" style="--v: 65.1; font-size: 26px"><span>pgvector can index up to</span><i></i><em>2,000</em></div>
+          <div class="bar hot" style="--v: 100; font-size: 26px"><span>two widely used models return</span><i></i><em>3,072</em></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Real stores do all this for collections too large for memory, for many users at once. Two details are worth knowing before we choose one. The first is how they measure closeness. Besides cosine similarity and the dot product there is Euclidean distance, the straight line between the tips of two arrows. For vectors of length 1, all three give the same order.</p>
+    <p data-n="1">Two popular stores, Chroma and LanceDB, use Euclidean distance unless told otherwise. That is harmless as long as our vectors have length 1.</p>
+    <p data-n="2">And it gives a different order when they do not. Some models let us keep only the first part of each vector to save space. A vector cut that way is shorter than 1 and must be scaled again.</p>
+    <p data-n="3">The second detail is size limits. pgvector can index vectors of up to 2,000 numbers in its standard type. Two widely used embedding models return 3,072 by default.</p>
+  </aside>
+</section>
+
+<!-- 25 ---------------------------------------------------------------------->
+<section class="scene" id="cost" data-title="Cost, and the day the model is retired">
+  <h2>Cost, and the day the model is retired</h2>
+  <div class="swap">
+    <div data-until="2">
+      <p class="small mute" style="margin-bottom: 20px">One vendor's mid-priced model, at $0.06 per million tokens. Round figures: 800 tokens a page, chunks of 400 tokens.</p>
+      <div class="cols" style="gap: 40px">
+        <div class="bill">
+          <h3>A handbook: 10,000 pages</h3>
+          <div class="stat">$0.48</div>
+          <table><tr><td>tokens</td><td class="num">8,000,000</td></tr><tr><td>chunks</td><td class="num">20,000</td></tr><tr><td>vectors</td><td class="num">0.08 GB</td></tr></table>
+        </div>
+        <div class="bill" data-step="1">
+          <h3>An archive: 10,000,000 pages</h3>
+          <div class="stat">$480</div>
+          <table><tr><td>chunks</td><td class="num">20,000,000</td></tr><tr><td class="heavy">time to embed</td><td class="num heavy">16.7 hours</td></tr><tr><td class="heavy">vectors</td><td class="num heavy">81.92 GB</td></tr></table>
+        </div>
+      </div>
+      <p data-step="1" style="margin-top: 24px"><b>The $480 is the small part.</b> The 82 GB has to sit in memory or on fast disks for as long as the system runs. <span class="mute">Notion: "our annual run rate was still millions per year for vector database costs alone."</span></p>
+    </div>
+    <div data-step="2">
+      <div class="cols" style="gap: 70px">
+        <div>
+          <p class="mode">ONE OF GOOGLE'S EMBEDDING MODELS</p>
+          <div class="life"><b>twenty-one months</b><span style="left: 0">released April 9, 2024</span><span style="right: 0">shut down January 14, 2026</span></div>
+          <p class="small" style="margin-top: 14px">Vectors from different models cannot be compared. Change the model, and <b>every document must be embedded again.</b> And we do not always choose when.</p>
+          <p class="quote small" data-step="3" style="margin-top: 20px">"If you are upgrading to gemini-embedding-2, you must re-embed all of your existing data."</p>
+          <p class="small mute" data-step="3" style="margin-top: 14px">A model on our own machine is not retired by anyone.</p>
+        </div>
+        <div class="stack">
+          <div data-step="4">
+            <p style="margin-bottom: 14px"><b>Plan for the change on the first day:</b></p>
+            <ul class="plain small">
+              <li>Keep the original text. The vectors can always be made again from it.</li>
+              <li>Store the name of the model beside the vectors.</li>
+              <li>Build the new index next to the old one, run the test questions against both, then switch.</li>
+            </ul>
+          </div>
+          <div data-step="5" style="display: grid; grid-template-columns: auto 1fr; gap: 26px; align-items: center">
+            <div class="stat" style="font-size: 110px">92%</div>
+            <p class="small">of 32-token texts recovered exactly from their embeddings, in a 2023 paper. <b>Protect a vector store the way we protect the documents it was made from.</b></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Embedding with a hosted model is cheap. This is the arithmetic for one vendor's mid-priced model, with round figures from the vendors' own pages. A handbook of 10,000 pages: forty-eight cents.</p>
+    <p data-n="1">An archive of ten million pages: 480 dollars. And the 480 dollars is the small part. The embedding takes most of a day at that vendor's first paid rate limit. And the vectors take 82 gigabytes that must sit in memory or on fast disks for as long as the system runs. Notion wrote that at one stage their vector database alone cost millions per year.</p>
+    <p data-n="2">There is a cost the arithmetic hides. Vectors from different models cannot be compared. So when the model changes, every vector we have is useless. And we do not always choose when. Google lists one of its embedding models as released in April 2024 and shut down in January 2026. Twenty-one months.</p>
+    <p data-n="3">The same documentation says of two newer models that their embedding spaces are incompatible, and that we must re-embed all existing data. A model on our own machine is not retired by anyone. That is a point for the small open model, to set against its 512 tokens and its trouble with Amazon.</p>
+    <p data-n="4">So plan for the change on the first day. Keep the original text: the text cannot be made again from the vectors. Store the model's name. And when the model changes, build the new index beside the old one and run the test questions against both before switching.</p>
+    <p data-n="5">One last property, for the security chapter. Vectors look like meaningless numbers. A 2023 paper trained a model to turn embeddings back into text and recovered 92% of 32-token inputs exactly. Protect the store like the documents.</p>
+  </aside>
+</section>
+
+<!-- 26 ---------------------------------------------------------------------->
+<section class="scene" id="not" data-title="What vector search is not">
+  <h2>What vector search is not</h2>
+  <div class="nots">
+    <div data-step="1" class="pop"><h3>A <s>filter for truth</s></h3><p>It returns the closest text. There is always a closest text.</p></div>
+    <div data-step="2" class="pop"><h3>Scores as <s>confidence</s></h3><p>0.67 for a wrong chunk, 0.56 for the right one.</p></div>
+    <div data-step="3" class="pop"><h3><s>Reading to the end</s></h3><p>Past the token limit, text is dropped without a word.</p></div>
+    <div data-step="4" class="pop"><h3><s>Knowing yes from no</s></h3><p>Or invoice 2041 from invoice 2042.</p></div>
+    <div data-step="5" class="pop"><h3><s>Keeping a text's surroundings</s></h3><p>A chunk is returned alone. Its "Do not:" may be in another chunk.</p></div>
+    <div data-step="6" class="pop"><h3><s>Knowing what it does not know</s></h3><p>A deleted page, a missing page, a question the handbook cannot answer: each still gets five results.</p></div>
+    <div data-step="7" class="pop"><h3><s>Finished when it runs</s></h3><p>It is finished when it has been measured on questions with known answers.</p></div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">A short list to keep. Each line was earned somewhere in this session.</p>
+    <p data-n="1">It is not a filter for truth. It returns the closest text, and there is always a closest text. Think of Judge Wilgarten.</p>
+    <p data-n="2">Its scores are not confidence. 0.67 for the wrong chunk, 0.56 for the right one.</p>
+    <p data-n="3">It does not read to the end. Past the token limit, text is dropped without a word.</p>
+    <p data-n="4">It does not know yes from no, or invoice 2041 from invoice 2042.</p>
+    <p data-n="5">It does not keep a text's surroundings. A chunk is returned alone. If its first line was "Do not:", that line may be in another chunk.</p>
+    <p data-n="6">It does not know what it does not know. A deleted page, a missing page, a question the handbook cannot answer: each still gets five results.</p>
+    <p data-n="7">And it is not finished when it runs. It is finished when it has been measured on questions with known answers.</p>
+  </aside>
+</section>
+
+<!-- 27 ---------------------------------------------------------------------->
+<section class="scene dark" id="takeaway" data-title="The takeaway">
+  <div class="middle">
+    <div class="takeaway" style="font-size: 42px; padding: 40px 50px 46px; max-width: 1560px">An embedding turns a text into a list of numbers so that texts about the same thing lie close together, and vector search returns the closest ones.</div>
+    <ul class="plain lead" style="margin-top: 56px; max-width: 1560px">
+      <li data-step="1">Close means "about the same subject", which is often the right text and sometimes only a similar one.</li>
+      <li data-step="2">So build a set of questions with known answers before you build the search.</li>
+      <li data-step="3">And count how often the answer comes back.</li>
+    </ul>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The whole chapter in one sentence.</p>
+    <p data-n="1">Close means "about the same subject". Often that is the right text. Sometimes it is only a similar one. The closest text is not always the right text.</p>
+    <p data-n="2">So the test set comes first. Questions with known answers, before the search is built.</p>
+    <p data-n="3">And then we count. Next chapter: keyword search, combined with the vectors.</p>
+  </aside>
+</section>
+
+</main>
+<script src="deck.js"></script>
+<script>
+// Small helpers.
+const pickPanel = (root, i) => [...root.children].forEach((el, n) => (el.style.opacity = n === i ? 1 : 0));
+const pickChip = (root, i) => [...root.children].forEach((el, n) => el.classList.toggle("sel", n === i));
+
+// The test set: one mark per question.
+for (const cell of document.querySelectorAll(".kinds .n")) {
+  const n = Number(cell.dataset.n);
+  cell.innerHTML = "<i></i>".repeat(n) + ` <b>${n}</b>`;
+}
+
+// The first sentence as 34 word counts, as the chapter prints it.
+{
+  const first = [0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 1];
+  document.getElementById("cells34").innerHTML = first.map((n) => `<i class="${n ? "one" : ""}">${n}</i>`).join("");
+}
+
+// Cosine similarity as an angle that opens and closes.
+Deck.on("vector", (step, scene) => {
+  const states = [
+    [90, "0.00", "nothing in common"],
+    [0, "1.00", "pointing the same way"],
+    [63.3, "0.45", '"How many days do I have to request a refund?" and the refund sentence'],
+  ];
+  const [angle, value, say] = states[step <= 2 ? 0 : step === 3 ? 1 : 2];
+  scene.querySelector("#angle-svg").style.setProperty("--a", angle);
+  scene.querySelector("#cos-val").textContent = value;
+  scene.querySelector("#cos-say").textContent = say;
+});
+
+// Five sentences, ranked. The rows move when the question or the method changes.
+const Q1 = '"How many days do I have to request a refund?"';
+const Q2 = '"Can I get my money back?"';
+const RANKS = {
+  counts1: { mode: `WORD COUNTS · ${Q1}`, rows: [["A", 0.45], ["B", 0.42], ["C", 0.2], ["D", 0], ["E", 0]] },
+  counts2: { mode: `WORD COUNTS · ${Q2}`, rows: [["E", 0.33], ["A", 0], ["D", 0], ["C", 0], ["B", 0]] },
+  model2: { mode: `EMBEDDING MODEL · ${Q2}`, rows: [["A", 0.74], ["E", 0.6], ["B", 0.55], ["D", 0.5], ["C", 0.48]] },
+};
+function rank(scene, name, mark = [], dim = []) {
+  const { mode, rows } = RANKS[name];
+  scene.querySelector(".mode").textContent = mode;
+  rows.forEach(([key, score], pos) => {
+    const row = scene.querySelector(`.r[data-k="${key}"]`);
+    row.style.setProperty("--pos", pos);
+    row.style.setProperty("--v", score * 100);
+    row.querySelector("b").textContent = score.toFixed(2);
+    row.classList.toggle("mark", mark.includes(key));
+    row.classList.toggle("dim", dim.includes(key));
+  });
+}
+Deck.on("counts", (step, scene) => {
+  if (step < 2) rank(scene, "counts1", step === 1 ? ["B"] : []);
+  else rank(scene, "counts2", step === 3 ? ["E"] : []);
+});
+Deck.on("meaning", (step, scene) => {
+  if (step === 0) rank(scene, "counts2");
+  else rank(scene, "model2", step === 3 ? ["D", "C"] : []);
+});
+
+// Training pulls pairs together.
+Deck.on("model", (step, scene) => {
+  scene.querySelector("#train-mode").textContent = step >= 3 ? "AFTER TRAINING" : "BEFORE TRAINING";
+});
+
+// The index as a matrix: a picture, not real values.
+{
+  let seed = 11;
+  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  document.getElementById("matrix").innerHTML = Array.from({ length: 60 }, () => `<i style="--o: ${2 + Math.floor(next() * 8)}"></i>`).join("");
+}
+
+// 4,296 chunks, one square each.
+{
+  const pen = document.getElementById("grid").getContext("2d");
+  pen.fillStyle = "#cfcfc8";
+  for (let n = 0; n < 4296; n++) pen.fillRect((n % 96) * 8, Math.floor(n / 96) * 8, 6, 6);
+}
+
+// Windows cut at a fixed size, without and with overlap.
+{
+  const fixed = document.getElementById("fixed-strip");
+  for (let n = 0; n < 10; n++) fixed.insertAdjacentHTML("afterbegin", `<i class="seg" style="--l: ${n * 10}; --w: 10"></i>`);
+  const overlap = document.getElementById("overlap-strip");
+  for (let n = 0; n < 10; n++) {
+    const width = Math.min(16, 100 - n * 10);
+    overlap.insertAdjacentHTML("afterbegin", `<i class="seg ${n % 2 ? "down" : "up"} ${n === 5 ? "holds" : ""}" style="--l: ${n * 10}; --w: ${width}"></i>`);
+  }
+}
+
+// Recall for each way of cutting: @1, @5, @10.
+Deck.on("measure", (step, scene) => {
+  const recall = [[37, 60, 67], [43, 58, 65], [37, 58, 63], [30, 53, 62], [47, 67, 73], [45, 67, 72], [48, 68, 73]];
+  const k = Math.min(step, 2);
+  pickChip(scene.querySelector("#m-pick"), k);
+  scene.querySelector("#m-head").textContent = ["@1", "@5", "@10"][k];
+  scene.querySelectorAll("#m-rows .mrow").forEach((row, i) => {
+    row.querySelector("i").style.setProperty("--v", recall[i][k]);
+    row.querySelector("em").textContent = `${recall[i][k]}%`;
+  });
+  pickPanel(scene.querySelector("#m-says"), step);
+});
+
+// The last row, by kind of question.
+Deck.on("kinds", (step, scene) => {
+  const recall = [[60, 93, 100], [15, 20, 30], [60, 87, 87], [80, 100, 100]];
+  const k = Math.min(step, 2);
+  pickChip(scene.querySelector("#k-pick"), k);
+  scene.querySelectorAll("#k-rows .kbar").forEach((row, i) => {
+    row.querySelector("i").style.setProperty("--v", recall[i][k]);
+    row.querySelector("em").textContent = `${recall[i][k]}%`;
+  });
+});
+
+// Three repairs, and the two methods together. Columns: all 60, paraphrase, identifier.
+Deck.on("helps", (step, scene) => {
+  const top10 = [[73, 30, 87], [75, 35, 87], [70, 20, 93], [60, 0, 93], [77, 30, 100]];
+  //             step: 0  1  2  3  4  5  6  7  8  9
+  const column = [0, 0, 0, 1, 1, 0, 1, 2, 2, 0][step];
+  const shown = [1, 2, 3, 3, 3, 4, 4, 4, 5, 5][step];
+  const fresh = [0, 1, 2, 2, -1, 3, 3, 3, 4, -1][step];
+  pickChip(scene.querySelector("#h-pick"), column);
+  scene.querySelectorAll("#h-rows .hrow").forEach((row, i) => {
+    row.classList.toggle("off", i >= shown);
+    row.classList.toggle("new", i === fresh && i !== 4);
+    row.querySelector("i").style.setProperty("--v", i < shown ? top10[i][column] : 0);
+    row.querySelector("em").textContent = `${top10[i][column]}%`;
+  });
+  pickPanel(scene.querySelector("#h-says"), step);
+});
+
+// Buckets of neighbours: a picture with made-up points.
+{
+  const svg = document.getElementById("bucket-svg");
+  const centres = [[300, 210], [620, 260], [160, 440], [470, 470], [740, 480], [720, 90]];
+  const colours = ["#d9480f", "#1c6e8c", "#3f7d3a", "#1b1b18", "#a8781a", "#7a4e9a"];
+  const asked = [430, 235];
+  let seed = 5;
+  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const nearest = ([x, y]) => centres.map(([cx, cy], i) => [Math.hypot(x - cx, y - cy), i]).sort((a, b) => a[0] - b[0])[0][1];
+  const points = [[478, 245, true]];
+  for (const [cx, cy] of centres) {
+    for (let n = 0; n < 24; n++) {
+      const angle = next() * Math.PI * 2;
+      const far = 18 + Math.sqrt(next()) * 95;
+      const x = cx + Math.cos(angle) * far * 1.15;
+      const y = cy + Math.sin(angle) * far * 0.85;
+      if (x > 20 && x < 840 && y > 20 && y < 580 && Math.hypot(x - asked[0], y - asked[1]) > 30) points.push([x, y, false]);
+    }
+  }
+  svg.innerHTML =
+    points.map(([x, y, edge]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" data-b="${nearest([x, y])}" ${edge ? 'data-edge="1"' : ""} stroke-width="0" stroke="#d9480f"/>`).join("") +
+    centres.map(([x, y], i) => `<path class="centre" data-b="${i}" d="M${x - 15} ${y - 15} L${x + 15} ${y + 15} M${x + 15} ${y - 15} L${x - 15} ${y + 15}" stroke="${colours[i]}" stroke-width="7" stroke-linecap="round"/>`).join("") +
+    `<g class="ask"><path d="M${asked[0]} ${asked[1] - 22} l7 14 15 2 -11 11 3 15 -14 -7 -14 7 3 -15 -11 -11 15 -2 z" fill="#d9480f" stroke="#fff" stroke-width="3"/><text x="${asked[0] - 14}" y="${asked[1] - 34}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="24" font-weight="600" fill="#d9480f" stroke="#fff" stroke-width="7" paint-order="stroke">question</text></g>`;
+
+  Deck.on("buckets", (step) => {
+    const open = step >= 4 ? [0, 1] : step >= 2 ? [0] : [0, 1, 2, 3, 4, 5];
+    for (const dot of svg.querySelectorAll("circle")) {
+      const bucket = Number(dot.dataset.b);
+      const edge = dot.dataset.edge && step >= 3;
+      dot.style.fill = step >= 1 ? colours[bucket] : "#74756e";
+      dot.style.opacity = open.includes(bucket) || edge ? 1 : 0.14;
+      dot.setAttribute("r", edge ? 13 : 9);
+      dot.setAttribute("stroke-width", edge ? 6 : 0);
+    }
+    for (const mark of svg.querySelectorAll(".centre")) mark.style.opacity = step < 1 ? 0 : open.includes(Number(mark.dataset.b)) ? 1 : 0.25;
+    svg.querySelector(".ask").style.opacity = step >= 2 ? 1 : 0;
+  });
+}
+
+// The bucket index against exact search.
+Deck.on("loses", (step, scene) => {
+  const rows = [[4296, "100.0", 44], [76, "32.8", 19], [306, "72.0", 36], [1179, "94.5", 41], [2361, "99.3", 44]];
+  const at = step >= 5 ? 3 : step;
+  const [compared, recall, answers] = rows[at];
+  pickChip(scene.querySelector("#l-pick"), at);
+  const meters = scene.querySelectorAll(".meter i");
+  meters[0].style.setProperty("--v", (compared / 4296) * 100);
+  meters[1].style.setProperty("--v", recall);
+  meters[2].style.setProperty("--v", (answers / 60) * 100);
+  scene.querySelector("#l-work").textContent = compared.toLocaleString("en-US");
+  scene.querySelector("#l-rec").textContent = `${recall}%`;
+  scene.querySelector("#l-ans").textContent = `${answers} of 60`;
+  pickPanel(scene.querySelector("#l-says"), step);
+});
+
+// The store: which duty is being shown.
+Deck.on("store", (step, scene) => {
+  const current = [-1, 0, 1, 1, 2, 3][step];
+  scene.querySelectorAll(".duties > div").forEach((card, i) => card.classList.toggle("cur", i === current));
+});
+</script>
+</body>
+</html>
