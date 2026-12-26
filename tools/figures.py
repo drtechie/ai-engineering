@@ -924,6 +924,7 @@ def ch5_kinds() -> None:
 # ---------------------------------------------------------------------------
 
 CH6 = ROOT / "book" / "part-2-retrieval" / "02-better-retrieval" / "images"
+CH7 = ROOT / "book" / "part-2-retrieval" / "03-rag-pipeline-end-to-end" / "images"
 
 
 def ch6_fusion() -> None:
@@ -997,12 +998,93 @@ def ch6_steps() -> None:
     fig.save(CH6 / "steps.svg")
 
 
+# =============================================================================
+# Chapter 7
+# =============================================================================
+
+
+def ch7_pipeline() -> None:
+    fig = Figure(640, 244, "The pipeline of this chapter in two rows. Top row, the search of chapter 6: the "
+                           "question as asked, three variants of it written by a language model in about 1.4 "
+                           "seconds, two searches for each, fused into one list, and the first 20 chunks kept. "
+                           "Bottom row, the new part: a prompt made of rules, the 20 numbered excerpts and the "
+                           "question; one call to a language model, about 1.1 seconds; an answer with the number "
+                           "of an excerpt after each sentence; and checks on the answer, which this chapter tries one at a time")
+
+    def row(cy, title, about, steps, hot=()):
+        fig.text(0, cy - 44, title, weight=600)
+        fig.text(0, cy - 27, about, size=SMALL, fill=GREY)
+        x = 0
+        for i, (label, note) in enumerate(steps):
+            w = max(text_width(label, SIZE, 600), text_width(note, SMALL)) + 22
+            fig.rect(x + 0.75, cy - 14, w, 44, fill=WHITE if i in hot else FILL, stroke=ACCENT if i in hot else INK)
+            fig.text(x + w / 2, cy + 5, label, weight=600, anchor="middle", fill=ACCENT if i in hot else INK)
+            fig.text(x + w / 2, cy + 22, note, size=SMALL, fill=GREY, anchor="middle")
+            x += w
+            if i < len(steps) - 1:
+                fig.arrow(x + 3, cy + 8, x + 15, cy + 8, stroke=GREY, sw=1)
+                x += 18
+
+    row(62, "Retrieve", "chapter 6, unchanged, without the re-ranker",
+        [("a question", "as asked"), ("3 variants", "1.4 s"), ("2 searches each", "a few ms"),
+         ("fuse", "to one list"), ("first 20", "chunks")])
+    row(180, "Generate", "this chapter: the prompt decides what the model may say",
+        [("prompt", "rules, excerpts, question"), ("language model", "1.1 s"),
+         ("answer", "cites its excerpts"), ("checks", "tried one by one")], hot=(0,))
+    fig.save(CH7 / "pipeline.svg")
+
+
+def ch7_missing() -> None:
+    fig = Figure(640, 258, "Two charts on the 76 tuning questions. When the answer is among the five excerpts, "
+                           "the answer is correct 98% of the time with a plain prompt and 97% with a grounded "
+                           "prompt. When the page that holds the answer is hidden from the search, the answer is "
+                           "wrong 11% of the time with no excerpts at all, 43% with a plain prompt and 14% with "
+                           "a grounded prompt")
+    bar_chart(fig, "Correct answers when the answer is among the five excerpts (60 questions)",
+              [("plain prompt", 98), ("grounded prompt", 97)], left=140)
+    ys = bar_chart(fig, "Wrong answers when the page that holds the answer is hidden (76 questions)",
+                   [("no excerpts at all", 11), ("plain prompt", 43), ("grounded prompt", 14)], left=140, top=150)
+    y = ys["plain prompt"]
+    fig.rect(140, y, 43 * 4.2, 16, fill=ACCENT, stroke=None)
+    fig.text(140 + 43 * 4.2 + 12, y + 12.5, "the excerpts did not hold the answer", size=SMALL, fill=ACCENT, weight=600)
+    fig.save(CH7 / "missing.svg")
+
+
+def ch7_accounting() -> None:
+    fig = Figure(640, 236, "Where the answers to the 74 held-back questions went. The search put the answer "
+                           "among the 20 excerpts for 69 questions: 63 answers were graded correct, 5 wrong and "
+                           "1 was a refusal. The search missed the answer for 5 questions: 1 answer was correct "
+                           "and 4 were refusals, with no wrong answer")
+    fig.text(0, 14, "74 held-back questions", weight=600)
+    fig.text(0, 32, "each answer graded against the handbook's own passage", size=SMALL, fill=GREY)
+    unit = 640 / 74
+
+    def strip(y, parts):
+        x = 0
+        for count, label, fill, color in parts:
+            w = count * unit
+            fig.rect(x + 0.75, y, w - 1.5, 30, fill=fill, stroke=color)
+            if label:
+                fig.text(x + w / 2, y + 20, label, weight=600, anchor="middle", fill=color)
+            x += w
+
+    fig.text(0, 70, "The search put the answer among the 20 excerpts: 69 questions", size=SMALL, fill=GREY)
+    fig.text(640, 70, "1 refusal", size=SMALL, fill=GREY, anchor="end")
+    strip(78, [(63, "63 correct", FILL, INK), (5, "", WHITE, ACCENT), (1, "", WHITE, INK)])
+    fig.text(65.5 * unit, 126, "5 wrong", size=SMALL, fill=ACCENT, weight=600, anchor="middle")
+    fig.text(0, 170, "The search missed it: 5 questions", size=SMALL, fill=GREY)
+    strip(178, [(1, "", FILL, INK), (4, "", WHITE, INK)])
+    fig.text(5 * unit + 12, 198, "1 correct, 4 refusals, no wrong answer", size=SMALL)
+    fig.save(CH7 / "accounting.svg")
+
+
 FIGURES = [book_parts, ch1_journey, ch1_training, ch1_attention, ch1_resend, ch1_window,
            ch2_prompt, ch2_loop, ch2_small_model,
            ch3_questions, ch3_parses, ch3_constrained, ch3_repair,
            ch4_architecture, ch4_cost,
            ch5_scores, ch5_pipeline, ch5_chunks, ch5_kinds,
-           ch6_fusion, ch6_pipeline, ch6_steps]
+           ch6_fusion, ch6_pipeline, ch6_steps,
+           ch7_pipeline, ch7_missing, ch7_accounting]
 
 
 def main() -> None:
