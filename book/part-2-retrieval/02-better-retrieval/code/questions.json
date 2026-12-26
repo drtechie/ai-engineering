@@ -1,0 +1,902 @@
+[
+ {
+  "kind": "same-words",
+  "question": "What formula gives the total compute minutes to restore when a customer's jobs failed because of a confirmed bug or outage?",
+  "page": "license-and-renewals/workflows/saas/compute_minutes_and_storage.md",
+  "answer": "Total compute minutes = Their current compute minutes + (2 x sum of compute minutes for all failed jobs)"
+ },
+ {
+  "kind": "same-words",
+  "question": "Below how many handled tickets per week is a support engineer definitively underperforming?",
+  "page": "apac.md",
+  "answer": "A support engineer is definitively underperforming when they handle less than 8 tickets in any of 3 of the past 4 weeks."
+ },
+ {
+  "kind": "same-words",
+  "question": "How many business days after breaching the FRT SLA does a ticket become a very breached ticket?",
+  "page": "workflows/very_breached_tickets.md",
+  "answer": "2 business days have elapsed since the ticket breached FRT SLA"
+ },
+ {
+  "kind": "same-words",
+  "question": "What should be created when a Dedicated customer requests logs for a period older than 7 days?",
+  "page": "workflows/dedicated_logs.md",
+  "answer": "If the customer requests logs for a period older than 7 days, a security issue should be created."
+ },
+ {
+  "kind": "same-words",
+  "question": "How many extension requests for gratis support can be made for a prospect?",
+  "page": "priority_prospects.md",
+  "answer": "No more than 2 extension requests can be made for a prospect (total 90 days)."
+ },
+ {
+  "kind": "same-words",
+  "question": "How many months do I need in my current role before I can join the aspiring management program?",
+  "page": "aspiring_leaders.md",
+  "answer": "Have at least 12 months in your current role at GitLab"
+ },
+ {
+  "kind": "same-words",
+  "question": "How many accounts does each ASE work with?",
+  "page": "enhanced-support-offerings/offering-assigned-support-engineer/_index.md",
+  "answer": "Each ASE works with up to 5 accounts."
+ },
+ {
+  "kind": "same-words",
+  "question": "At what combined NRT level, sustained for two weeks, should managers form a group to analyze the cause?",
+  "page": "managers/_index.md",
+  "answer": "Combined NRT (L&R, GitLab SM and GitLab Saas) at or below 83%"
+ },
+ {
+  "kind": "same-words",
+  "question": "How long do I wait for a response on an issue with a Business Critical system before creating a PagerDuty incident for Support Ops?",
+  "page": "workflows/working_with_support_ops.md",
+  "answer": "30 minutes for issues with Business Critical Systems"
+ },
+ {
+  "kind": "same-words",
+  "question": "How should error messages be formatted in a knowledge base article?",
+  "page": "knowledge-base/kb-style-guide.md",
+  "answer": "Error messages should be put in block quotes."
+ },
+ {
+  "kind": "same-words",
+  "question": "Within how many hours of a region's start of day should tickets be handed over to that region?",
+  "page": "workflows/working-on-tickets.md",
+  "answer": "Hand over tickets to other regions within 2 hours of each region's start of day."
+ },
+ {
+  "kind": "same-words",
+  "question": "How many leads should a Support Pod have, and what is the lead responsible for?",
+  "page": "support-pods/_index.md",
+  "answer": "Each Support Pod should have at least one lead, who will be responsible for defining its purpose,"
+ },
+ {
+  "kind": "same-words",
+  "question": "How long is the activation token in a confirmation email valid?",
+  "page": "workflows/confirmation_emails.md",
+  "answer": "The activation token in a confirmation email will only be valid for 24 hours."
+ },
+ {
+  "kind": "same-words",
+  "question": "What delay duration is acceptable when a customer asks to delay email OTP enforcement?",
+  "page": "workflows/2fa-removal.md",
+  "answer": "Determine delay duration - 1 to 90 days is acceptable."
+ },
+ {
+  "kind": "same-words",
+  "question": "Which support pod covers openshift, helm and the k8s executor?",
+  "page": "support-pods/kubernetes/_index.md",
+  "answer": "A Support Pod for all things Kubernetes related: k8s, openshift, kas, agent, runner agent, k8s executor, CN Hybrid ref arch, helm, etc."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "It's Saturday and a paying customer running their own server says their key ran out; how recently must it have lapsed for us to hand out a stopgap one?",
+  "page": "license-and-renewals/workflows/self-managed/license_for_weekend_emergencies.md",
+  "answer": "where the license period has ended within the last 3 days from the current emergency's date"
+ },
+ {
+  "kind": "paraphrase",
+  "question": "A customer's website on their own web address failed our periodic ownership re-check; how long does it keep working before it gets switched off?",
+  "page": "workflows/verify_pages_domain.md",
+  "answer": "of seven days. Once that grace period has elapsed, the domain becomes expired,"
+ },
+ {
+  "kind": "paraphrase",
+  "question": "Someone who uses two-step sign-in typed the wrong password too many times; how long until they can try again without us doing anything?",
+  "page": "workflows/reinstating-blocked-accounts.md",
+  "answer": "Accounts are unlocked automatically after a 10 minute waiting period."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "Will a single-tenant customer hear from us in advance when an urgent, unscheduled update is queued for their instance?",
+  "page": "workflows/dedicated_switchboard.md",
+  "answer": "no email is sent when the emergency maintenance is created."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "A client who hasn't paid their bill says they can no longer raise new cases; why is that?",
+  "page": "workflows/support_hold.md",
+  "answer": "The result is that all tickets a customer on-hold attempts to create will get a reject with a message to contact their sales rep."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "We've been on a video session with a customer in crisis for most of the afternoon and are getting nowhere; what should we do?",
+  "page": "workflows/emergency-to-escalation-process.md",
+  "answer": "If calls are running past 3 hour mark, consider a break, re-defining the problem, and re-starting the meeting at an agreed-upon time."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "A case owned by the customer's named engineer is about to miss its response deadline and that engineer is away; what do I do?",
+  "page": "enhanced-support-offerings/offering-assigned-support-engineer/working-with-ases/global-support-and-ases.md",
+  "answer": "unavailable, respond to the customer directly, leave the ASE assigned, and cc"
+ },
+ {
+  "kind": "paraphrase",
+  "question": "I silence my phone overnight; how do I make sure a page still gets through while I'm on duty?",
+  "page": "on-call/_index.md",
+  "answer": "If you use a \"do not disturb\" mode on your device, you should also allow the PagerDuty contact to bypass this."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "After we point someone to the do-it-yourself way of downloading their repositories, how long do we wait to hear whether it worked?",
+  "page": "workflows/account_deletion_access_request_workflows.md",
+  "answer": "The user has 7 days to respond with any issues using the self-service steps."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "Can a customer stack two separately bought keys on the same server?",
+  "page": "license-and-renewals/workflows/merge_or_split_subscription.md",
+  "answer": "Only one license can be used on a GitLab instance at a time"
+ },
+ {
+  "kind": "paraphrase",
+  "question": "A customer who launched our image from Amazon's store has outgrown the bundled headcount; who do they talk to?",
+  "page": "license-and-renewals/workflows/aws_marketplace_license.md",
+  "answer": "If the customer needs to go above the 5 users license seats, they would need to reach out to <aws-sales@gitlab.com>"
+ },
+ {
+  "kind": "paraphrase",
+  "question": "I'm only going to be out for an afternoon; do I have to log it in the HR system?",
+  "page": "support-time-off.md",
+  "answer": "If you're taking off **a half day or more,** enter the time off in Workday."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "A client who pays for the self-hosted product wants help with their free group on our cloud service; are we obliged to take it on?",
+  "page": "cross-platform-support-requests.md",
+  "answer": "If the customer has not purchased support for that deployment type, the request should not be treated as automatically in scope."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "A customer paged us but has gone quiet and never joined the call; when do we give up and what happens to their case?",
+  "page": "workflows/customer_emergencies_workflows.md",
+  "answer": "After another 15 minutes without response the bridge will be closed and the ticket will be assigned a `HIGH` priority."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "A colleague wants a free key for an open-source contributor that runs for half a year; whose sign-off does the request need?",
+  "page": "internal-support/_index.md",
+  "answer": "Please note for any license lasting longer more than 90 days, manager approval is required."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "How do the managers' regular get-togethers stay fair to people in different time zones?",
+  "page": "managers/leadership-sync.md",
+  "answer": "To enable this, the weekly leadership syncs rotate through one region every week."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "How often should a named engineer hold a regular check-in with a newly signed client?",
+  "page": "enhanced-support-offerings/offering-assigned-support-engineer/ase-workflows-and-standards/customer-onboarding.md",
+  "answer": "Agree with the customer on either a weekly or every-other-week schedule for a"
+ },
+ {
+  "kind": "paraphrase",
+  "question": "How frequently do the people who advocate for our help-centre content get together?",
+  "page": "knowledge-base/knowledge-roles.md",
+  "answer": "Attend Once a Month Team KM meeting (to discuss issues/information)"
+ },
+ {
+  "kind": "paraphrase",
+  "question": "When is the weekly working session for engineers who look after our single-tenant hosted customers?",
+  "page": "support-pods/gitlab-dedicated/_index.md",
+  "answer": "Every Friday at 1300 UTC: GitLab Dedicated Pod Pairing"
+ },
+ {
+  "kind": "paraphrase",
+  "question": "Someone wrote in asking for complimentary branded merchandise; how do I reply?",
+  "page": "workflows/ticket_triage.md",
+  "answer": "For general requests for free swag, use the `General::Free Swag Request` Macro."
+ },
+ {
+  "kind": "identifier",
+  "question": "A community program member gets \"This code has already been used.\" when redeeming their coupon; where do I take it?",
+  "page": "license-and-renewals/workflows/special-programs.md",
+  "answer": "Please raise the ticket in `#developer-relations-programs` as the coupon may have been erroneously issued."
+ },
+ {
+  "kind": "identifier",
+  "question": "When do I add the \"Manager Approval::Required\" label to a temporary repository size limit increase?",
+  "page": "workflows/internal_requests.md",
+  "answer": "If a longer exception time is required, add the `Manager Approval::Required`, and post in the `#support_leadership` channel to request approval."
+ },
+ {
+  "kind": "identifier",
+  "question": "Why is the \"check_triage_reviewer\" job failing on my knowledge article merge request?",
+  "page": "knowledge-base/article-creation-workflow.md",
+  "answer": "The `check_triage_reviewer` job fails if the KB Triage Agentic Flow has not run."
+ },
+ {
+  "kind": "identifier",
+  "question": "A customer's registry pulls are all coming back \"403 Forbidden\"; how many failed logins trigger that and how long does it last?",
+  "page": "workflows/ip-blocks.md",
+  "answer": "GitLab.com responds with a `403 Forbidden` status code for 15 minutes when a single IP address sends 300 failed authentication requests in a one-minute period."
+ },
+ {
+  "kind": "identifier",
+  "question": "What is the \"customer_log_requests\" ticket tag for?",
+  "page": "workflows/log_requests.md",
+  "answer": "Ensure you add the Zendesk ticket tag: `customer_log_requests` for reporting and audit purposes."
+ },
+ {
+  "kind": "identifier",
+  "question": "Which command gives the minimum \"Users count\" to put on a self-managed license?",
+  "page": "license-and-renewals/workflows/self-managed/troubleshoot_license_upload_issues.md",
+  "answer": "We can identify the minimum amount via the billable.users command: `sudo gitlab-rails runner 'p User.billable.count'`"
+ },
+ {
+  "kind": "identifier",
+  "question": "After a promotion is announced in \"#team-member-updates\", where else should the message be shared?",
+  "page": "managers/promoting-a-support-team-member.md",
+  "answer": "Share the message from `#team-member-updates` into the `#support_team-chat` channel for Support Team visibility."
+ },
+ {
+  "kind": "identifier",
+  "question": "How many ASEs have to be out at once before I must tag the ASE manager in \"#support_assigned-support-eng\" ahead of booking leave?",
+  "page": "enhanced-support-offerings/offering-assigned-support-engineer/ase-workflows-and-standards/planning-pto-as-ase.md",
+  "answer": "**3+ people out**: Post in `#support_assigned-support-eng` and tag the ASE manager before entering"
+ },
+ {
+  "kind": "identifier",
+  "question": "Why does a pod's Slack group use \"@spt-pod_$name\" with a hyphen when the channel uses an underscore?",
+  "page": "support-pods/example-pod.md",
+  "answer": "for IT to do so. As Slack group names can't be identical to existing channel names, please use"
+ },
+ {
+  "kind": "identifier",
+  "question": "How much data does the \"General / Triage\" dashboard show by default?",
+  "page": "workflows/dedicated_instance_health.md",
+  "answer": "as it has the pods all laid out in a single view. By default it has 6 hours of data."
+ },
+ {
+  "kind": "identifier",
+  "question": "What is the \"TurnOnCloudLicensing__c\" flag set to by default on a quote?",
+  "page": "license-and-renewals/workflows/self-managed/cloud-licensing.md",
+  "answer": "By default, the `TurnOnCloudLicensing__c` flag in Salesforce will be set to `Yes` on every quote during the sales cycle."
+ },
+ {
+  "kind": "identifier",
+  "question": "Installing a test instance fails with \"Password must not contain commonly used combinations of words and letters\"; what do I change?",
+  "page": "workflows/test_env.md",
+  "answer": "with an alphanumeric password which is not a series of words and phrases otherwise you will encounter the error message"
+ },
+ {
+  "kind": "identifier",
+  "question": "How do I get \"Support Focus: Secure\" added to my Zendesk groups?",
+  "page": "support-pods/sec/_index.md",
+  "answer": "Submit a merge request to add `'Support Focus: Secure'` to your ZenDesk Groups in the"
+ },
+ {
+  "kind": "identifier",
+  "question": "How quickly does the \"mattermost-support\" account answer an ordinary, non-priority issue?",
+  "page": "workflows/mattermost.md",
+  "answer": "to the technical support team who answers the question within two business days using the `mattermost-support` account."
+ },
+ {
+  "kind": "identifier",
+  "question": "How do I enter the sub-group path \"gitlab-com/support\" in a ChatOps namespace command?",
+  "page": "workflows/chatops.md",
+  "answer": "For example, the path of the sub-group `gitlab-com/support` should be entered as `gitlab-com%2Fsupport`."
+ },
+ {
+  "kind": "exception",
+  "question": "Is Support ever allowed to disable quarterly reconciliation on a subscription?",
+  "page": "license-and-renewals/workflows/quarterly_subscription_reconciliations.md",
+  "answer": "Support team should not be disabling QSR on a subscription except in the cases of confirmed bug behavior."
+ },
+ {
+  "kind": "exception",
+  "question": "Can we edit the contact details inside a license file when a customer wants it sent to someone else?",
+  "page": "license-and-renewals/workflows/self-managed/sending_license_to_different_email.md",
+  "answer": "The Support team is **not allowed** to make changes to the contact information in the license itself."
+ },
+ {
+  "kind": "exception",
+  "question": "A customer bought the wrong deployment type online; should I tell them to buy the right one straight away?",
+  "page": "license-and-renewals/workflows/incorrect-purchase.md",
+  "answer": "Do not ask the customer to purchase the replacement subscription until Billing confirms the cancellation/refund path, unless Billing advises otherwise."
+ },
+ {
+  "kind": "exception",
+  "question": "Can a customer claim downtime credits for several months in a single ticket?",
+  "page": "workflows/downtime_credits_workflow.md",
+  "answer": "We do not process multiple months in one ticket for audit reasons."
+ },
+ {
+  "kind": "exception",
+  "question": "When an incident moves to monitoring, do we set the status page components back to Operational?",
+  "page": "workflows/cmoc_workflows.md",
+  "answer": "to avoid confusion we **do not** set this back to `Operational` until we are ready to close the incident."
+ },
+ {
+  "kind": "exception",
+  "question": "Do I have to link a knowledge article to every ticket I solve?",
+  "page": "knowledge-base/knowledge-linking.md",
+  "answer": "Note: Not **EVERY** ticket will require a link. Do not link just for the sake of linking."
+ },
+ {
+  "kind": "exception",
+  "question": "Does an ASE have to take the emergency when one of their own accounts pages?",
+  "page": "enhanced-support-offerings/offering-assigned-support-engineer/emergencies.md",
+  "answer": "and, thus, are **not required** to take the emergency unless you're the on-call"
+ },
+ {
+  "kind": "exception",
+  "question": "Does changing a ticket's status without replying stop the breach clock?",
+  "page": "workflows/zendesk-ticket-basics.md",
+  "answer": "Changing a ticket's status (except for `Solved`) without replying will not stop"
+ },
+ {
+  "kind": "exception",
+  "question": "Does my time off buddy have to take ownership of my tickets while I'm away?",
+  "page": "support-time-off-buddies.md",
+  "answer": "**does not** mean that buddies must take ownership of the tickets. Instead, a"
+ },
+ {
+  "kind": "exception",
+  "question": "Can I run code in the CustomersDot console that isn't one of the provided support functions?",
+  "page": "license-and-renewals/workflows/customersdot/customer_console.md",
+  "answer": "Otherwise, the only time other code should be run is under direction from the Fulfillment development team to help debug or workaround an issue."
+ },
+ {
+  "kind": "natural",
+  "question": "how should I practice with AI before using it on live tickets",
+  "page": "ai/_index.md",
+  "answer": "Before using AI on active tickets, try using AI to solve 3-5 already resolved tickets with different problem types."
+ },
+ {
+  "kind": "natural",
+  "question": "How many pairing sessions a week is a senior support engineer supposed to do?",
+  "page": "engineering/mentorship.md",
+  "answer": "Senior Engineers should aim for an average of 1 pairing per working day, or 5 pairing sessions a week."
+ },
+ {
+  "kind": "natural",
+  "question": "should I STAR a ticket that still has hours left on the SLA",
+  "page": "internal-support/support-ticket-attention-requests.md",
+  "answer": "It is not typically necessary to STAR an issue that has multiple hours remaining on the SLA timer."
+ },
+ {
+  "kind": "natural",
+  "question": "what does the lock icon on a knowledge article mean",
+  "page": "knowledge-base/working-with-knowledge-articles.md",
+  "answer": "A knowledge article that is INTERNAL ONLY will show a Lock icon."
+ },
+ {
+  "kind": "natural",
+  "question": "default storage limit per project gitlab.com",
+  "page": "license-and-renewals/_index.md",
+  "answer": "The default storage limit is 10 GB *per project*."
+ },
+ {
+  "kind": "natural",
+  "question": "Billing account has different sold-to and bill-to people. Whose approval do we accept to add someone to the account?",
+  "page": "license-and-renewals/workflows/customersdot/associating_purchases.md",
+  "answer": "If the billing account has different `Sold To:` and `Bill To:` contacts, we can only accept approval from the existing `Sold To:` contact."
+ },
+ {
+  "kind": "natural",
+  "question": "what number do I enter for 10 GB of storage in the CustomersDot admin tool",
+  "page": "license-and-renewals/workflows/customersdot/support_tools.md",
+  "answer": "For '10 GB of storage', you should instead use `10240`, as `10240 MB = 10 GB`"
+ },
+ {
+  "kind": "natural",
+  "question": "How far back can we check in Mailgun whether a license email actually got delivered?",
+  "page": "license-and-renewals/workflows/self-managed/license_delivery.md",
+  "answer": "Email delivery is logged for 30 days in MailGun."
+ },
+ {
+  "kind": "natural",
+  "question": "Sales is asking for another temporary license extension but the current temp one hasn't expired yet. What do I do with the request?",
+  "page": "license-and-renewals/workflows/self-managed/trials.md",
+  "answer": "If a temp extension exists **and** its expiry date is not within 5 days, tell the salesperson to open the request when the license will expire within 5 days and close the ticket."
+ },
+ {
+  "kind": "natural",
+  "question": "customer bought via reseller, wants to add seats or renew, can they do it with us directly",
+  "page": "license-and-renewals/workflows/working_with_reseller_related_requests.md",
+  "answer": "Additions, modifications, or renewals must go through the reseller."
+ },
+ {
+  "kind": "natural",
+  "question": "incident.io API key: one per person or one per tool?",
+  "page": "on-call/incident-io-access.md",
+  "answer": "Request one key per tool, not per person, and name the tool's owner in the request."
+ },
+ {
+  "kind": "natural",
+  "question": "Can I archive or delete my own Support Toolbox project, or do I need someone else to do it?",
+  "page": "sig/support-toolbox.md",
+  "answer": "Transferring, archiving or deleting a project needs the Owner role on the project, which Support Engineers do not have."
+ },
+ {
+  "kind": "natural",
+  "question": "Is there a shared Zendesk view for the Geo pod or do I have to make my own?",
+  "page": "support-pods/geo/_index.md",
+  "answer": "Since limitation in Zendesk prevent every pod from having a shared view, you will have to create one manually."
+ },
+ {
+  "kind": "natural",
+  "question": "how long does onboarding take for a new support manager",
+  "page": "training/_index.md",
+  "answer": "Typically, for a new manager in Support, completion of the below onboarding modules should take **3 weeks**."
+ },
+ {
+  "kind": "natural",
+  "question": "support ops hiring ratio vs support engineers",
+  "page": "readiness/_index.md",
+  "answer": "40 Support Engineers to every 1 Support Operations Specialist"
+ },
+ {
+  "kind": "natural",
+  "question": "who approves CI minute limit removal request",
+  "page": "workflows/ci_minute_limit_removal.md",
+  "answer": "The request must be approved by a manager by commenting on the issue indicating approval."
+ },
+ {
+  "kind": "natural",
+  "question": "Customer wants to record our call and I'm not comfortable with that. What should I do?",
+  "page": "workflows/customer_calls.md",
+  "answer": "If you're not comfortable having the call recorded, please involve your manager in the discussion with the customer."
+ },
+ {
+  "kind": "natural",
+  "question": "Dedicated customers are opening tickets asking about an ongoing incident. What do I tell them, and how often will they get updates?",
+  "page": "workflows/dedicated_cmoc.md",
+  "answer": "Inform them that the incident is being actively investigated and updates will be provided through Switchboard notifications as progress is made, or at least every 60 minutes."
+ },
+ {
+  "kind": "natural",
+  "question": "Hosted runners dashboard in Grafana is empty for a Dedicated tenant, is that expected?",
+  "page": "workflows/dedicated_runners.md",
+  "answer": "The dashboard is available for all tenants but is only populated if Hosted Runners are being used by the customer."
+ },
+ {
+  "kind": "natural",
+  "question": "who owns DMCA takedown requests now",
+  "page": "workflows/dmca.md",
+  "answer": "As of March 2019, the Trust and safety Team has taken ownership of DMCA Requests."
+ },
+ {
+  "kind": "natural",
+  "question": "deadline for the retrospective after an account escalation closes",
+  "page": "workflows/escalations-support_manager.md",
+  "answer": "In collaboration with the escalation team, complete the retrospective (within 3 weeks of escalation closure) in the issue created."
+ },
+ {
+  "kind": "natural",
+  "question": "Customer raised a complaint about our service in the middle of a ticket. Who needs to know?",
+  "page": "workflows/feedbacks_and_complaints.md",
+  "answer": "If the customer gives feedback or raises concerns within a ticket, please bring it to your manager's attention."
+ },
+ {
+  "kind": "natural",
+  "question": "No reply on my request for help issue and the SLO has passed. Who do I chase?",
+  "page": "workflows/how-to-get-help.md",
+  "answer": "If you don't get a response within the SLO, contact the listed engineering manager in the project readme."
+ },
+ {
+  "kind": "natural",
+  "question": "Legal still hasn't answered on a court order ticket after a few days, what's the next step",
+  "page": "workflows/information-request.md",
+  "answer": "If ticket has not been resolved within 4 days (when ticket will auto-resurrect), check in with Legal for an answer."
+ },
+ {
+  "kind": "natural",
+  "question": "The commit is too old to show up in Kibana. Where else can I look for it?",
+  "page": "workflows/investigate_commits.md",
+  "answer": "If logs are unavailable in Kibana (older than 7 days), try searching the project's activity page for the SHA."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "When I host one of those in-depth technical sessions for the team, am I supposed to present the whole time?",
+  "page": "advanced-topics/index.md",
+  "answer": "A deep dive is not meant to be a lecture, but rather a round-table discussion."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "Can I rely on a chatbot to add things up or tell me which of two figures in a log is bigger?",
+  "page": "ai/ai-usage-recommendations.md",
+  "answer": "Do not count on their abilities to do math or understand numbers in relation to each other."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "Is it OK to let the assistant write my whole answer and forward it to the client as-is?",
+  "page": "ai/using-ai-in-support.md",
+  "answer": "Never send a response generated entirely by an LLM."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "I've just fixed something that isn't written up anywhere in our help centre; what should I check first before writing it up?",
+  "page": "knowledge-base/knowledge-workflow.md",
+  "answer": "Before creating a new article, search the existing knowledge articles to make sure one does not already exist for the issue."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "A client running their own server wants to try the AI add-on for free; how is that arranged and by whom?",
+  "page": "license-and-renewals/workflows/duo_trials.md",
+  "answer": "Self-Managed Duo trials should be $0 offers from the Sales Team."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "How do the demo keys we hand to reseller companies get issued nowadays?",
+  "page": "license-and-renewals/workflows/self-managed/generating_nfr_licenses.md",
+  "answer": "As of Feb. 19, 2025, partner NFR licenses will be provisioned as standard cloud licenses instead of as trial subscriptions."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "How often should a manager sit down with each report to talk about where they want to be in a few years?",
+  "page": "managers/support-1-1s.md",
+  "answer": "Discuss the career development and learning aspirations of the Support Engineer **at least quarterly** and provide guidance to help reach the goals."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "Do I have to take the courses in a focus-area curriculum in the sequence they are listed?",
+  "page": "training/specialised_domain_tracks.md",
+  "answer": "The ordering of modules within each track indicates the recommended pathway, but in no way dictates an explicit order in which these modules must be taken."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "What kinds of test items can I build when moving a course onto our e-learning platform?",
+  "page": "training/transition_training_module_levelup.md",
+  "answer": "At the moment, only single or multi-select answer questions are available."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "Do the people on incident-comms duty get told beforehand when a drill is going to happen?",
+  "page": "workflows/cmoc_practice_events.md",
+  "answer": "The exact date & time of each event (1 per region) will not be known to the CMOC ahead of time."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "What should every case leave the client with by the time we are finished with it?",
+  "page": "workflows/how-to-respond-to-tickets.md",
+  "answer": "In essence, at the end of every ticket, there should be a link to documentation, an issue, a merge request, or our statement of support."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "Someone whose login is tied to their employer's paid plan wants it erased; who has to agree first?",
+  "page": "workflows/personal_data_access_account_deletion.md",
+  "answer": "Corporate subscription account deletions require validation and approval by the paid namespace account holder, who must remove the subscription holder from the paid namespace."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "If we lift the payment-method check from someone's profile, what will stop working for them?",
+  "page": "workflows/remove_validation.md",
+  "answer": "You must ensure the customer is aware that removal of validation will result in their GitLab.com account being unable to use shared runners until they provide a credit or debit card for validation."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "A message sent to a project's support inbox never became a work item; in what form should we ask the sender for the original?",
+  "page": "workflows/service_desk_troubleshooting.md",
+  "answer": "If possible, request the source email be provided as an `.eml` file to preserve the email headers."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "Why did a client's answer land on the case as a private note instead of a normal public message?",
+  "page": "workflows/sla_and_views.md",
+  "answer": "When a customer responds to a ticket from an email address that is not included in CC or is not the original requester, the customer's response is recorded as internal."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "Why does the Asia-Pacific all-hands land at a different local hour for me once the clocks change?",
+  "page": "workflows/team/weekly_team_call.md",
+  "answer": "It is intentional that the meeting schedule does not observe daylight savings."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "On the federal rota, what happens if I miss a page for a quarter of an hour?",
+  "page": "workflows/usgovernment_oncall.md",
+  "answer": "If the alert is not `acknowledged` after 15 minutes, a manager will be paged."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "How long does someone have to keep missing their targets before it formally counts as a problem?",
+  "page": "managers/performance-management.md",
+  "answer": "Underperformance for Support Engineers is defined as an Engineer **not** meeting their agreed upon goals for **4 consecutive weeks**."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "Before I go on holiday, do I have to take my name off the cases that are waiting on the client?",
+  "page": "workflows/ooo-ticket-management.md",
+  "answer": "Pending tickets do not need to be manually unassigned as the OOO macros enable automatic unassignment when customers respond."
+ },
+ {
+  "kind": "paraphrase",
+  "question": "When my phone goes off for an urgent case, how long have I got before it rolls over to the backup person?",
+  "page": "channels.md",
+  "answer": "You should acknowledge the incident within 5 minutes, or the person on second level support will be alerted."
+ },
+ {
+  "kind": "identifier",
+  "question": "Which model size should I pick when working through an agentic harness like \"internal-soslab\"?",
+  "page": "ai/using-ai-in-support.md",
+  "answer": "When using an agentic harness such as `internal-soslab` or Agent Capabilities for GitLab Support, prefer a larger model."
+ },
+ {
+  "kind": "identifier",
+  "question": "What is the \"browser-extensions@gitlab.com\" Google group for?",
+  "page": "browser-extensions/_index.md",
+  "answer": "We have a Google group `browser-extensions@gitlab.com` where all members of this group can publish Chrome extensions by using our group publisher account."
+ },
+ {
+  "kind": "identifier",
+  "question": "What do I join on \"DIM_SUPPORT_TICKET_FORM_ID\" to get a ticket form's name?",
+  "page": "data-analysis.md",
+  "answer": "To look up a form's name, join to `PROD.COMMON.DIM_SUPPORT_TICKET_FORM` on `DIM_SUPPORT_TICKET_FORM_ID`"
+ },
+ {
+  "kind": "identifier",
+  "question": "When does the \"unstarred\" label have to go on an issue?",
+  "page": "internal-support/support-ticket-attention-requests.md",
+  "answer": "Every STAR that is `unstarred` must include the `unstarred` label on the corresponding Issue."
+ },
+ {
+  "kind": "identifier",
+  "question": "Which address ends in \"@wearehackerone.com\" when generating a reporter award license?",
+  "page": "license-and-renewals/workflows/self-managed/generating_hackerone_reporter_licenses.md",
+  "answer": "The contact's email, which should end with a `@wearehackerone.com` suffix."
+ },
+ {
+  "kind": "identifier",
+  "question": "The customer's connection test to customers.gitlab.com came back \"302\"; is that a failure?",
+  "page": "license-and-renewals/workflows/self-managed/troubleshoot_cloud_licensing.md",
+  "answer": "A successful reply will generally look like a `302` (Found), meaning the connection was succesful, and customers.gitlab.com replied with a redirection."
+ },
+ {
+  "kind": "identifier",
+  "question": "I ticked \"Escalated to sales\" and set the ticket to Pending, but it went back to Open. Why?",
+  "page": "license-and-renewals/workflows/working_with_sales.md",
+  "answer": "So if you check the `Escalated to sales` box and set the ticket status to `Pending`, it will be reverted to status `Open`."
+ },
+ {
+  "kind": "identifier",
+  "question": "What is the \"data/support_runbooks.yaml\" file used for?",
+  "page": "runbooks.md",
+  "answer": "If changes need to be made to the table, you should make a MR to the handbook modifying the `data/support_runbooks.yaml` file (which is used to generate the below table)."
+ },
+ {
+  "kind": "identifier",
+  "question": "When does a request get the \"SIG_In_Process\" tag?",
+  "page": "sig/support-innovation-group.md",
+  "answer": "Once Leadership prioritizes the request, it moves to **In Process** (tag: `SIG_In_Process`)."
+ },
+ {
+  "kind": "identifier",
+  "question": "What is the \"#spt_stable-counterparts\" Slack channel used for?",
+  "page": "support-stable-counterparts.md",
+  "answer": "Use the `@gitlab-com/support/support-stable-counterparts` GitLab group, and `#spt_stable-counterparts` Slack channel to share best practices with other SSCs, and to gather input and feedback on process changes, improvements and other discussions."
+ },
+ {
+  "kind": "identifier",
+  "question": "A user gets a \"503\" on a merge request page only; what could be wrong with the repository?",
+  "page": "workflows/500_errors.md",
+  "answer": "A `503` error on a merge request page may also happen if the repository is corrupted."
+ },
+ {
+  "kind": "identifier",
+  "question": "What does applying the \"General::Waiting on RFH\" macro do on an Advanced SAST source code request?",
+  "page": "workflows/advanced-sast-code-request.md",
+  "answer": "If the issue requires additional communication, use the `General::Waiting on RFH` macro to re-activate Dev Pulse."
+ },
+ {
+  "kind": "identifier",
+  "question": "Is \"sAMAccountName\" the normal LDAP username attribute for Active Directory?",
+  "page": "workflows/debugging_ldap.md",
+  "answer": "The default Microsoft Active Directory username value is `sAMAccountName`"
+ },
+ {
+  "kind": "identifier",
+  "question": "When do I post the \":done:\" emoji after using the shared Dedicated test instance?",
+  "page": "workflows/dedicated.md",
+  "answer": "Upon test completion, revert your changes and use the emoji `:done:` to show the test is completed and the instance has been restored to the previous state."
+ },
+ {
+  "kind": "identifier",
+  "question": "Is the \"HPAR\" ticket process still in use?",
+  "page": "workflows/high-priority-all-regions-tickets-workflow.md",
+  "answer": "The High-Priority All-Region (`HPAR`) ticket handling process has been deprecated."
+ },
+ {
+  "kind": "identifier",
+  "question": "A developer put \"RFH::Needs more info\" on my issue; what does that mean?",
+  "page": "workflows/how-to-get-help.md",
+  "answer": "Development engineers may apply the `RFH::Needs more info` label to your issue if additional details are needed."
+ },
+ {
+  "kind": "identifier",
+  "question": "When does the \"doc_issue_created\" tag get added to a ticket?",
+  "page": "workflows/improving-documentation.md",
+  "answer": "When issue is created `doc_issue_created` tag will be added to the ticket."
+ },
+ {
+  "kind": "identifier",
+  "question": "What are the \"msg\" and \"rejection_hint\" fields for in the pipeline validation logs?",
+  "page": "workflows/investigate_blocked_pipeline.md",
+  "answer": "Observe the `msg` and `rejection_hint` fields to understand why the pipeline was blocked."
+ },
+ {
+  "kind": "identifier",
+  "question": "Kibana shows \"Delivered to handset\" but the user says the verification code never arrived; what does that suggest?",
+  "page": "workflows/kibana.md",
+  "answer": "If you can see `Delivered to handset` and the user/customer still has not received the code, it is possible that their device/carrier/messaging app is causing problems."
+ },
+ {
+  "kind": "identifier",
+  "question": "What happens when I reply to a post with only the \":escalate:\" emoji?",
+  "page": "workflows/support-leader-on-the-hook.md",
+  "answer": "Redirect the team member by responding to their post with **only the `:escalate:` emoji**, which will send an automated and anonymous reply describing the correct process."
+ },
+ {
+  "kind": "same-words",
+  "question": "Who assigns any remaining tickets after engineer self-selection is complete?",
+  "page": "amer.md",
+  "answer": "The shift chair assigns any remaining tickets after engineer self-selection is complete."
+ },
+ {
+  "kind": "same-words",
+  "question": "How many Objectives per quarter should a Staff Support Engineer have at most?",
+  "page": "engineering/staff.md",
+  "answer": "Have at most 1 Objective per quarter, split into multiple KRs as needed."
+ },
+ {
+  "kind": "same-words",
+  "question": "With KCS, what is the standard split between external customer facing and internal knowledge articles?",
+  "page": "knowledge-base/working-with-knowledge-articles.md",
+  "answer": "With KCS, the standard for knowledge articles is 80% external customer facing articles with 20% internal."
+ },
+ {
+  "kind": "same-words",
+  "question": "Is Compute Minute usage reset when you Force Associate a subscription?",
+  "page": "license-and-renewals/workflows/saas/associate_subscription_and_namespace.md",
+  "answer": "When you Force Associate a subscription, Compute Minute usage is not reset."
+ },
+ {
+  "kind": "same-words",
+  "question": "How many candidates should each manager source per month?",
+  "page": "managers/hiring.md",
+  "answer": "Each manager sources >=40 candidates per month (10 per week)"
+ },
+ {
+  "kind": "same-words",
+  "question": "How many items can a SIG Team member own at one period of time?",
+  "page": "sig/_index.md",
+  "answer": "SIG Team members will only own up to a max of 3 items at one period of time."
+ },
+ {
+  "kind": "same-words",
+  "question": "How often should a training module maintainer perform a review of the module?",
+  "page": "training/training_module_maintainer.md",
+  "answer": "Perform a review at least every **6 months**, and sooner when related product features, docs, or workflows change significantly."
+ },
+ {
+  "kind": "same-words",
+  "question": "How often does Support Engineering aim to conduct practice CMOC incident events?",
+  "page": "workflows/cmoc_practice_events.md",
+  "answer": "Support Engineering aims to conduct practice CMOC incident events globally every quarter."
+ },
+ {
+  "kind": "same-words",
+  "question": "Which reaction does Pairify process if multiple reactions are found on the conversation?",
+  "page": "workflows/pairify.md",
+  "answer": "The reactions are mutually exclusive - Pairify will only process the first reaction added to the conversation if multiple reactions are found."
+ },
+ {
+  "kind": "same-words",
+  "question": "Below what confidence will the Product Category agent not return any suggestions?",
+  "page": "workflows/product_category_field.md",
+  "answer": "It will not return any suggestions that are below 76% confidence."
+ },
+ {
+  "kind": "same-words",
+  "question": "How often should I add a public 1 line summary of the latest current issue for the customer?",
+  "page": "workflows/ticketing_style_guide.md",
+  "answer": "Aim to add a **public 1 line summary** of the latest current issue for every 3 replies you send to the customer."
+ },
+ {
+  "kind": "same-words",
+  "question": "After how many consecutive days in a pending state does a U.S. Government case automatically move to a solved state?",
+  "page": "workflows/usgovernment_tickets.md",
+  "answer": "After 14 consecutive days in a pending state with no replies from the submitter, the case will automatically move to a `solved` state."
+ },
+ {
+  "kind": "same-words",
+  "question": "Which user attribute determines the group that enterprise users belong to?",
+  "page": "workflows/gitlab-com_overview.md",
+  "answer": "Enterprise users belong to a group based on the `enterprise_group_id` user attribute."
+ },
+ {
+  "kind": "same-words",
+  "question": "Do changes to Customer Severity after ticket creation affect the Priority field or SLAs?",
+  "page": "workflows/setting_ticket_priority.md",
+  "answer": "After ticket creation, changes to `Customer Severity` do not affect the `Priority` field or SLAs."
+ },
+ {
+  "kind": "same-words",
+  "question": "Is CompSecGov reachable when connected to the AppGuard VPN?",
+  "page": "workflows/usgovernment_oncall_checklist.md",
+  "answer": "Note: When connected to the AppGuard VPN, CompSecGov is not reachable, without tweaking your `/etc/hosts`"
+ },
+ {
+  "kind": "exception",
+  "question": "Can a prospect on gratis support open their own tickets?",
+  "page": "gratis-support.md",
+  "answer": "Tickets cannot be opened by prospects, they have to be opened by an internal GitLab member 1 by 1 using the official form below."
+ },
+ {
+  "kind": "exception",
+  "question": "Can a GitLab.com Ultimate trial be extended beyond 30 days?",
+  "page": "license-and-renewals/workflows/saas/trials_and_plan_change.md",
+  "answer": "GitLab.com Ultimate trials cannot be extended past the 30-day duration."
+ },
+ {
+  "kind": "exception",
+  "question": "Are the senior support leadership sync meetings recorded?",
+  "page": "managers/senior-leadership-sync.md",
+  "answer": "As we may flow in and out of confidential and non-confidential information, meetings are not recorded."
+ },
+ {
+  "kind": "exception",
+  "question": "What is a Team Admin in incident.io not able to manage?",
+  "page": "on-call/incident-io-access.md",
+  "answer": "Team Admin does not cover status pages, custom roles, workflows, or assigning seats."
+ },
+ {
+  "kind": "exception",
+  "question": "Can we work through an alliance partner's problem with them in Slack instead of a ticket?",
+  "page": "partnerships/alliance-partner-support-guide.md",
+  "answer": "We do not solve issues in Slack, only in tickets."
+ },
+ {
+  "kind": "exception",
+  "question": "Do I have to respond to a STAR on my ticket when I'm on PTO or it's after hours?",
+  "page": "support-engineer-responsibilities.md",
+  "answer": "You are not expected to respond or engage in a STAR if you are unavailable (for example, you are on PTO or its after hours)."
+ },
+ {
+  "kind": "exception",
+  "question": "Will we hand over a namespace to someone who says it infringes their trademark?",
+  "page": "workflows/namesquatting_policy.md",
+  "answer": "Claiming trademark infringement is a legal process, and we will not release a namespace for trademark violation without a court order."
+ },
+ {
+  "kind": "exception",
+  "question": "Can a personal data removal request be used to exercise a right to deletion under privacy law?",
+  "page": "workflows/pii_removal_requests.md",
+  "answer": "This type of removal request is not to be used to exercise an individual's right to deletion under any global data privacy laws."
+ },
+ {
+  "kind": "exception",
+  "question": "Am I allowed to refer to an organization by its acronym in the U.S. Government support Slack channel?",
+  "page": "workflows/usgovernment_tickets.md",
+  "answer": "The use of an acronym to discuss an organization is not permitted in the `#spt_us-government` channel to prevent disclosure of sensitive information."
+ },
+ {
+  "kind": "exception",
+  "question": "Should I re-open a closed issue when a customer hits the same problem?",
+  "page": "workflows/working-with-issues.md",
+  "answer": "If you find an existing closed issue that is the same or similar to the customer problem at hand, you probably should not re-open the closed issue."
+ }
+]

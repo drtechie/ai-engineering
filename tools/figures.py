@@ -424,7 +424,7 @@ def titled(fig: Figure, cx, cy, label, *, h=32, pad=14, fill=FILL, stroke=INK, c
 
 def bar_chart(fig: Figure, title, rows, *, left=130, unit=4.2, top=34) -> dict:
     """Horizontal bars for percentages. Returns the y of each row and the x scale."""
-    fig.text(0, 14, title, size=SMALL, fill=GREY)
+    fig.text(0, top - 20, title, size=SMALL, fill=GREY)
     ys = {}
     for i, (label, value) in enumerate(rows):
         y = top + i * 26
@@ -919,11 +919,90 @@ def ch5_kinds() -> None:
     fig.save(CH5 / "kinds.svg")
 
 
+# ---------------------------------------------------------------------------
+# Chapter 6
+# ---------------------------------------------------------------------------
+
+CH6 = ROOT / "book" / "part-2-retrieval" / "02-better-retrieval" / "images"
+
+
+def ch6_fusion() -> None:
+    fig = Figure(640, 248, "Reciprocal rank fusion of two result lists. Search by meaning returns chunks A, B, C, D "
+                           "in that order. Search by words returns C, A, E, F. Each chunk gets 1 divided by 60 plus "
+                           "its place, from each list it is in. A and C are in both lists and come out on top; "
+                           "A wins because it was first and second, against third and first for C")
+    def column(x, title, about, items, hot=()):
+        fig.text(x, 14, title, weight=600)
+        fig.text(x, 32, about, size=SMALL, fill=GREY)
+        for i, (name, note) in enumerate(items):
+            y = 46 + i * 44
+            on = name in hot
+            fig.rect(x + 0.75, y, 44, 34, fill=WHITE if on else FILL, stroke=ACCENT if on else INK)
+            fig.text(x + 22.75, y + 22, name, weight=600, anchor="middle", fill=ACCENT if on else INK)
+            fig.text(x + 56, y + 22, note, size=SMALL, fill=GREY, mono=True)
+
+    column(0, "By meaning", "its scores: 0.6 to 0.8",
+           [("A", "place 1"), ("B", "place 2"), ("C", "place 3"), ("D", "place 4")], hot=("A", "C"))
+    column(170, "By words", "its scores: 3 to 30",
+           [("C", "place 1"), ("A", "place 2"), ("E", "place 3"), ("F", "place 4")], hot=("A", "C"))
+    fig.arrow(318, 112, 352, 112, stroke=GREY, sw=1)
+    column(370, "Fused", "only the places are used",
+           [("A", "1/61 + 1/62 = 0.0325"), ("C", "1/63 + 1/61 = 0.0323"),
+            ("B", "1/62        = 0.0161"), ("E", "1/63        = 0.0159")], hot=("A", "C"))
+    fig.text(0, 242, "A chunk that both searches return beats a chunk that one search puts first.",
+             size=SMALL, fill=GREY)
+    fig.save(CH6 / "fusion.svg")
+
+
+def ch6_pipeline() -> None:
+    fig = Figure(640, 118, "The pipeline this chapter builds, with the time each step takes for one question. "
+                           "A language model writes three variants of the question, about 1.3 seconds. Each of the "
+                           "four questions is searched by meaning and by words, a few thousandths of a second, "
+                           "and its two lists are fused. The four fused lists are fused again into one. A re-ranker reads the question with each of the first 50 "
+                           "chunks, about one second. The top 5 are returned")
+    steps = [("a question", "as asked"), ("3 variants", "1.3 s"), ("2 searches", "a few ms"),
+             ("fuse", "to one list"), ("re-rank 50", "about 1 s"), ("top 5", "returned")]
+    fig.text(0, 14, "For each question", weight=600)
+    fig.text(0, 32, "the two steps in orange take almost all of the time", size=SMALL, fill=GREY)
+    x, cy = 0, 70
+    for i, (label, note) in enumerate(steps):
+        hot = i in (1, 4)
+        w = max(text_width(label, SIZE, 600), text_width(note, SMALL)) + 22
+        fig.rect(x + 0.75, cy - 22, w, 44, fill=WHITE if hot else FILL, stroke=ACCENT if hot else INK)
+        fig.text(x + w / 2, cy - 3, label, weight=600, anchor="middle", fill=ACCENT if hot else INK)
+        fig.text(x + w / 2, cy + 14, note, size=SMALL, fill=GREY, anchor="middle")
+        x += w
+        if i < len(steps) - 1:
+            fig.arrow(x + 3, cy, x + 15, cy, stroke=GREY, sw=1)
+            x += 18
+    fig.save(CH6 / "pipeline.svg")
+
+
+def ch6_steps() -> None:
+    fig = Figure(640, 284, "Two charts of the same four pipelines on the 74 held-back questions. First result is "
+                           "the answer: 47% by meaning alone, 58% with word search fused in, 65% with three "
+                           "variants of the question, 72% with a re-ranker. Paraphrased questions with the answer "
+                           "in the top 10: 20%, then 10% with word search fused in, 55% with three variants, "
+                           "and 40% after the re-ranker")
+    names = ["by meaning", "+ words, fused", "+ three variants", "+ re-ranker"]
+    bar_chart(fig, "The first result is the answer (74 held-back questions)",
+              list(zip(names, [47, 58, 65, 72])), left=140)
+    ys = bar_chart(fig, "Paraphrased questions: answer in the top 10 (20 of the 74)",
+                   list(zip(names, [20, 10, 55, 40])), left=140, top=176)
+    for name, value, note in (("+ words, fused", 10, "word search pushed answers out"),
+                              ("+ re-ranker", 40, "so did the re-ranker")):
+        y = ys[name]
+        fig.rect(140, y, value * 4.2, 16, fill=ACCENT, stroke=None)
+        fig.text(140 + value * 4.2 + 12, y + 12.5, note, size=SMALL, fill=ACCENT, weight=600)
+    fig.save(CH6 / "steps.svg")
+
+
 FIGURES = [book_parts, ch1_journey, ch1_training, ch1_attention, ch1_resend, ch1_window,
            ch2_prompt, ch2_loop, ch2_small_model,
            ch3_questions, ch3_parses, ch3_constrained, ch3_repair,
            ch4_architecture, ch4_cost,
-           ch5_scores, ch5_pipeline, ch5_chunks, ch5_kinds]
+           ch5_scores, ch5_pipeline, ch5_chunks, ch5_kinds,
+           ch6_fusion, ch6_pipeline, ch6_steps]
 
 
 def main() -> None:

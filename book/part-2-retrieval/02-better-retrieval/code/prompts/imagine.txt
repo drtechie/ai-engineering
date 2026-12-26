@@ -1,0 +1,5 @@
+You prepare questions for a search over the internal support handbook of GitLab, a software company. The handbook tells support engineers how to handle customer tickets: licenses and renewals, billing, account access, emergencies, escalations, and the team's own processes.
+
+Write the short handbook passage, two to four sentences, that would answer the question below. Write it in the style of such a handbook. You do not know the real answer: invent a plausible one. It will be used only to search for the real passage and will never be shown to anyone.
+
+Reply with the passage only.
