@@ -6,7 +6,7 @@ The search was scored by asking whether the right chunk came back. An answer has
 
 ## The answer and the page disagreed
 
-On November 11, 2022, a man named Moffatt lost his grandmother, and the same day they went to Air Canada's website to book a flight from Vancouver to Toronto. The site had a chatbot. Moffatt asked it about bereavement fares, and it replied, in part:
+On November 11, 2022, someone named Moffatt lost their grandmother, and the same day they went to Air Canada's website to book a flight from Vancouver to Toronto. The site had a chatbot. Moffatt asked it about bereavement fares, and it replied, in part:
 
 > "If you need to travel immediately or have already travelled and would like to submit your ticket for a reduced bereavement rate, kindly do so within 90 days of the date your ticket was issued by completing our Ticket Refund Application form."
 
@@ -372,11 +372,11 @@ Chapter 6 ended by saying that for a model which reads the top five, what matter
 
 ```text
 excerpts   answer among them    correct      wrong  no answer  tokens in  typical  per 1,000
-1                        61%        66%         9%        25%        485    1.1 s      0.08$
-3                        75%        74%         8%        18%       1034    1.1 s      0.14$
-5                        79%        76%         9%        14%       1575    1.1 s      0.19$
-10                       86%        84%         8%         8%       2886    1.1 s      0.33$
-20                       89%        87%         5%         8%       5504    1.3 s      0.59$
+1                        61%        66%         9%        25%        485    1.1 s      $0.08
+3                        75%        74%         8%        18%       1034    1.1 s      $0.14
+5                        79%        76%         9%        14%       1575    1.1 s      $0.19
+10                       86%        84%         8%         8%       2886    1.1 s      $0.33
+20                       89%        87%         5%         8%       5504    1.3 s      $0.59
 ```
 
 The second and third columns move together. Each time more excerpts brought the answer in, the model found it and used it, and the wrong answers did not grow. Twenty excerpts cost three times as much as five, which on the small model is still six hundredths of a cent per question, and take about the same time.
@@ -398,7 +398,7 @@ So I chose 20. It had the most correct answers and the fewest wrong ones, it cos
 
 ## A larger model
 
-All of this used the small model, with its thinking switched off to keep the wait short. [code/bigger.py](code/bigger.py) gives the same questions and the same five excerpts to the large model of Part 1. Its thinking cannot be switched off, so it ran at its lowest effort setting. Its answers were graded by the same small grader.
+All of this used the small model, with its thinking switched off to keep the wait short. [code/bigger.py](code/bigger.py) gives the same questions and the same five excerpts to the large model of Part 1. These runs came before I chose 20 excerpts, and I did not repeat them at 20: at the large model's price that is about 300 more calls to test a model that had not been ahead at five. Its thinking cannot be switched off, so it ran at its lowest effort setting. Its answers were graded by the same small grader.
 
 ```text
                                       n    correct      wrong  no answer
@@ -486,6 +486,8 @@ From what we measured, these are the three checks I would put after the model, c
 
 And one thing before the model. The excerpts are text from documents, and the model reads them along with its instructions. Chapter 4 showed a ticket that carried a fake instruction. A page in the index can carry one as well, and then it is delivered to the model by our own search. Part 4 comes back to that.
 
+A smaller version of the same problem is in `rag.py` itself. It puts each heading inside `from="..."` and each chunk between `<excerpt>` tags, as they are. A review of this chapter pointed out that 46 headings in the handbook contain a double quote, such as `Obsolete Page - Was "Meeting FRT SLA`, which ends the `from` attribute early, and that a page containing `</excerpt>` would end its own excerpt and could write what follows as if it were outside. None of the pages does that today. A product should escape the quote in the heading and neutralize the closing tag in the text. I left the measured version as it is: escaping the quotes changes 85 of the prompts behind this chapter's numbers, and every one would need a new call and a new grade.
+
 > [!TIP]
 > **Quick takeaway**
 > When the right text is retrieved, even a small model answers from it almost every time. The danger is the question whose answer was not retrieved: a plain prompt then produces an answer that is wrong, or that misleads, about four times in ten. Tell the model the excerpts may not hold the answer and give it a way to say so, ask for the refusal as a field and not a sentence, and measure the missing-answer case on its own. A citation that checks out shows that the source exists, not that the answer is right.
@@ -569,3 +571,4 @@ The documents are the same as in chapters 5 and 6: [GitLab's support handbook](h
 ## What changed
 
 - 2026-12-26: First published.
+- 2026-12-27: Fixed errors found in review: `cite.py` now reads every marker in `[1, 2, 3]` and no longer takes `[12]` for a real excerpt (no number changed); the code checks for replies cut off at the token limit; the rewrite cache is written safely; noted that `rag.py` does not escape headings or text; said why the large model was not re-run at 20 excerpts; fixed a pronoun in the opening.

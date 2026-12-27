@@ -32,7 +32,7 @@ if __name__ == "__main__":
         counts = tally(verdicts)
         print(f"{k:<10}{there:>18.0%}" + "".join(f"{counts[v] / len(TUNE):>11.0%}" for v in VERDICTS)
               + f"{sum(r['in'] for r in replies) / len(replies):>11.0f}{typical([r['seconds'] for r in replies]):>7.1f} s"
-              + f"{dollars(SMALL, replies) / len(replies) * 1000:>10.2f}$")
+              + f"{'$' + format(dollars(SMALL, replies) / len(replies) * 1000, '.2f'):>11}")
 
     print("\nDoes the place of the right excerpt matter? 20 excerpts, the one that holds the answer moved:\n")
     kept = []

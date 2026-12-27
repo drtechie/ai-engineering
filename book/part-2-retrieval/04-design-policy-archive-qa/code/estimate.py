@@ -10,7 +10,7 @@ QUESTIONS_A_DAY = 20_000
 
 # Measured on the slice (see pieces.py, register.py, wrong_contract.py)
 CHUNKS_EACH = 27_509 / 510     # chunks per contract
-TOKENS_A_CHUNK = 223           # a typical chunk
+TOKENS_A_CHUNK = 6_291_609 / 27_509   # mean tokens embedded per chunk, register line included (229)
 REGISTER_IN, REGISTER_OUT = 1_387_048 / 510, 37_052 / 510   # tokens to file one contract
 LAPTOP_CHUNKS_A_SECOND = 20    # 27,509 chunks in 1,365 seconds on my laptop
 ANSWER_IN, ANSWER_OUT = 7_748, 169   # tokens for one answer, last design
@@ -29,7 +29,7 @@ if __name__ == "__main__":
     tokens = chunks * TOKENS_A_CHUNK
     print(f"the archive: {CONTRACTS:,} contracts")
     print(f"  chunks     {CONTRACTS:,} × {CHUNKS_EACH:.0f} = {chunks / 1e6:.1f} million")
-    print(f"  tokens     {chunks / 1e6:.1f} million × {TOKENS_A_CHUNK} = {tokens / 1e9:.1f} billion\n")
+    print(f"  tokens     {chunks / 1e6:.1f} million × {TOKENS_A_CHUNK:.0f} = {tokens / 1e9:.1f} billion\n")
     print("filing it, once:")
     register = CONTRACTS * (REGISTER_IN * SMALL[0] + REGISTER_OUT * SMALL[1]) / 1e6
     print(f"  register   {CONTRACTS:,} calls × ({REGISTER_IN:,.0f} in, {REGISTER_OUT:.0f} out) = {money(register)}")
@@ -46,4 +46,5 @@ if __name__ == "__main__":
     if ANSWER_IN:
         one = (ANSWER_IN * SMALL[0] + ANSWER_OUT * SMALL[1]) / 1e6
         print(f"\nanswering: {QUESTIONS_A_DAY:,} questions a day × ({ANSWER_IN:,} in, {ANSWER_OUT} out) = "
-              f"{money(one * QUESTIONS_A_DAY)} a day, {money(one * QUESTIONS_A_DAY * 30)} a month")
+              f"{money(one * QUESTIONS_A_DAY)} a day, {money(one * QUESTIONS_A_DAY * 30)} a month, "
+              f"{money(one * QUESTIONS_A_DAY * 365)} a year")

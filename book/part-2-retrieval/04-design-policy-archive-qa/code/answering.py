@@ -21,7 +21,12 @@ VERDICT = {"type": "object", "additionalProperties": False, "required": ["reason
 
 
 def excerpts(found: list[Chunk]) -> str:
-    """The chunks as the model sees them: numbered, each under a line that says which document it is from."""
+    """The chunks as the model sees them: numbered, each under a line that says which document it is from.
+
+    Nothing is escaped: a name with a double quote ends `from` early, and a text
+    containing </excerpt> ends its excerpt. A product should escape both; the
+    measured runs used this version. See "The contract gives instructions".
+    """
     return "\n\n".join(f'<excerpt number="{number}" from="{chunk.heading or chunk.page}">\n{chunk.text.strip()}\n</excerpt>'
                        for number, chunk in enumerate(found, 1))
 

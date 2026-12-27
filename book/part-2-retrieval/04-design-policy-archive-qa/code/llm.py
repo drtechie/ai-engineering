@@ -50,6 +50,8 @@ def ask(system_text: str, user: str, schema: dict | None = None, think: bool = F
         if fresh:
             save()   # keep what we have paid for, even if the run is stopped
     reply = replies[key]
+    if schema and reply["stop"] == "max_tokens":    # cut off: the JSON is incomplete and will not parse
+        raise RuntimeError(f"a reply was cut off at {request['max_tokens']} tokens")
     return {**reply, "data": json.loads(reply["text"])} if schema else reply
 
 

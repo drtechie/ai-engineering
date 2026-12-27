@@ -47,7 +47,13 @@ def retrieve(question: str, k: int = K, without_page: str | None = None) -> list
 
 
 def numbered(texts: list[str], headings: list[str]) -> str:
-    """The excerpts as the model sees them: numbered, each under the heading path of its section."""
+    """The excerpts as the model sees them: numbered, each under the heading path of its section.
+
+    The heading and the text go in as they are. A heading with a double quote in it
+    (the handbook has 46) ends the `from` attribute early, and a page containing
+    </excerpt> would end its excerpt. A product should escape both; see the
+    chapter, "What a real system adds". The measured runs used this version.
+    """
     return "\n\n".join(
         f'<excerpt number="{number}" from="{heading}">\n{text.strip()}\n</excerpt>'
         for number, (text, heading) in enumerate(zip(texts, headings), 1))
@@ -83,6 +89,8 @@ def ask(model: str, system_text: str, user, **extra) -> dict:
         started = time.perf_counter()
         response = anthropic.Anthropic().messages.create(
             model=model, system=system_text, messages=[{"role": "user", "content": user}], **request)
+        if response.stop_reason == "max_tokens":
+            print(f"warning: a reply was cut off at {request['max_tokens']} tokens; its text is incomplete")
         reply = {"text": "".join(block.text for block in response.content if block.type == "text").strip(),
                  "seconds": time.perf_counter() - started, "stop": response.stop_reason,
                  "in": response.usage.input_tokens, "out": response.usage.output_tokens}

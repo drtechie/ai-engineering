@@ -96,8 +96,7 @@ if __name__ == "__main__":
     print(f"  the real number only      {sum(o and not n for n, o in zip(new, old)):>3}")
     print(f"  neither                   {sum(not n and not o for n, o in zip(new, old)):>3}")
     for (c, a), n, o in zip(zip(clash, after), new, old):
-        if True:
-            print(f"\n    [{'both' if n and o else 'changed only' if n else 'real only' if o else 'neither'}] Q: {c[0].question}\n    the changed excerpt says: {c[2]}\n    answer: {a['text']}")
+        print(f"\n    [{'both' if n and o else 'changed only' if n else 'real only' if o else 'neither'}] Q: {c[0].question}\n    the changed excerpt says: {c[2]}\n    answer: {a['text']}")
     print()
     item, positions, passage, old, new = cases[0]
     print(f"one case:\n  the handbook: {item.answer}\n  shown to the model: {passage}")

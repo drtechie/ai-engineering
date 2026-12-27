@@ -5,10 +5,14 @@ Three things can be switched on:
   lines     put the contract's register line in front of every chunk before it
             is embedded and indexed: "Distributor Agreement between Electric
             City Corp. and Electric City of Illinois LLC, 1999-09-07"
-  allowed   a set of contracts. Only their chunks can be returned. The filter
-            is applied BEFORE the search: the search never sees the others.
+  allowed   a set of contracts. Only their chunks can be returned. Here both
+            searches score every chunk and then drop the others; with an exact
+            search that gives the same results as filtering first. A real index
+            must filter first (see the chapter), and this code does not show how.
   named()   look the contract up in the register from the words of the
-            question, to get such a set
+            question, to get such a set. Any party name of four letters or more
+            counts, with no list of common words, so at a real company's scale
+            a short name that is also an ordinary word will match by mistake
 
 The search itself is chapter 6's: by meaning and by words, fused.
 """

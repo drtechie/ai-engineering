@@ -33,6 +33,8 @@ def with_quote(item, positions) -> dict:
     from rag import user_message
     reply = ask(SMALL, system("quote"), user_message(item.question, positions),
                 output_config={"format": {"type": "json_schema", "schema": QUOTE}})
+    if reply["stop"] == "max_tokens":    # cut off: the JSON is incomplete and will not parse
+        raise RuntimeError(f"reply cut off for {item.question!r}")
     return reply | {"fields": json.loads(reply["text"])}
 
 
@@ -41,6 +43,11 @@ def with_documents(item, positions) -> dict:
                "source": {"type": "text", "media_type": "text/plain", "data": chunks()[position].text}}
               for position in positions]
     return ask(SMALL, system("documents"), blocks + [{"type": "text", "text": f"Question: {item.question}"}])
+
+
+def markers(text: str) -> list[int]:
+    """Every number inside a marker: [2], [1, 3] and [1,2,3] all count, and [12] is twelve, not one."""
+    return [int(n) for group in re.findall(r"\[(\d+(?:\s*,\s*\d+)*)\]", text) for n in re.findall(r"\d+", group)]
 
 
 def line(name: str, count: int, total: int) -> str:
@@ -55,8 +62,7 @@ if __name__ == "__main__":
 
     marked = together([lambda c=c: answer(c[0].question, c[1]) for c in cases])
     answered = [(r, n) for r, n in zip(marked, right) if r["text"].strip() != REFUSAL]
-    numbers = [[int(n) for n in re.findall(r"\[(\d+)", r["text"])] + [int(n) for n in re.findall(r",\s*(\d+)\]", r["text"])]
-               for r, _ in answered]
+    numbers = [markers(r["text"]) for r, _ in answered]
     print("markers: [2] after each sentence")
     print(line("answers given", len(answered), len(cases)))
     print(line("with at least one marker", sum(bool(found) for found in numbers), len(answered)))
@@ -106,7 +112,7 @@ if __name__ == "__main__":
     wrong = [g == "wrong" for g in claimed_grades]
     print(line("markers: answers given anyway", len(still), len(blind)))
     print(line("  of those, graded wrong", sum(g == "wrong" for _, g in still), len(still)))
-    print(line("  of those, with a marker pointing at a real excerpt", sum(bool(re.search(r"\[[1-5]", r["text"])) for r, _ in still), len(still)))
+    print(line("  of those, with a marker pointing at a real excerpt", sum(any(1 <= n <= 5 for n in markers(r["text"])) for r, _ in still), len(still)))
     print(line("quote: found = true anyway", len(claimed), len(blind)))
     print(line("  of those, graded wrong", sum(wrong), len(claimed)))
     print(line("  wrong, and the quote is in the named excerpt (ignoring spacing)", sum(r and w for r, w in zip(real, wrong)), sum(wrong)))
