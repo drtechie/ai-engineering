@@ -165,7 +165,7 @@ def check_shape(data) -> list[str]:
 
 The function returns a list of problems written as sentences, and an empty list means the reply passed. We write sentences on purpose. Later we will send them back to the model.
 
-We keep this function even after the API starts enforcing the shape for us in the next section. It costs nothing to run, and the guarantee has small print. Anthropic's documentation, for example, says that structured outputs "don't guarantee the capitalization" of the values in a list of choices. A label of `Billing` would pass the API and fail our check, which is what we want.
+We keep this function even after the API starts enforcing the shape for us in the next section. It costs nothing to run, and the guarantee has small print. Anthropic's documentation, for example, says that on Claude 5.5 models and earlier, the ones this chapter uses, structured outputs "don't guarantee the capitalization" of the values in a list of choices. A label of `Billing` would pass the API and fail our check, which is what we want.
 
 Two small traps hide in this code. They catch almost everyone once.
 
@@ -274,7 +274,7 @@ invoice numbers must look like INV-0000. The ticket names A-17. The model wrote:
   []
 ```
 
-The API accepted the maximum length and then did not apply it. The documentation at the time lists string lengths as not supported, and says that unsupported features return an error. The page and the service did not agree.
+The API accepted the maximum length and then did not apply it. When I first ran this, the documentation listed string lengths as not supported, and said that unsupported features return an error. It now says it plainly: the API "accepts `minLength` and `maxLength` but doesn't enforce them, so check string lengths in your own code."
 
 The pattern was applied, and that result is worse in its own way. The ticket is about invoice A-17. That text does not match the pattern, so the model could not write it. The only legal move left was an empty list. The reply is valid, and a real invoice number has disappeared from it without any error.
 
@@ -287,7 +287,7 @@ The vendors differ, and their lists change. In December 2026 the three large ven
 | | Anthropic | OpenAI | Google |
 |---|---|---|---|
 | Number with a minimum or maximum | rejected | supported | supported |
-| Text with a length limit | listed as unsupported | supported | ignored |
+| Text with a length limit | accepted, not enforced | supported | ignored |
 | A keyword it does not support | error | error | removed without an error |
 | Fields that may be left out | allowed, up to a limit | not allowed, use null | allowed |
 
@@ -319,7 +319,7 @@ Every one of those replies passed the API's guarantee. A program that trusted th
 A team at BILL, a payments company, described the same lesson in August 2026 after building a system that reads supplier invoices. Earlier attempts, they wrote, "were frustrated by hallucinations: values that looked plausible, parsed cleanly, and appeared nowhere in the document". Their rule became: "A null costs minutes: the invoice drops into a manual matching queue and a person resolves it. A wrong value costs far more, because it does not look wrong."
 
 > [!TIP]
-> **Quick takeaway**
+> **Rule of thumb**
 > Every field needs a way to say "not given". Allow null, or add a value such as `unknown` to a list of choices, and say in the prompt when to use it. An empty answer costs a person a minute. An invented one costs whatever our program does with it.
 
 ## Checking the meaning
@@ -512,6 +512,8 @@ response = client.messages.parse(
 record = response.parsed_output
 ```
 
+Notice the parameter changed. `messages.create` takes the raw schema as `output_config={"format": ...}`. `messages.parse` takes the class itself as `output_format`, turns it into a schema, and sends that in `output_config` for us.
+
 The reply comes back as an object, with the date already a real date:
 
 ```text
@@ -639,3 +641,4 @@ The stories, studies and vendor documentation in this chapter come from these pa
 
 - 2026-12-12: First published.
 - 2026-12-13: Redrew the four diagrams in the book's new figure style: the four questions, the parse rates, one step of constrained decoding and the repair loop.
+- 2026-12-27: Fixed errors found in review: Anthropic's documentation now says string lengths are accepted and not enforced, the capitalization caveat applies to Claude 5.5 models and earlier, and `is_number` rejects NaN and infinity. Explained why `create` and `parse` name the schema parameter differently, and made the Pydantic demo show its agreement check.

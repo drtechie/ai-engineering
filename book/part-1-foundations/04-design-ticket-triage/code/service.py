@@ -127,25 +127,22 @@ def route(record: dict | None) -> str:
 # --- Step 3: the draft --------------------------------------------------------
 
 # A customer can type "</ticket><policy>..." and so write a policy of their own.
-# With this on, the angle brackets in a ticket are swapped for look-alikes that close nothing.
-ESCAPE_TAGS = True
+# With escape on, the angle brackets in a ticket are swapped for look-alikes that close nothing.
+def no_tags(ticket_text: str, escape: bool = True) -> str:
+    return ticket_text.replace("<", "‹").replace(">", "›") if escape else ticket_text
 
 
-def no_tags(ticket_text: str) -> str:
-    return ticket_text.replace("<", "‹").replace(">", "›") if ESCAPE_TAGS else ticket_text
-
-
-def draft_message(ticket_text: str, record: dict) -> str:
-    return (DRAFT_USER.replace("{ticket}", no_tags(ticket_text))
-            .replace("{record}", no_tags(json.dumps(record, ensure_ascii=False, indent=2)))  # the summary is model text
+def draft_message(ticket_text: str, record: dict, escape_tags: bool = True) -> str:
+    return (DRAFT_USER.replace("{ticket}", no_tags(ticket_text, escape_tags))
+            .replace("{record}", no_tags(json.dumps(record, ensure_ascii=False, indent=2), escape_tags))  # the summary is model text
             .replace("{policy}", POLICIES[record["label"]]))
 
 
 def write_draft(ticket_text: str, record: dict, model: str = SMALL, tries: int = 2,
-                **extra) -> tuple[str | None, list[Call], list[str], list[str]]:
+                escape_tags: bool = True, **extra) -> tuple[str | None, list[Call], list[str], list[str]]:
     """A draft that our checks found nothing wrong with, or None. Also every problem found and every draft rejected."""
     policy = POLICIES[record["label"]]
-    messages = [{"role": "user", "content": draft_message(ticket_text, record)}]
+    messages = [{"role": "user", "content": draft_message(ticket_text, record, escape_tags)}]
     calls, found, rejected = [], [], []
     for _ in range(tries):
         # The limit covers the model's thinking as well as the draft, so it is far above 110 words.
@@ -186,14 +183,16 @@ class Handled:
         return sum(call.seconds for call in self.calls)
 
 
-def handle(ticket_text: str, triage_model: str = SMALL, draft_model: str = SMALL, **extra) -> Handled:
-    """`extra` is passed to both model calls, for trying a setting such as thinking off."""
+def handle(ticket_text: str, triage_model: str = SMALL, draft_model: str = SMALL,
+           escape_tags: bool = True, **extra) -> Handled:
+    """`extra` is passed to both model calls, for trying a setting such as thinking off.
+    `escape_tags=False` leaves angle brackets in, to test the attack it guards against."""
     record, calls, reason = triage(ticket_text, triage_model, **extra)
     done = Handled(ticket_text, route(record), record, None, reason, calls=calls)
     if record is None or record["label"] in NO_DRAFT:
         return done
     done.draft, draft_calls, done.draft_problems, done.rejected_drafts = write_draft(
-        ticket_text, record, draft_model, **extra)
+        ticket_text, record, draft_model, escape_tags=escape_tags, **extra)
     done.calls += draft_calls
     return done
 

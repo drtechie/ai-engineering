@@ -693,7 +693,7 @@ refund_amount, invoice_numbers, happened_on.</pre>
       <table class="vend">
         <tr><th></th><th>Anthropic</th><th>OpenAI</th><th>Google</th></tr>
         <tr><td>Number with a minimum or maximum</td><td class="bad">rejected</td><td>supported</td><td>supported</td></tr>
-        <tr><td>Text with a length limit</td><td class="bad">listed as unsupported</td><td>supported</td><td class="bad">ignored</td></tr>
+        <tr><td>Text with a length limit</td><td class="bad">accepted, not enforced</td><td>supported</td><td class="bad">ignored</td></tr>
         <tr><td>A keyword it does not support</td><td>error</td><td>error</td><td class="bad">removed without an error</td></tr>
         <tr><td>Fields that may be left out</td><td>allowed, up to a limit</td><td class="bad">not allowed, use null</td><td>allowed</td></tr>
       </table>
@@ -738,7 +738,7 @@ refund_amount, invoice_numbers, happened_on.</pre>
   </div>
   <aside class="notes">
     <p data-n="0">Two schemas the API accepted. One limits the summary to 10 characters. The other says invoice numbers must look like INV and four digits. We send a ticket about invoice A-17.</p>
-    <p data-n="1">The summary came back with 65 characters. The API accepted the maximum length and then did not apply it. The documentation listed string lengths as not supported and said unsupported features return an error. The page and the service did not agree.</p>
+    <p data-n="1">The summary came back with 65 characters. The API accepted the maximum length and then did not apply it. The documentation then listed string lengths as not supported. It now says the API accepts them but does not enforce them, so we check lengths in our own code.</p>
     <p data-n="2">The pattern was applied, and that is worse in its own way. A-17 does not match the pattern, so the model could not write it. The tokens were removed.</p>
     <p data-n="3">The only legal move left was an empty list. A valid reply, and a real invoice number is gone without any error.</p>
     <p data-n="4">So: accepted does not mean enforced. And enforced can push the model into a valid answer that is false. Test every constraint we rely on with one input that breaks it.</p>

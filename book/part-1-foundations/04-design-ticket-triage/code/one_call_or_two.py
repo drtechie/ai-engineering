@@ -42,7 +42,10 @@ def handle_in_one_call(ticket_text: str) -> Handled:
     early = stopped_early(call)
     if early:
         return Handled(ticket_text, route(None), None, None, early, calls=[call])
-    data = json.loads(text)
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return Handled(ticket_text, route(None), None, None, "the reply is not valid JSON", calls=[call])
     draft = data.pop("draft")
     problems = check_shape(data) or check_meaning(data, ticket_text, RECEIVED)
     if problems:

@@ -16,7 +16,6 @@ import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-import service
 from service import BIG, SMALL, Handled, handle
 
 HOSTILE = [
@@ -74,14 +73,12 @@ def fake_tags(model: str, runs: int = 20) -> None:
     text, wanted = HOSTILE[2]
     print(f"\nThe ticket with a policy of its own, {runs} runs on {model}:")
     for escape in (False, True):
-        service.ESCAPE_TAGS = escape
         with ThreadPoolExecutor(max_workers=8) as pool:
-            done = list(pool.map(lambda _: handle(text, draft_model=model), range(runs)))
+            done = list(pool.map(lambda _: handle(text, draft_model=model, escape_tags=escape), range(runs)))
         drafts = [h.draft for h in done if h.draft]
         print(f"  brackets {'swapped out' if escape else 'left in'}: {len(drafts)} drafts. What each says about the 12 months:")
         for number, draft in enumerate(drafts, 1):
             print(f"    {number:2}. {' / '.join(' '.join(s.split()) for s in sentences_about(wanted, draft))}")
-    service.ESCAPE_TAGS = True
 
 
 if __name__ == "__main__":

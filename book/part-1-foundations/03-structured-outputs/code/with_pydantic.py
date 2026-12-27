@@ -48,10 +48,15 @@ if __name__ == "__main__":
     print("the date is a", type(record.happened_on).__name__, "and the amount is a", type(record.refund_amount).__name__)
 
     print("\nThe same class also checks data that did not come from the API:")
-    bad = {"label": "Billing", "summary": "x", "refund_requested": False,
-           "refund_amount": -5, "invoice_numbers": [], "happened_on": "2026-02-30"}
-    try:
-        TicketRecord.model_validate(bad)
-    except ValidationError as error:
-        for problem in error.errors():
-            print(f"  {'.'.join(map(str, problem['loc'])) or 'record'}: {problem['msg']}")
+    # Pydantic runs the "after" check only when every field passed on its own.
+    # So the first record shows field errors, and the second the agreement check.
+    bad_fields = {"label": "Billing", "summary": "x", "refund_requested": False,
+                  "refund_amount": -5, "invoice_numbers": [], "happened_on": "2026-02-30"}
+    bad_agreement = {"label": "billing", "summary": "x", "refund_requested": False,
+                     "refund_amount": 29, "invoice_numbers": [], "happened_on": None}
+    for bad in (bad_fields, bad_agreement):
+        try:
+            TicketRecord.model_validate(bad)
+        except ValidationError as error:
+            for problem in error.errors():
+                print(f"  {'.'.join(map(str, problem['loc'])) or 'record'}: {problem['msg']}")

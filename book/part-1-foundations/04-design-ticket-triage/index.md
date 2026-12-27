@@ -33,10 +33,12 @@ Tallybook is the invented invoicing app from chapters 2 and 3. Its support team 
 The service must do these things:
 
 - **Label and route every ticket.** Seven labels. Six have a team, and the seventh, `other`, is for thank-you notes. A ticket about lost data or a wrong amount on an invoice is `urgent`, and the engineer who is on call that day must hear about it within a minute.
-- **Write a draft reply** for every ticket that needs one, ready before an agent opens the ticket.
+- **Write a draft reply** for every ticket that needs one, ready before an agent opens the ticket. We set the target at 30 seconds from arrival, well before most tickets are opened.
 - **Send nothing by itself.** A support agent reads every draft, changes it or throws it away, and sends the reply.
 - **Handle tickets in more than one language.** Our test set has English, German and Spanish.
-- **Cost little compared with the people.** We will put a number on this in the next section.
+
+Tickets are short. Our test tickets are 14 words in the typical case and 24 at most. Real ones run longer, so we plan for tickets of up to about 1,000 tokens, and cut or flag anything larger. The policy text for one label is a short paragraph or two.
+- **Cost little compared with the people.** The model bill should stay under $1,000 a month. The next section checks that against what the people cost.
 
 There is one sentence to carry through the chapter. **A wrong label costs a customer a wait. A wrong reply can cost us the customer.** A ticket sent to the wrong team gets passed along, and the customer waits an hour longer. A reply that states a policy we do not have gets screenshotted. The two steps have different prices for being wrong, so they get different amounts of care.
 
@@ -46,7 +48,7 @@ A design chapter starts with arithmetic, done before anything is built. We do it
 
 **Volume.** A million tickets a month is 1,000,000 ÷ (30 × 24 × 60), about 23 tickets a minute on average. Tickets do not arrive evenly. If the busiest minute has five times the average, which is a guess, that is 116 a minute.
 
-**Tokens.** Our test set is chapter 3's 31 tickets, each run three times, so every table in this chapter counts 93 tickets. On those, one triage call used 1,106 input tokens and about 280 output tokens. One draft call used 656 input tokens and 273 output tokens. Both output numbers are larger than the text we get back, and we will see why in a moment.
+**Tokens.** Our test set is chapter 3's 31 tickets, each run three times, so every table in this chapter counts 93 tickets. On those, one triage call used 1,106 input tokens and about 280 output tokens (280 in the run `estimate.py` uses, 277 in the slice run later). One draft call used 656 input tokens and 273 output tokens. Both output numbers are larger than the text we get back, and we will see why in a moment.
 
 **Price.** On the day I ran this, the small model (`claude-haiku-5-5`) cost $0.10 for a million input tokens and $0.50 for a million output tokens. The large model (`claude-opus-5-5`) cost $4 and $20: forty times as much.
 
@@ -58,7 +60,7 @@ drafts   1,034,667 calls × (  656 × $0.10 + 273 × $0.50) ÷ 1,000,000  =  $20
                                                               a month  =  $460
 ```
 
-There are more draft calls than drafts, because 6 drafts in 90 needed a second try, and fewer drafts than tickets, because thank-you notes get none. (The total is a dollar short of the sum because each line is rounded.) [code/estimate.py](code/estimate.py) does this arithmetic for six designs and calls no model. These are estimates; the runs later in the chapter measured $458, $283 and $8,365 for three of them.
+There are more draft calls than drafts, because 6 drafts in 90 needed a second try, and fewer drafts than tickets, because thank-you notes get none. That share, 97 drafts for 100 tickets, comes from a test set with a single thank-you note in it, so it errs on the expensive side. [code/estimate.py](code/estimate.py) does this arithmetic for six designs and calls no model. These are estimates; the runs later in the chapter measured $458, $283 and $8,365 for three of them.
 
 ```text
 design                                    triage    drafts   a month
@@ -70,6 +72,8 @@ small triage, large drafts by batch          251     4,069     4,319
 large model for both steps                 7,144     8,137    15,281
 ```
 
+Each figure is rounded on its own, so in the fifth row the total is a dollar short of the sum.
+
 ![Model cost a month for a million tickets, to scale. Small model for both steps with thinking off: 288 dollars. Small model for both steps: 460 dollars. Small model for triage and large model for drafts: 8,388 dollars. Large model for both: 15,281 dollars](images/cost.svg)
 
 Three things in that table need explaining.
@@ -78,7 +82,7 @@ Three things in that table need explaining.
 
 **Batch.** The provider offers a second way to send requests: in a batch, at half price, with the results back later. Its documentation says "most batches completing within 1 hour", with 24 hours as the limit. An urgent ticket cannot wait an hour to be labeled, so triage cannot go by batch. Drafts could, if agents do not reach a ticket within the hour. On the small model that saves $105 a month, which is not worth a second way of calling the API. On the large model it would save $4,069.
 
-**Limits.** A provider caps what an account may send per minute and spend per month. At our peak we send about 235 requests, 204,000 input tokens and 64,000 output tokens a minute. The tier named Start allows 4,000 requests, 2,000,000 input tokens and 400,000 output tokens a minute for each of these models, so the per-minute limits are far away. The monthly cap is the one that binds. That tier stops at $500 a month. Our $460 design fits under it with almost nothing to spare, and any design with the large model needs a tier two steps up.
+**Limits.** A provider caps what an account may send per minute and spend per month. At our peak we send about 235 requests, 207,000 input tokens and 65,000 output tokens a minute. The tier named Start allows 4,000 requests, 2,000,000 input tokens and 400,000 output tokens a minute for each of these models, so the per-minute limits are far away. The monthly cap is the one that binds. That tier stops at $500 a month. Our $460 design fits under it with almost nothing to spare, and any design with the large model needs a tier two steps up.
 
 **Time.** A triage call took 1.9 seconds in the typical case, and 3.4 seconds for the slowest one in twenty. A draft call took 1.4 and 3.2. Both steps together took 3.7 seconds typically and 6.3 seconds when slow. The provider publishes no speed figures for these models, only labels such as "Fastest", so these are measurements from one machine on one afternoon.
 
@@ -228,6 +232,13 @@ And look at what the check then did. It asked for a rewrite, and the rewrite sai
 
 So be clear about what this check is. It finds numbers that are new, which is different from numbers that are false, and its effect is to make the model rephrase. In these runs it found no invented number, and I cannot say whether that is because there were none. A better design would show the agent the first draft with the new number marked. I left the check in the code as I ran it.
 
+The checks have other holes I found only by reading the code again, after the runs. I left them as they ran, so the counts above stay true:
+
+- The number check splits a date. `2026-11-18` becomes 2026, 11 and 18, so a draft that says "11 months" or "18 days" passes on any ticket that carries that date.
+- The gap check only finds lower-case placeholders in angle brackets. `<name>` is caught, `<NAME>` is not.
+- The link check only finds addresses that start with `http` or `www`. A bare `tallybook-billing-check.example` passes.
+- The refund check misses plain past tense and other wordings: "We refunded your charge today" and "the money is on the way" both pass.
+
 > [!WARNING]
 > **Gotcha**
 > The limit on output tokens covers the model's thinking as well as its answer. My first run allowed 600 tokens for a draft of under 110 words, which looked generous. Three drafts were cut off anyway: the model had spent the allowance thinking. One call used 1,079 output tokens for a draft of under 110 words. Set the limit from the tokens you measured, thinking included, and check `stop_reason` on every reply.
@@ -257,7 +268,7 @@ The usual repair is to **escape** the customer's text: before the ticket goes in
 
 So I cannot claim to have measured that escaping works. We do it because it costs one line and because the reasoning is sound: a customer should not be able to type our markup. The clearer difference was between the models. The large model wrote 25 drafts with the brackets left in and refused every time: "I can't find any offer of 12 months free in our current policy, so I'm not able to confirm one here."
 
-None in 50 is not a guarantee either. At a million tickets a month, a failure that happens once in ten thousand tries happens a hundred times. This attack has a name, **prompt injection**, and no known complete defense; Part 3 spends a chapter on it. For now, three rules that cost almost nothing:
+None in 50 is not a guarantee either. At a million tickets a month, a failure that happens once in ten thousand tries happens a hundred times. This attack has a name, **prompt injection**, and no known complete defense; Part 4 spends a chapter on it. For now, three rules that cost almost nothing:
 
 - Anything a customer typed is data. Escape it before it goes inside our own tags. The same goes for the record's summary, which the model wrote from the customer's words.
 - The model that reads tickets can do nothing except write text. It cannot issue a refund, look up another customer, or send an email. If a draft is taken over, the damage is one bad draft in front of a person.
@@ -366,7 +377,7 @@ What we chose, and what each choice rests on.
 Each of these is a later part of the book.
 
 - **The handbook.** Drafts from five sentences are safe and often too thin. Part 2 finds the right page for each ticket.
-- **Acting.** Our model only writes. A service that could look up the charge and say what happened would be far more useful and far more dangerous. That is Part 3, with prompt injection.
+- **Acting.** Our model only writes. A service that could look up the charge and say what happened would be far more useful and far more dangerous. Acting is Part 3; defending it against prompt injection is Part 4.
 - **Whether the drafts are good.** We counted what our checks could count. Scoring free text, using the agents' edits, and deciding when a draft may be sent with no person are Part 4.
 - **Running it.** The same triage prompt is sent a million times a month, and a provider will charge much less for the repeated part. That is prompt caching, with tracing and cost control, in Part 5.
 
@@ -437,3 +448,4 @@ The incident, the studies and the vendor documentation in this chapter come from
 ## What changed
 
 - 2026-12-13: First published.
+- 2026-12-27: Fixed errors found in review: the peak token counts left out second tries at a draft (now 207,000 in and 65,000 out a minute), the rounding note pointed at the wrong row, and prompt injection is Part 4, not Part 3. Added numbers to the requirements for ticket size, draft latency and budget, listed the holes in the draft checks, and made `is_number` reject NaN and infinity.

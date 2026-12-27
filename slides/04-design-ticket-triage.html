@@ -370,7 +370,7 @@ code, .c { font-family: var(--mono); font-size: 0.92em; background: var(--fill);
       </div>
       <div class="cols" data-step="7" style="gap: 50px">
         <p class="small"><b>More draft calls than drafts:</b> 6 drafts in 90 needed a second try. <b>Fewer drafts than tickets:</b> thank-you notes get none.</p>
-        <p class="small mute">The total is a dollar short of the sum because each line is rounded. With a new system we would guess the token counts, then replace the guesses.</p>
+        <p class="small mute">With a new system we would guess the token counts, then replace the guesses.</p>
       </div>
     </div>
   </div>
@@ -458,8 +458,8 @@ code, .c { font-family: var(--mono); font-size: 0.92em; background: var(--fill);
       <p class="mode">OUR PEAK MINUTE AGAINST THE TIER NAMED "START"</p>
       <div class="bars" style="--label: 300px; --val: 420px" data-step="1">
         <div class="bar" style="--v: 5.9"><span>requests</span><i></i><em>about 235 of 4,000</em></div>
-        <div class="bar" style="--v: 10.2"><span>input tokens</span><i></i><em>204,000 of 2,000,000</em></div>
-        <div class="bar" style="--v: 16"><span>output tokens</span><i></i><em>64,000 of 400,000</em></div>
+        <div class="bar" style="--v: 10.3"><span>input tokens</span><i></i><em>207,000 of 2,000,000</em></div>
+        <div class="bar" style="--v: 16.3"><span>output tokens</span><i></i><em>65,000 of 400,000</em></div>
       </div>
     </div>
     <div data-step="2">
@@ -472,7 +472,7 @@ code, .c { font-family: var(--mono); font-size: 0.92em; background: var(--fill);
   </div>
   <aside class="notes">
     <p data-n="0">A provider caps what an account may send per minute and spend per month. Which of those do we reach first? Ask the room to guess.</p>
-    <p data-n="1">Per minute, at our peak: about 235 requests against 4,000 allowed. 204,000 input tokens against two million. 64,000 output tokens against 400,000. Far away.</p>
+    <p data-n="1">Per minute, at our peak: about 235 requests against 4,000 allowed. 207,000 input tokens against two million. 65,000 output tokens against 400,000. Far away.</p>
     <p data-n="2">Per month: that tier stops at 500 dollars. Our design costs 460.</p>
     <p data-n="3">So the monthly cap is the one that binds. We fit with almost nothing to spare. Any design with the large model needs a tier two steps up.</p>
   </aside>
@@ -1003,7 +1003,7 @@ code, .c { font-family: var(--mono); font-size: 0.92em; background: var(--fill);
     <div>
       <div class="stat">100</div>
       <p>times a month, for a failure that happens once in ten thousand tries, at a million tickets.</p>
-      <p class="small" style="margin-top: 22px">This attack has a name, <b>prompt injection</b>, and no known complete defense. Part 3 spends a chapter on it.</p>
+      <p class="small" style="margin-top: 22px">This attack has a name, <b>prompt injection</b>, and no known complete defense. Part 4 spends a chapter on it.</p>
     </div>
     <div class="stack" style="gap: 18px">
       <div class="card" data-step="1"><h3>Anything a customer typed is data</h3><p class="small">Escape it before it goes inside our own tags. The same goes for the record's summary, which the model wrote from the customer's words.</p></div>
@@ -1153,7 +1153,7 @@ code, .c { font-family: var(--mono); font-size: 0.92em; background: var(--fill);
   <aside class="notes">
     <p data-n="0">The chapter in three sentences. Price each kind of mistake first. Spend the care where the price is high. Measure, and write down what you could not measure. Then what this design leaves open.</p>
     <p data-n="1">The handbook. Part 2 finds the right page for each ticket.</p>
-    <p data-n="2">Acting. A service that could look up the charge and say what happened. Part 3, with prompt injection.</p>
+    <p data-n="2">Acting. A service that could look up the charge and say what happened. That is Part 3; defending it against prompt injection is Part 4.</p>
     <p data-n="3">Whether the drafts are good. Scoring free text, using the agents' edits, and deciding when a draft may go out with no person. Part 4.</p>
     <p data-n="4">And running it. The provider charges much less for the repeated part of a prompt. Prompt caching, tracing and cost control, in Part 5.</p>
   </aside>

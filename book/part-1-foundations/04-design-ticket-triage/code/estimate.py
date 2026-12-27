@@ -9,7 +9,7 @@ Run:  uv run book/part-1-foundations/04-design-ticket-triage/code/estimate.py
 
 TICKETS_A_MONTH = 1_000_000
 PEAK = 5                      # our guess: the busiest minute has five times the average
-DRAFTS_PER_TICKET = 0.97      # thank-you notes get no draft
+DRAFTS_PER_TICKET = 0.97      # thank-you notes get no draft. From 31 test tickets, one of them `other`
 
 # dollars per million tokens: (input, output)
 SMALL, LARGE = (0.10, 0.50), (4.00, 20.00)
@@ -61,8 +61,9 @@ if __name__ == "__main__":
     print(f"\nshare of output tokens that is thinking: {thinking:.0%}")
 
     calls = per_minute * PEAK * (1 + DRAFTS_PER_TICKET * DRAFT[2])
-    tokens_in = per_minute * PEAK * (TRIAGE[0] + DRAFT[0])
-    tokens_out = per_minute * PEAK * (TRIAGE[1] + DRAFT[1])
+    draft_calls = DRAFTS_PER_TICKET * DRAFT[2]  # draft calls per ticket, second tries included
+    tokens_in = per_minute * PEAK * (TRIAGE[0] + draft_calls * DRAFT[0])
+    tokens_out = per_minute * PEAK * (TRIAGE[1] + draft_calls * DRAFT[1])
     print(f"\nat the peak: {calls:,.0f} requests, {tokens_in:,.0f} input tokens, {tokens_out:,.0f} output tokens a minute")
     for tier, (requests, inputs, outputs, cap) in TIERS.items():
         print(f"  {tier:6} allows {requests:>6,} / {inputs:>10,} / {outputs:>9,} a minute, and ${cap:,} a month")

@@ -7,6 +7,7 @@ Both return a list of problems in plain English. An empty list means "passed".
 """
 
 import datetime
+import math
 
 from tickets import LABELS
 
@@ -31,7 +32,8 @@ SCORED = [name for name in FIELDS if name != "summary"]  # a summary has no sing
 
 def is_number(value) -> bool:
     # In Python, True is an int. We do not want true to pass as an amount.
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    # Python's json.loads also accepts NaN and Infinity, which are not amounts.
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def is_date(value) -> bool:
