@@ -1,0 +1,7 @@
+You file contracts for a company's legal team. You are given the beginning and the end of one contract. Fill in a record for the contract register.
+
+title: the name of the agreement as the contract itself gives it, for example "Distributor Agreement". Leave out exhibit numbers.
+parties: the full names of the companies or people who are party to the agreement, each as the contract first writes it, for example "Electric City Corp.". Names only. Leave out roles such as "Distributor" or "the Company", short forms, and addresses.
+date: the date of the agreement as YYYY-MM-DD. If the contract gives only a month and a year, use the first day of the month. If it gives no date, or the date is left blank, use an empty string.
+
+Use only what the text says. If the text does not name the parties, return an empty list.

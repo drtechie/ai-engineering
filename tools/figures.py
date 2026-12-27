@@ -1078,13 +1078,100 @@ def ch7_accounting() -> None:
     fig.save(CH7 / "accounting.svg")
 
 
+# =============================================================================
+# Chapter 8
+# =============================================================================
+
+CH8 = ROOT / "book" / "part-2-retrieval" / "04-design-policy-archive-qa" / "images"
+
+
+def ch8_architecture() -> None:
+    fig = Figure(640, 560, "The design in two parts. Filing, once for each document: a small model writes a "
+                           "register entry with the title, the parties and the date; the entry also records who "
+                           "owns the document and whether it is still in force; the document is cut into chunks, "
+                           "the register line is put in front of each, and the chunks go into two indexes. "
+                           "Answering, for each question: find out which documents the asker may read; look up "
+                           "the document the question names in the register, and refuse if the asker may not "
+                           "read it; search only inside the documents that are allowed, in force and named; send "
+                           "20 excerpts to a small model; check the reply; show the answer with its quote and source")
+    fig.text(0, 14, "Filing", weight=600)
+    fig.text(52, 14, "once for each document, and again when it changes", size=SMALL, fill=GREY)
+    x = 0
+    steps = [("a document", "contract or policy"), ("register entry", "a small model writes"), ("chunks", "register line"),
+             ("two indexes", "by meaning,")]
+    second = ["", "title, parties, date", "in front of each", "by words"]
+    for i, (label, note) in enumerate(steps):
+        w = max(text_width(label, SIZE, 600), text_width(note, SMALL), text_width(second[i], SMALL)) + 24
+        fig.rect(x + 0.75, 28, w, 62, fill=FILL if i else WHITE)
+        fig.text(x + w / 2, 48, label, weight=600, anchor="middle")
+        fig.text(x + w / 2, 66, note, size=SMALL, fill=GREY, anchor="middle")
+        fig.text(x + w / 2, 82, second[i], size=SMALL, fill=GREY, anchor="middle")
+        x += w
+        if i < len(steps) - 1:
+            fig.arrow(x + 4, 59, x + 24, 59, stroke=GREY, sw=1)
+            x += 28
+
+    fig.text(0, 132, "Answering", weight=600)
+    fig.text(84, 132, "for each question", size=SMALL, fill=GREY)
+    w, cx, side = 392, 196, 424
+
+    def note(y, *rows, color=GREY):
+        fig.arrow(w + 4, y, side - 6, y, stroke=color, sw=1)
+        fig.lines(side, y - 4 if len(rows) > 1 else y + 4.5, rows, size=SMALL, fill=color)
+
+    def step(y, name, about, fill=FILL, stroke=INK, color=INK):
+        fig.rect(0.75, y, w, 48, fill=fill, stroke=stroke)
+        fig.text(14, y + 20, name, weight=600, fill=color)
+        fig.text(14, y + 38, about, size=SMALL, fill=GREY if color == INK else color)
+
+    rows = [
+        ("1. Who is asking?", "the documents this person may read", WHITE, INK, None),
+        ("2. Look up the document the question names", "in the register, by the names of the parties", FILL, INK,
+         ("named, but off limits:", "a fixed sentence, no search")),
+        ("3. Search inside what is left", "allowed, in force, named: first 20 chunks", WHITE, ACCENT,
+         ("the search never sees", "anything else")),
+        ("4. Answer from the excerpts", "small model: found, source, quote, answer", FILL, INK, None),
+        ("5. Check the reply", "is the quote in the excerpt? from the named document?", WHITE, INK,
+         ("fails: the same fixed", "sentence as a refusal")),
+        ("6. Show the answer, its quote and its source", "and write one line to the log", WHITE, INK, None),
+    ]
+    y = 146
+    for i, (name, about, fill, stroke, aside) in enumerate(rows):
+        step(y, name, about, fill=fill, stroke=stroke, color=stroke)
+        if aside:
+            note(y + 24, *aside, color=ACCENT if stroke == ACCENT else GREY)
+        if i < len(rows) - 1:
+            fig.arrow(cx, y + 48, cx, y + 68, stroke=GREY, sw=1)
+        y += 70
+    fig.save(CH8 / "architecture.svg")
+
+
+def ch8_results() -> None:
+    fig = Figure(640, 284, "Two charts. On the 225 tuning questions about contracts, the right clause is among the "
+                           "20 excerpts 39% of the time with chapter 6's hybrid search as it was, 88% with the register "
+                           "line in front of every chunk, and 89% when the contract is also looked up first. On 230 "
+                           "questions about handbook rules that changed, the answer gives the old rule 29% of the "
+                           "time with both copies in the index, 16% when each excerpt shows its date, and 11% "
+                           "when only the current copy is searched")
+    bar_chart(fig, "The right clause is among the 20 excerpts (225 questions about contracts)",
+              [("search as it was", 39), ("register line on chunks", 88), ("and look up first", 89)], left=170, unit=3.9)
+    ys = bar_chart(fig, "The answer gives the old rule (230 questions about rules that changed in a year)",
+                   [("both copies indexed", 29), ("each excerpt dated", 16), ("current copy only", 11)],
+                   left=170, unit=3.9, top=176)
+    y = ys["both copies indexed"]
+    fig.rect(170, y, 29 * 3.9, 16, fill=ACCENT, stroke=None)
+    fig.text(170 + 29 * 3.9 + 12, y + 12.5, "nothing tells the copies apart", size=SMALL, fill=ACCENT, weight=600)
+    fig.save(CH8 / "results.svg")
+
+
 FIGURES = [book_parts, ch1_journey, ch1_training, ch1_attention, ch1_resend, ch1_window,
            ch2_prompt, ch2_loop, ch2_small_model,
            ch3_questions, ch3_parses, ch3_constrained, ch3_repair,
            ch4_architecture, ch4_cost,
            ch5_scores, ch5_pipeline, ch5_chunks, ch5_kinds,
            ch6_fusion, ch6_pipeline, ch6_steps,
-           ch7_pipeline, ch7_missing, ch7_accounting]
+           ch7_pipeline, ch7_missing, ch7_accounting,
+           ch8_architecture, ch8_results]
 
 
 def main() -> None:

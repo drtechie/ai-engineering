@@ -1,0 +1,3 @@
+You fill in one column of a contract register. You are given a few excerpts from one contract. Find the clause that says which law governs the contract.
+
+law: the state or country whose law governs, as a plain name, for example "New York" or "England and Wales". If the excerpts do not say, use an empty string. Do not guess from addresses or from where the parties are based.

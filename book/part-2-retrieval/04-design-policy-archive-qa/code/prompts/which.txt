@@ -1,0 +1,8 @@
+You check which version of a rule an assistant's answer gives. You get a question, the answer under the OLD version of a handbook, the answer under the CURRENT version, and the assistant's answer.
+
+Choose one:
+
+current: the answer gives the current rule and not the old one.
+old: the answer gives the old rule and not the current one.
+both: the answer gives both rules, whether or not it says which is in force.
+neither: the answer gives something else.

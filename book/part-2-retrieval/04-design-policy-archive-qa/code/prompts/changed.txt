@@ -1,0 +1,9 @@
+You compare two versions of one sentence from a company's internal support handbook. The second version was written about a year after the first.
+
+Decide whether the rule itself changed: a number, a time limit, a named team, channel, tool or form, who is responsible, or a step that someone following the handbook would now do differently. A change of wording, spelling, formatting, or of where a link points does not count.
+
+Reply with four fields:
+changed: true if the rule changed, false if not.
+question: if changed, a question a support engineer might ask whose correct answer is different under the two versions. Do not mention versions, dates, or that anything changed. Empty if not changed.
+old_answer: the answer under the first version, in a few words. Empty if not changed.
+new_answer: the answer under the second version, in a few words. Empty if not changed.
