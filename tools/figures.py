@@ -623,7 +623,7 @@ def ch3_constrained() -> None:
     fig.text(0, 15, "The reply so far", size=SMALL, fill=GREY)
     fig.text(112, 15, '{"label": "', mono=True)
 
-    tokens = [("Billing", 0.95, False), ("billing", 0.8, True), ("refund", 0.62, False),
+    tokens = [("invoice", 0.95, False), ("billing", 0.8, True), ("refund", 0.62, False),
               ("urgent", 0.45, True), ("payment", 0.34, False), ("account", 0.2, True)]
     cols = [0, 226, 468]
     heads = [("1. The model scores", "every token in its vocabulary"),
@@ -1087,8 +1087,7 @@ CH8 = ROOT / "book" / "part-2-retrieval" / "04-design-policy-archive-qa" / "imag
 
 def ch8_architecture() -> None:
     fig = Figure(640, 560, "The design in two parts. Filing, once for each document: a small model writes a "
-                           "register entry with the title, the parties and the date; the entry also records who "
-                           "owns the document and whether it is still in force; the document is cut into chunks, "
+                           "register entry with the title, the parties and the date; the document is cut into chunks, "
                            "the register line is put in front of each, and the chunks go into two indexes. "
                            "Answering, for each question: find out which documents the asker may read; look up "
                            "the document the question names in the register, and refuse if the asker may not "
