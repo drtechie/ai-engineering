@@ -16,6 +16,9 @@ Run:  uv run --env-file .env book/part-2-retrieval/02-better-retrieval/code/rewr
 """
 
 import json
+import os
+import re
+import sys
 import time
 from pathlib import Path
 
@@ -46,8 +49,18 @@ def ask(prompt: str, question: str) -> str:
         replies[key] = {"text": text.strip(), "seconds": time.perf_counter() - started,
                         "in": response.usage.input_tokens, "out": response.usage.output_tokens}
         CACHE.mkdir(parents=True, exist_ok=True)
-        FILE.write_text(json.dumps(replies, indent=1))
+        part = FILE.with_suffix(f".{os.getpid()}.part")   # write a new file and swap it in
+        part.write_text(json.dumps(replies, indent=1))
+        os.replace(part, FILE)
+        dropped = lost_strings(question, replies[key]["text"])
+        if dropped:
+            print(f"warning: the {prompt} of {question!r} dropped {dropped}", file=sys.stderr)
     return replies[key]["text"]
+
+
+def lost_strings(question: str, reply: str) -> list[str]:
+    """The strings the question put in quotes that the reply no longer contains, character for character."""
+    return [exact for exact in re.findall(r'"([^"]+)"', question) if exact not in reply]
 
 
 def rewritten(search):
@@ -101,3 +114,8 @@ if __name__ == "__main__":
     shown = [item for item in TUNE if item.kind in ("paraphrase", "identifier", "natural")]
     for item in shown[:2] + shown[len(shown) // 2:len(shown) // 2 + 2] + shown[-2:]:
         print(f"  [{item.kind}] {item.question}\n      -> {ask('rewrite', item.question)}")
+
+    print("\nrewrites that lost a quoted string:")
+    for item in TUNE:
+        for exact in lost_strings(item.question, ask("rewrite", item.question)):
+            print(f"  {exact!r} in: {item.question}\n      -> {ask('rewrite', item.question)}")

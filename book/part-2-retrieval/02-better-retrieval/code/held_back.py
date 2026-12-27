@@ -17,7 +17,7 @@ from embed import embed
 from pipeline import by_meaning, chunks, vectors
 from questions import HELD, TUNE
 from rerank import SMALL, keep, reranked, scores
-from rewrite import PRICE, replies, variants
+from rewrite import MODEL, PRICE, replies, variants
 
 STEPS = {
     "by meaning (chapter 5)": by_meaning,
@@ -51,7 +51,8 @@ if __name__ == "__main__":
             step(question)
             spent.append(time.perf_counter() - started)
         timed[name] = typical(spent)
-    calls = [reply for key, reply in replies.items() if key.split("|")[1] == "variants"]   # tuning and held back
+    # Only this chapter's questions: later chapters add their own calls to the same cache file.
+    calls = [replies[f"{MODEL}|variants|{item.question}"] for item in TUNE + HELD]
     timed["three variants (one model call)"] = typical([reply["seconds"] for reply in calls])
     dollars = sum(r["in"] * PRICE[0] + r["out"] * PRICE[1] for r in calls) / 1e6 / len(calls)
     texts = [chunk.to_embed(True) for chunk in chunks()[:50]]

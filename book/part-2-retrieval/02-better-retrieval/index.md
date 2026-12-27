@@ -73,6 +73,8 @@ exception        20      10         10
 
 The 76 **tuning** questions are for looking at as often as we like. The 74 **held-back** questions are scored once, near the end of the chapter, after every choice is fixed. Every table until then is on the tuning questions. With 76 questions, one question is 1.3 points, and one paraphrased question is 5 points of its own row. Keep that in mind at every small difference.
 
+The questions were split one by one, not page by page. Seven pages have two questions each, and for two of them one question went to each pile, so the held-back set is not quite unseen: two of its answers sit on pages the tuning questions also point at. That is small next to 74 questions, but a stricter split deals out pages, not questions.
+
 ## Search by words: BM25
 
 Chapter 5 ended with a clue. A search that only counted words, with no model, found more of the exact-string questions than the embedding model did. Counting words has been the main way to search text for decades, and its standard form is called **BM25**. It came out of research in the 1970s and 1980s, and Lucene's documentation credits a 1994 paper with introducing it. Lucene and Elasticsearch, two of the most widely used search engines, still use it by default.
@@ -98,7 +100,7 @@ BM25 score, and the chunk:
  11.3  How to Perform CMOC Duties > Incident Management > **Stage 2: Manage** > Zendesk Tag
 ```
 
-One chunk in 4,308 contains `customer_log_requests`, so that word is worth 7.96. The word "the" is in 3,392 chunks and is worth 0.24. Nobody had to write a list of words to ignore. The counting does it.
+One chunk in 4,308 contains `customer_log_requests`, so that word is worth 7.96. The word "the" is in 3,392 chunks and is worth 0.24. Nobody had to write a list of words to ignore. The counting does it. The formula our code uses is `log(1 + (N - n + 0.5) / (n + 0.5))`, where `N` is the number of chunks and `n` the number that contain the word: for `customer_log_requests`, `log(1 + 4,307.5 / 1.5)` = 7.96.
 
 **The first repair** is about repeats. A chunk that says "ticket" ten times is probably more about tickets than a chunk that says it once, but not ten times more. BM25 squashes the count: the first occurrence counts for a lot, the second for less, and soon more repeats add almost nothing. A setting called `k1` says how soon.
 
@@ -166,7 +168,7 @@ def fuse(*orders: list[int], k: int = K, depth: int = DEPTH) -> list[int]:
     return sorted(total, key=lambda position: -total[position])
 ```
 
-The constant `k` is 60. It comes from the 2009 paper that introduced the method, where the authors tried a range of values in a pilot experiment and reported that 60 "was near-optimal, but that the choice was not critical". A larger `k` flattens the difference between first place and tenth. I kept 60 and read each list 100 results deep.
+The constant `k` is 60. It comes from the 2009 paper that introduced the method, where the authors tried a range of values in a pilot experiment and reported that 60 "was near-optimal, but that the choice was not critical". A larger `k` flattens the difference between first place and tenth. This `k` is not the `k` of recall@k or of "the top `k` results". It is a constant inside the formula, and the name is a coincidence of the papers. I kept 60 and read each list 100 results deep.
 
 Searching both ways and merging the results is called **hybrid search**.
 
@@ -255,6 +257,8 @@ An embedding model reads the question alone and each chunk alone. It has to, bec
 A **cross-encoder** does. It takes the question and one chunk as a single text, reads them together, and returns one number: how well this chunk answers this question. The models of chapter 5, which encode each text separately, are called **bi-encoders** when the two need telling apart. The Sentence Transformers documentation puts the trade plainly: cross-encoders "achieve higher performance than Bi-Encoders, however, they do not scale well for large datasets". Nothing can be computed ahead of time. At the speed measured below, scoring all 4,308 chunks for one question would take the small model more than a minute on my laptop.
 
 So it is used in two stages. A cheap search fetches a few dozen candidates. The cross-encoder scores only those and reorders them. Used this way it is called a **re-ranker**.
+
+A cross-encoder has a length limit too, and chapter 5's silent cutting applies to it. Both of ours read at most 512 tokens, and the question and the chunk share them. Each counts with its own tokenizer, not the embedding model's: our longest chunk with our longest question is 335 tokens for the small re-ranker and 538 for the larger one, which splits words differently. So for the larger one a single pair in 4,308 loses its end without a warning. Count with the re-ranker's tokenizer, and count the question in.
 
 ```python
 def reranked(first, name: str = SMALL, candidates: int = CANDIDATES):
@@ -345,7 +349,7 @@ The remaining idea is to change the question. A large language model knows that 
       -> customer_log_requests ticket tag purpose
 ```
 
-**Variants.** Three different queries for one question. We search with the question and with each variant, and fuse all the lists. This is often called multi-query.
+**Variants.** Three different queries for one question. We search with the question and with each variant, and fuse all the lists. This is often called multi-query. With the fused search, the fusing happens twice: each of the four queries gets its own fused list of meaning and words, and then those four lists are fused. Each list counts the same, so the question as asked carries a quarter of the weight and the three variants together carry three quarters.
 
 **Imagine.** Ask the model to write the handbook passage that would answer the question, inventing the facts, and search with that passage in place of the question. The idea, known as HyDE, is that an invented answer looks more like the real answer than a question does. Its authors are clear that the text "is not real" and "can contain factual errors". It is used only to search and is never shown to anyone.
 
@@ -382,7 +386,7 @@ Six cents for a thousand searches. The money is nothing. The 1.3 seconds is the 
 
 > [!WARNING]
 > **Gotcha**
-> A rewritten question is a different question. Keep the original in the search and fuse the two, or a rewrite that drifts will lose answers you used to find. Tell the model to leave exact strings alone, and check that it did. Log both the question and the rewrite, because when a search goes wrong you will need to know which one was searched.
+> A rewritten question is a different question. Keep the original in the search and fuse the two, or a rewrite that drifts will lose answers you used to find. Tell the model to leave exact strings alone, and check that it did. Ours did not always: on the tuning questions, `rewrite` turned `"@spt-pod_$name"` into `spt-pod_$name` and `":escalate:"` into plain `escalate`, and both rewrites still read as sensible queries. [code/rewrite.py](code/rewrite.py) now prints a warning when a quoted string does not survive. Log both the question and the rewrite, because when a search goes wrong you will need to know which one was searched.
 
 ## Putting it together
 
@@ -518,10 +522,10 @@ Vectors, re-ranker scores and the model's rewrites are kept in `data/cache/`, so
 The documents are the same as in chapter 5: [GitLab's support handbook](https://handbook.gitlab.com/handbook/support/), used under the [Creative Commons BY-SA 4.0 licence](https://creativecommons.org/licenses/by-sa/4.0/). The answer passages in `questions.json` are short quotations from it. The pages below were read in December 2026.
 
 - Instacart's search: [Instacart, "How Instacart Built a Modern Search Infrastructure on Postgres", May 29, 2025](https://company.instacart.com/tech-innovation/how-instacart-built-a-modern-search-infrastructure-on-postgres)
-- "It is wrong to report results on a test collection": Manning, Raghavan and Schütze, [*Introduction to Information Retrieval*](https://nlp.stanford.edu/IR-book/html/htmledition/irbook.html), online edition of 2009, the chapter on evaluation, read from an Internet Archive copy
+- "It is wrong to report results on a test collection": Manning, Raghavan and Schütze, [*Introduction to Information Retrieval*](https://nlp.stanford.edu/IR-book/html/htmledition/irbook.html), online edition of 2009, the chapter on evaluation, [section 8.1](https://nlp.stanford.edu/IR-book/html/htmledition/information-retrieval-system-evaluation-1.html), read from an Internet Archive copy
 - BM25's origin and its settings: [Robertson and Zaragoza, "The Probabilistic Relevance Framework: BM25 and Beyond", 2009](https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf), and the [Lucene documentation for BM25](https://lucene.apache.org/core/10_3_0/core/org/apache/lucene/search/similarities/BM25Similarity.html), which gives the 1994 paper and the defaults 1.2 and 0.75
 - Reciprocal rank fusion and "near-optimal, but that the choice was not critical": [Cormack, Clarke and Büttcher, "Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods", 2009](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf)
-- The vendors' fusion comparisons, and "Evaluate the techniques against your own data": [OpenSearch, "Introducing reciprocal rank fusion for hybrid search", February 12, 2025](https://opensearch.org/blog/introducing-reciprocal-rank-fusion-hybrid-search/) and its [documentation](https://docs.opensearch.org/latest/search-plugins/search-pipelines/normalization-processor/), and Weaviate's account of its own fusion default
+- The vendors' fusion comparisons, and "Evaluate the techniques against your own data": [OpenSearch, "Introducing reciprocal rank fusion for hybrid search", February 12, 2025](https://opensearch.org/blog/introducing-reciprocal-rank-fusion-hybrid-search/) and its [documentation](https://docs.opensearch.org/latest/search-plugins/search-pipelines/normalization-processor/), and Weaviate's account of its own fusion default, ["Unlocking the Power of Hybrid Search"](https://weaviate.io/blog/hybrid-search-fusion-algorithms)
 - "Only 4 rows will match on average", and the change in version 1.0: the [pgvector README](https://github.com/pgvector/pgvector) at version 0.8.7 and at 1.0.0, released December 8, 2026
 - Copilot Chat and confidential email: [The Register, February 18, 2026](https://www.theregister.com/2026/02/18/microsoft_copilot_data_loss_prevention/), which quotes Microsoft's notice and statement. I did not read the notice itself
 - Cross-encoders and bi-encoders: [Sentence Transformers documentation](https://sbert.net/examples/cross_encoder/applications/README.html). The two re-rankers: [cross-encoder/ms-marco-MiniLM-L-6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L-6-v2), in the converted copy `Xenova/ms-marco-MiniLM-L-6-v2`, and [BAAI/bge-reranker-base](https://huggingface.co/BAAI/bge-reranker-base), run through [fastembed](https://github.com/qdrant/fastembed)
@@ -534,3 +538,4 @@ The documents are the same as in chapter 5: [GitLab's support handbook](https://
 ## What changed
 
 - 2026-12-26: First published.
+- 2026-12-27: Fixed errors found in review: the variants timing counts only this chapter's questions again (a later chapter had added one to the shared cache); `rewrite.py` now warns when a rewrite loses a quoted string, and the gotcha names the two it lost; added the rarity formula, the nested fusion and its 1:3 weighting, that fusion's `k` is not top `k`, the two pages shared by the tuning and held-back questions, and the re-rankers' own length limit; clearer docstrings, safer cache writes, and links for the Manning and Weaviate sources.

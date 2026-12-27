@@ -285,7 +285,10 @@ fixed, 256 tokens              2,412      258      259               0
 fixed, 128 tokens              4,663      130      131               0
 fixed, 256, overlap 64         3,059      258      259               0
 by heading, up to 256          4,296      137      256               0
+by heading, heading added      4,296      155      298               0
 ```
+
+The last row counts the chunk with its heading line in front, which is what the model will read when we add it (more on that below). The heading makes a chunk longer, so the count has to be done on the text we embed, not the text we cut.
 
 ![One long page cut three ways, with the passage that answers a question marked. Left whole, the model reads only the first 512 tokens, and the answers to 33 of our 60 questions lie in the part it never reads. Cut into equal windows of 128 tokens, 6 of 60 answers are cut in two. Cut at the page's own headings, every answer stays in one piece](images/chunks.svg)
 
@@ -295,7 +298,7 @@ Which way is best? The published advice does not agree. Recommended sizes run fr
 
 ## Measuring the search
 
-[code/measure.py](code/measure.py) builds an index for each way of cutting and asks all 60 questions. The main number is **recall@k**: the share of questions whose answer passage is inside one of the top `k` chunks. Recall@5 says how often the answer would be in the prompt if we sent the model five chunks.
+[code/measure.py](code/measure.py) builds an index for each way of cutting and asks all 60 questions. The main number is **recall@k**: the share of questions whose answer passage is inside one of the top `k` chunks. Recall@5 says how often the answer would be in the prompt if we sent the model five chunks. The last column, **MRR** (mean reciprocal rank), rewards a higher position: a question scores 1 if its answer is the first result, 1/2 if second, 1/3 if third, 0 if it is not found, and the scores are averaged.
 
 ```text
 how the pages are cut        chunks  whole  read    @1    @5   @10    MRR
@@ -311,8 +314,6 @@ by heading, heading added     4,296     60    60   48%   68%   73%   0.57
 Two columns come before the scores. **whole** counts the questions for which some chunk contains the whole answer passage. With fixed windows of 128 tokens that is 54 of 60: six answers were cut in two by a boundary, and no chunk holds them. No search can then return them. Overlap and cutting at headings both bring this back to 60.
 
 **read** counts the questions whose answer the model read at all. With whole pages it is 27 of 60. The other 33 answers lie past the first 512 tokens of their page. The whole-page index still finds many of those pages, from their opening lines, which is why its recall is not terrible. But a hit there means handing a model a page of a thousand tokens or more, and for the longest page, twenty thousand.
-
-**MRR**, mean reciprocal rank, rewards a higher position: a question scores 1 if its answer is the first result, 1/2 if second, 1/3 if third, and the scores are averaged.
 
 Now the comparison. Cutting at headings with the heading added is at the top, with overlapping windows level with it. Plain fixed windows are about ten points behind at recall@10, and the smallest windows are worst. But be careful how much to read into this. With 60 questions, one question is 1.7 points. The top three rows differ by one question at recall@5 and recall@10, and by two at recall@1. What the table supports is this much: do not cut blindly through the text without overlap, and very small chunks did not help. It does not tell us that headings beat overlap.
 
@@ -383,7 +384,7 @@ The larger model was not better. It was two questions worse on the paraphrases. 
 
 > [!WARNING]
 > **Gotcha**
-> Some models need a fixed phrase in front of every question, or a different one in front of questions and documents, and lose accuracy without it. Some libraries add it for you and some do not. Ours did not: for this model, its function for questions returned the same vector as its function for documents. Read the model's own page, put the phrases in the one function that calls the model, and measure with and without.
+> Some models need a fixed phrase in front of every question, or a different one in front of questions and documents, and lose accuracy without it. Some libraries add it for you and some do not. Ours did not: for this model, `fastembed`'s `query_embed()` (for questions) returned the same vector as its `embed()` (for documents). Read the model's own page, put the phrases in the one function that calls the model, and measure with and without.
 
 Word counts found none of the paraphrased questions. That is what the questions were built to do, so it tells us little. The other columns are the interesting ones. On exact strings, counting words was one question ahead of the model, 14 of 15 against 13. And the last row asks: for how many questions did at least one of the two methods put the answer in its top ten? Every exact-string question, and 77% overall. Word counts found two questions that the model missed, both of them exact strings. The model found ten that word counts missed.
 
@@ -502,7 +503,7 @@ Our index lives in memory and is rebuilt on every run. A **vector store**, or ve
 
 **Remember.** Save the vectors, the text of each chunk, and where it came from.
 
-**Keep up.** Documents change. Our store keeps a fingerprint of each chunk's text. When the pages are handed to it again, it embeds only the chunks whose fingerprint is new and removes the ones that no longer exist:
+**Keep up.** Documents change. Our store keeps a fingerprint of each chunk's text. When the pages are handed to it again, it embeds only the chunks whose fingerprint is new and removes the ones that no longer exist. Rows are keyed by where the chunk sits (its page and position), not by the fingerprint, so the same paragraph on two pages stays two rows and is embedded once:
 
 ```text
 first sync (embedded, kept, removed): (592, 0, 0)
@@ -525,7 +526,7 @@ Both of those models return 384 numbers. Without the check, the dot product woul
 
 Real stores do all this for collections too large for memory, for many users at once, and with the approximate indexes of the last section. Two details of the real ones are worth knowing before you choose.
 
-The first is how they measure closeness. Besides cosine similarity and the dot product there is **Euclidean distance**, the straight-line distance between the tips of two arrows. For vectors of length 1, all three put results in the same order. Two popular stores, Chroma and LanceDB, use Euclidean distance unless told otherwise, which is harmless as long as your vectors have length 1, and gives a different order when they do not. Some models let you keep only the first part of each vector to save space. Vectors cut that way no longer have length 1, and must be scaled again.
+The first is how they measure closeness. Besides cosine similarity and the dot product there is **Euclidean distance**, the straight-line distance between the tips of two arrows. For vectors of length 1, all three put results in the same order. Two popular stores, Chroma and LanceDB, use Euclidean distance unless told otherwise, which is harmless as long as your vectors have length 1, and gives a different order when they do not. Some models let you keep only the first part of each vector to save space (they are trained for it, under the name **Matryoshka** embeddings). Vectors cut that way no longer have length 1, and must be scaled again.
 
 The second is size limits. pgvector can index vectors of up to 2,000 numbers in its standard type. Two widely used embedding models return 3,072 by default.
 
@@ -538,7 +539,7 @@ handbook: 10,000 pages
   tokens   10,000 × 800 = 8,000,000
   chunks   8,000,000 ÷ 400 = 20,000
   price    8 million × $0.06 = $0.48
-  time     8,000,000 ÷ 8,000,000 a minute = 0.0 hours
+  time     8,000,000 ÷ 8,000,000 a minute = 1 minute
   vectors  20,000 × 1024 × 4 bytes = 0.08 GB
 
 archive: 10,000,000 pages
@@ -660,7 +661,7 @@ The handbook, the study, the model and the vendor documentation in this chapter 
 - "Silently truncates", the incompatible embedding spaces and the retirement dates: [Google, Gemini API embeddings](https://ai.google.dev/gemini-api/docs/embeddings) and [deprecations](https://ai.google.dev/gemini-api/docs/deprecations)
 - The one measured study of chunking: [Chroma, "Evaluating Chunking Strategies for Retrieval", July 3, 2024](https://research.trychroma.com/evaluating-chunking)
 - "If you're looking for a specific error code": [Stack Overflow, "Ask like a human: Implementing semantic search on Stack Overflow", July 31, 2023](https://stackoverflow.blog/2023/07/31/ask-like-a-human-implementing-semantic-search-on-stack-overflow/)
-- Keyword search first, embeddings to reorder: Dropbox, "Building Dash: How RAG and AI agents help us meet the needs of businesses", April 24, 2025
+- Keyword search first, embeddings to reorder: [Dropbox, "Building Dash: How RAG and AI agents help us meet the needs of businesses", April 24, 2025](https://dropbox.tech/machine-learning/building-dash-rag-multi-step-ai-agents-business-users)
 - "Trades some recall for speed", and the 2,000-number index limit: [pgvector, README](https://github.com/pgvector/pgvector)
 - Fingerprints, "a 70% reduction in data volume" and the yearly bill: [Notion, on two years of vector search, February 19, 2026](https://www.notion.com/blog/two-years-of-vector-search-at-notion)
 - The price and rate limit used in the arithmetic: [MongoDB, Voyage AI billing](https://www.mongodb.com/docs/voyageai/management/billing/) and [rate limits](https://www.mongodb.com/docs/voyageai/management/rate-limits/). The 800 tokens a page: [OpenAI, embeddings guide](https://developers.openai.com/api/docs/guides/embeddings)
@@ -669,3 +670,4 @@ The handbook, the study, the model and the vendor documentation in this chapter 
 ## What changed
 
 - 2026-12-16: First published.
+- 2026-12-27: Fixed errors found in review: MRR is defined before the first table that uses it; the chunk table adds a row counted with the heading in front, which is what the model reads; the store keys rows by place, so the same text on two pages is no longer dropped; named `query_embed()` and Matryoshka embeddings; the cost table says "1 minute" instead of "0.0 hours"; safer handbook download and cache writes; a link for the Dropbox source.

@@ -12,6 +12,7 @@ either and the text is embedded again.
 Run:  uv run book/part-2-retrieval/01-embeddings-and-vector-search/code/embed.py
 """
 
+import atexit
 import hashlib
 import os
 import warnings
@@ -55,20 +56,36 @@ def _key(name: str, text: str) -> str:
     return hashlib.sha256(f"{name}\n{text}".encode()).hexdigest()
 
 
+_unsaved: set[str] = set()
+
+
+@cache
+def _kept(name: str) -> dict[str, np.ndarray]:
+    """Every vector this model has made before, read from disk once per run."""
+    file = CACHE / (hashlib.sha256(name.encode()).hexdigest()[:12] + ".npz")
+    return dict(np.load(file)) if file.exists() else {}
+
+
+def _save(name: str) -> None:
+    """Write to a new file and swap it in, so another script never reads a half-written cache."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    file = CACHE / (hashlib.sha256(name.encode()).hexdigest()[:12] + ".npz")
+    part = file.with_suffix(f".{os.getpid()}.part.npz")
+    np.savez(part, **_kept(name))
+    os.replace(part, file)
+
+
 def embed(texts: list[str], use_cache: bool = True, name: str = MODEL) -> np.ndarray:
     """One row of numbers per text (384 of them for our model). Every row has length 1."""
     texts = list(texts)
-    rows: dict[str, np.ndarray] = {}
-    file = CACHE / (hashlib.sha256(name.encode()).hexdigest()[:12] + ".npz")
-    if use_cache and file.exists():
-        rows = dict(np.load(file))
+    rows = _kept(name) if use_cache else {}
     missing = [text for text in dict.fromkeys(texts) if _key(name, text) not in rows]
     if missing:
         for text, vector in zip(missing, model(name).embed(missing, batch_size=32)):
             rows[_key(name, text)] = vector.astype(np.float32)
-        if use_cache:
-            CACHE.mkdir(parents=True, exist_ok=True)
-            np.savez(file, **rows)
+        if use_cache and name not in _unsaved:
+            _unsaved.add(name)
+            atexit.register(_save, name)   # once, when the script ends
     return np.stack([rows[_key(name, text)] for text in texts])
 
 

@@ -27,6 +27,10 @@ PREFIX = "Represent this sentence for searching relevant passages: "  # from the
 
 
 def tokens(text: str) -> list[str]:
+    # A word may hold _ # @ : . % ' - inside it but must end in a letter or digit, so "v2.3" and
+    # "@spt-pod" stay whole. The price: trailing marks are dropped (":escalate:" becomes ":escalate")
+    # and "$" splits a word ("@spt-pod_$name" becomes "@spt-pod" and "name"). The question goes
+    # through the same function, so the two sides still match.
     return re.findall(r"[a-z0-9_#@:.%'-]*[a-z0-9]", text.lower())
 
 

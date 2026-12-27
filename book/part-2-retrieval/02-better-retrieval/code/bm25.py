@@ -25,6 +25,10 @@ B = 0.75   # how much a long chunk is marked down. The usual default.
 
 def words(text: str) -> list[str]:
     """Lowercase words. A string such as customer_log_requests or #spt_managers stays in one piece."""
+    # A word may hold _ # @ : . % ' - inside it but must end in a letter or digit, so "v2.3" and
+    # "@spt-pod" stay whole. The price: trailing marks are dropped (":escalate:" becomes ":escalate")
+    # and "$" splits a word ("@spt-pod_$name" becomes "@spt-pod" and "name"). The question goes
+    # through the same function, so the two sides still match.
     return re.findall(r"[a-z0-9_#@:.%'-]*[a-z0-9]", text.lower())
 
 
@@ -48,7 +52,7 @@ class Keyword:
     def scores(self, question: str) -> dict[int, float]:
         """A BM25 score for every chunk that shares at least one word with the question."""
         found: dict[int, float] = {}
-        for word in set(words(question)):
+        for word in set(words(question)):   # a word asked twice counts once, as in most BM25 code
             rarity = self.rarity(word)
             for position in self.holding.get(word, ()):
                 count = self.counts[position][word]
@@ -69,7 +73,7 @@ if __name__ == "__main__":
     question = " ".join(sys.argv[1:]) or 'What is the "customer_log_requests" ticket tag for?'
     index = Keyword(chunks())
     print(f"{len(index.chunks):,} chunks, {len(index.holding):,} different words, "
-          f"a typical chunk has {index.average:.0f}\n\n{question}\n")
+          f"the average chunk has {index.average:.0f}\n\n{question}\n")
     print("how rare each word of the question is (chunks that contain it, weight):")
     for word in sorted(set(words(question)), key=index.rarity, reverse=True):
         print(f"  {word:<24}{len(index.holding.get(word, ())):>6}{index.rarity(word):>7.2f}")

@@ -36,8 +36,12 @@ def fetch() -> int:
         # Names look like "handbook-<commit>-<hash>/content/handbook/support/x/y.md"
         if not member.isfile() or not member.name.endswith(".md"):
             continue
+        if FOLDER + "/" not in member.name:
+            continue
         relative = member.name.split(FOLDER + "/", 1)[1]
-        target = DATA / relative
+        target = (DATA / relative).resolve()
+        if not target.is_relative_to(DATA.resolve()):   # a name like "../../x" must not escape DATA
+            raise ValueError(f"refusing to write outside {DATA}: {member.name}")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(archive.extractfile(member).read())
         count += 1

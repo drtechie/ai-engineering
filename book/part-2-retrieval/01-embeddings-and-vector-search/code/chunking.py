@@ -142,17 +142,19 @@ def chunk_all(pages: list[Page], cut, **settings) -> list[Chunk]:
 if __name__ == "__main__":
     pages = load_pages()
     print(f"{'how the pages are cut':<28}{'chunks':>8}{'typical':>9}{'longest':>9}{'over the limit':>16}")
-    for name, cut, settings in [
-        ("whole page", whole_page, {}),
-        ("fixed, 512 tokens", fixed, {"size": 512}),
-        ("fixed, 500 tokens", fixed, {"size": 500}),
-        ("fixed, 256 tokens", fixed, {"size": 256}),
-        ("fixed, 128 tokens", fixed, {"size": 128}),
-        ("fixed, 256, overlap 64", fixed, {"size": 256, "overlap": 64}),
-        ("by heading, up to 256", by_heading, {"size": 256}),
+    for name, cut, with_heading, settings in [
+        ("whole page", whole_page, False, {}),
+        ("fixed, 512 tokens", fixed, False, {"size": 512}),
+        ("fixed, 500 tokens", fixed, False, {"size": 500}),
+        ("fixed, 256 tokens", fixed, False, {"size": 256}),
+        ("fixed, 128 tokens", fixed, False, {"size": 128}),
+        ("fixed, 256, overlap 64", fixed, False, {"size": 256, "overlap": 64}),
+        ("by heading, up to 256", by_heading, False, {"size": 256}),
+        ("by heading, heading added", by_heading, True, {"size": 256}),
     ]:
         chunks = chunk_all(pages, cut, **settings)
-        sizes = sorted(count_tokens(chunk.text) for chunk in chunks)
+        # Count what the model will read: with the heading in front, if we add it.
+        sizes = sorted(count_tokens(chunk.to_embed(with_heading)) for chunk in chunks)
         over = sum(size > MAX_TOKENS for size in sizes)
         print(f"{name:<28}{len(chunks):>8,}{sizes[len(sizes) // 2]:>9,}{sizes[-1]:>9,}{over:>16,}")
     print(f"\nThe model reads {MAX_TOKENS} tokens of a chunk. Anything after that is dropped without a warning.")

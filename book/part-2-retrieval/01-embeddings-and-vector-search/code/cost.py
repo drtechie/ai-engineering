@@ -24,5 +24,6 @@ for name, pages in [("handbook", 10_000), ("archive", 10_000_000)]:
     print(f"  tokens   {pages:,} × {TOKENS_PER_PAGE} = {tokens:,}")
     print(f"  chunks   {tokens:,} ÷ {CHUNK_TOKENS} = {chunks:,}")
     print(f"  price    {tokens / 1_000_000:,.0f} million × ${PRICE_PER_MILLION} = ${dollars:,.2f}")
-    print(f"  time     {tokens:,} ÷ {TOKENS_PER_MINUTE:,} a minute = {hours:,.1f} hours")
+    took = f"{hours:,.1f} hours" if hours >= 1 else f"{hours * 60:,.0f} minute{'s' if round(hours * 60) != 1 else ''}"
+    print(f"  time     {tokens:,} ÷ {TOKENS_PER_MINUTE:,} a minute = {took}")
     print(f"  vectors  {chunks:,} × {DIMENSIONS} × {BYTES_PER_NUMBER} bytes = {gigabytes:,.2f} GB\n")

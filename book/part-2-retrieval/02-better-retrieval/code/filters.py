@@ -30,7 +30,12 @@ def after(allowed, k: int = K):
 
 
 def before(allowed, k: int = K):
-    """Apply the filter inside each search, so that both rank only the allowed chunks. Then fuse."""
+    """Filter before fusing, so that both lists hold only allowed chunks. Then fuse.
+
+    This simulates filtering inside each search: both searches here rank every chunk exactly, and
+    we drop the others from the full ranking, which gives the same order. An approximate index
+    or a store that filters after its own top k would not; check how yours does it.
+    """
     keep = lambda order: [p for p in order if allowed(chunks()[p])]
     return lambda question: fuse(keep(by_meaning(question)), keep(by_words(question)))[:k]
 

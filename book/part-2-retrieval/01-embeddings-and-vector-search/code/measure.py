@@ -87,6 +87,9 @@ if __name__ == "__main__":
     for rank, item in zip(results[CHOSEN], QUESTIONS):
         if rank is None or rank > 10:
             scores = index.vectors @ embed([item.question])[0]
-            right = max(scores[i] for i, chunk in enumerate(index.chunks) if holds(chunk, item))
+            right = max((scores[i] for i, chunk in enumerate(index.chunks) if holds(chunk, item)), default=None)
+            if right is None:   # no chunk holds the answer whole: a cutting change can do this
+                print(f"  [{item.kind}] no chunk holds the answer: {item.question}")
+                continue
             print(f"  [{item.kind}] rank {rank}, score {right:.2f} against a top score of {scores.max():.2f}: "
                   f"{item.question}")

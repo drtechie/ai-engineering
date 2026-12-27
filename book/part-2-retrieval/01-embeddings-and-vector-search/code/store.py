@@ -32,26 +32,33 @@ def fingerprint(text: str) -> str:
 class Store:
     def __init__(self, model: str = embedding.MODEL):
         self.model = model
-        self.rows: dict[str, dict] = {}          # fingerprint of the embedded text -> its record
-        self.vectors: dict[str, np.ndarray] = {}
+        self.rows: dict[str, dict] = {}          # "page#start" -> its record, with the fingerprint of its text
+        self.vectors: dict[str, np.ndarray] = {} # fingerprint -> vector, so identical text is embedded once
 
     # keep up
     def sync(self, pages: list[Page]) -> tuple[int, int, int]:
-        """Make the store match the pages. Returns how many chunks were embedded, kept, removed."""
+        """Make the store match the pages. Returns how many chunks were embedded, kept, removed.
+
+        Rows are keyed by where the chunk is, so the same text on two pages is two rows.
+        Vectors are keyed by the text's fingerprint, so that text is embedded only once.
+        """
         wanted = {}
         for page in pages:
             for chunk in by_heading(page):
                 text = chunk.to_embed(with_heading=True)
-                wanted[fingerprint(text)] = {"page": chunk.page, "heading": chunk.heading, "text": text}
-        new = [key for key in wanted if key not in self.rows]
-        gone = [key for key in self.rows if key not in wanted]
+                wanted[f"{chunk.page}#{chunk.start}"] = {"page": chunk.page, "heading": chunk.heading,
+                                                         "text": text, "fingerprint": fingerprint(text)}
+        old = {(key, row["fingerprint"]) for key, row in self.rows.items()}
+        now = {(key, row["fingerprint"]) for key, row in wanted.items()}
+        texts = {row["fingerprint"]: row["text"] for row in wanted.values()}
+        new = [f for f in texts if f not in self.vectors]
         if new:
-            vectors = embedding.embed([wanted[key]["text"] for key in new], use_cache=False)
+            vectors = embedding.embed([texts[f] for f in new], use_cache=False)
             self.vectors.update(zip(new, vectors))
-        for key in gone:
-            del self.vectors[key]
+        for f in set(self.vectors) - set(texts):
+            del self.vectors[f]
         self.rows = wanted
-        return len(new), len(wanted) - len(new), len(gone)
+        return len(now - old), len(now & old), len(old - now)
 
     # filter, then search
     def search(self, question: str, k: int = 5, where=lambda row: True,
@@ -61,12 +68,14 @@ class Store:
         keys = [key for key, row in self.rows.items() if where(row)]
         if not keys:
             return []
-        scores = np.stack([self.vectors[key] for key in keys]) @ embedding.embed([question], name=model)[0]
+        scores = np.stack([self.vectors[self.rows[key]["fingerprint"]] for key in keys]) @ embedding.embed([question], name=model)[0]
         return [(float(scores[i]), self.rows[keys[i]]) for i in np.argsort(scores)[::-1][:k]]
 
     # remember
     def save(self, folder: Path) -> None:
-        keys = list(self.rows)
+        keys = list(self.vectors)
+        if not keys:
+            raise ValueError("the store is empty: sync some pages before saving")
         np.save(folder / "vectors.npy", np.stack([self.vectors[key] for key in keys]))
         (folder / "rows.json").write_text(json.dumps({"model": self.model, "keys": keys, "rows": self.rows}))
 
@@ -75,7 +84,10 @@ class Store:
         saved = json.loads((folder / "rows.json").read_text())
         store = cls(saved["model"])
         store.rows = saved["rows"]
-        store.vectors = dict(zip(saved["keys"], np.load(folder / "vectors.npy")))
+        vectors = np.load(folder / "vectors.npy")
+        if len(vectors) != len(saved["keys"]):
+            raise ValueError(f"{len(vectors)} vectors on disk for {len(saved['keys'])} keys: the files do not match")
+        store.vectors = dict(zip(saved["keys"], vectors))
         return store
 
 

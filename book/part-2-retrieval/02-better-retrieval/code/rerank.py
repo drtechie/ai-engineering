@@ -49,8 +49,12 @@ def saved(name: str) -> dict[str, float]:
 
 
 def keep(name: str) -> None:
+    """Save the scores: to a new file first, then swap it in, so a crash never leaves half a file."""
     CACHE.mkdir(parents=True, exist_ok=True)
-    (CACHE / f"rerank-{hashlib.sha256(name.encode()).hexdigest()[:12]}.json").write_text(json.dumps(saved(name)))
+    file = CACHE / f"rerank-{hashlib.sha256(name.encode()).hexdigest()[:12]}.json"
+    part = file.with_suffix(f".{os.getpid()}.part")
+    part.write_text(json.dumps(saved(name)))
+    os.replace(part, file)
 
 
 def scores(question: str, texts: list[str], name: str = SMALL, use_cache: bool = True) -> list[float]:
