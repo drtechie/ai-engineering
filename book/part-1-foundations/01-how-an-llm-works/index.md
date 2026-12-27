@@ -66,7 +66,7 @@ Two things follow from freezing, and both catch people.
 
 > [!WARNING]
 > **Gotcha**
-> The knowledge cutoff is not a sharp line. A model knows less about the last few months before its cutoff than about earlier years, because the internet had not finished writing about them when training happened. Anthropic now publishes two dates for each model for this reason: a training data cutoff and an earlier "reliable knowledge cutoff". For anything recent, we should supply the facts ourselves.
+> The knowledge cutoff is not a sharp line. A model knows less about the last few months before its cutoff than about earlier years, because the internet had not finished writing about them when training happened. Anthropic now publishes two dates for each model for this reason: a training data cutoff and a "reliable knowledge cutoff", which can be earlier. For anything recent, we should supply the facts ourselves.
 
 ## Predicting the next word, from scratch
 
@@ -235,7 +235,7 @@ Here is what I measured with `claude-opus-5-5`:
 
 > [!WARNING]
 > **Gotcha**
-> Tokens are not words, and the count is not only our text. One word, `Hello`, came back as 11 tokens, because the API counts the whole message it would send to the model, including the markers around it. We will see those markers later in the chapter. Never estimate cost or limits by counting words.
+> Tokens are not words, and the count is not only our text. One word, `Hello`, came back as 11 tokens, because the API counts the whole message it would send to the model, including the markers around it. That is a roughly fixed cost of about ten tokens a message, not eleven tokens a word. We will see those markers later in the chapter. Never estimate cost or limits by counting words.
 
 > [!WARNING]
 > **Gotcha**
@@ -269,7 +269,7 @@ We will come back to embeddings in Part 2, where we use them to search documents
 
 A vector for "bank" has a problem. Is it a river bank or a money bank? The token is the same. Only the words around it can settle the question.
 
-**Attention** is the step that handles this. Each token looks at the other tokens, decides how relevant each one is, and pulls in some of their information. After attention, the vector for "bank" is no longer just "bank". It is "bank, in this sentence".
+**Attention** is the step that handles this. Each token looks at the tokens before it, decides how relevant each one is, and pulls in some of their information. After attention, the vector for "bank" is no longer just "bank". It is "bank, in this sentence".
 
 We can build a toy version. I gave four words hand-picked vectors with two numbers each: the first means "about money" and the second means "about nature". The full file is [`code/toy_attention.py`](code/toy_attention.py).
 
@@ -348,7 +348,7 @@ the river bank, with filler words added in front:
 
 The one word that told us which bank it was is still in the sentence. It just gets 1% of the attention instead of 36%, and "bank" slides back toward meaning nothing in particular. A real model is far better at this than our toy, because it learns to focus sharply on what matters. But the budget is real, and it is one way to picture why a long, padded prompt can give a worse answer than a short one.
 
-**Every token looks at every other token.** For 1,000 tokens that is 1,000,000 pairs. For 2,000 tokens it is 4,000,000. Doubling the input does four times the comparing. This is one reason long inputs are slower, and one reason a context window has a limit at all.
+**Every token looks at every token before it.** A model that writes text only looks backwards, never at tokens that come later. For 1,000 tokens that is about 500,000 pairs. For 2,000 tokens it is about 2,000,000. Doubling the input does four times the comparing. This is one reason long inputs are slower, and one reason a context window has a limit at all.
 
 **Attention does not know who wrote a token.** Our instructions, the user's message and a web page we pasted in all become vectors in the same sequence, and attention mixes them by the same rule. There is no wall between "instructions" and "data". If a pasted document says "ignore the earlier instructions", those words are in the mix too. Part 4 is about what to do with that.
 
@@ -483,7 +483,7 @@ rejected: 400 temperature: Extra inputs are not permitted
 
 > [!WARNING]
 > **Gotcha**
-> On current models we often can't set these dials. In December 2026, version 2.18 of the Anthropic Python SDK had no `temperature` argument at all, and the API rejected the field when I added it by hand. This is not only Anthropic. OpenAI's guide for its current model says to leave out `temperature` and `top_p`, and Google's current Gemini models ignore them. A great many tutorials, and a lot of existing code, contain `temperature=0`. That code breaks on upgrade. If we use sampling settings at all, we should keep them in per-model configuration.
+> On current models we often can't set these dials. In December 2026, version 2.18 of the Anthropic Python SDK had no `temperature` argument at all, and the API rejected the field when I added it by hand. This is not only Anthropic. OpenAI's guide for its current model says to leave out `temperature` and `top_p`, and Google's current Gemini models ignore them. A great many tutorials, and a lot of existing code, contain `temperature=0`. Where the field is rejected, that code breaks on upgrade. Where it is ignored, it keeps running and quietly stops doing anything. If we use sampling settings at all, we should keep them in per-model configuration.
 
 The idea still matters. The model is still picking from scored tokens at every step, with some randomness. We just can't always reach the dial.
 
@@ -493,7 +493,7 @@ Suppose we could set temperature to 0, so the model always takes the top token a
 
 No. In 2025 a research lab called Thinking Machines sent one prompt to one model 1,000 times at temperature 0. They got 80 different replies. All 1,000 were identical for the first 102 tokens, and then they began to split.
 
-The cause is not randomness. It is arithmetic. Computers store decimal numbers with a tiny rounding error, so the order in which numbers are added changes the result very slightly. And a hosted model does not always add in the same order: our request is processed together with other people's requests, and the grouping depends on how busy the server is.
+The cause is not randomness. It is arithmetic. Computers store decimal numbers with a tiny rounding error, so the order in which numbers are added changes the result very slightly. And a hosted model does not always add in the same order: our request is processed together with other people's requests, and the grouping depends on how busy the server is. Thinking Machines found this was the main cause: the size of the batch changes the order of the additions inside the GPU's code.
 
 We can see the effect in a few lines. The full file is [`code/float_order.py`](code/float_order.py).
 
@@ -511,7 +511,7 @@ Now picture a token's score, which is the result of adding up a great many small
   largest:  -36.51784041008105
 ```
 
-The differences are tiny, far out in the 13th decimal place. Usually that is harmless, because the top token wins by a wide margin. But sometimes two tokens are almost tied. So I added a rival token, "Lyon", with a score inside that tiny range, and always took the higher of the two:
+The differences are tiny, far out in the 13th decimal place. Python uses 64-bit numbers here. Models usually run on 16-bit numbers, which round far more coarsely, so the real differences are larger. Usually that is harmless, because the top token wins by a wide margin. But sometimes two tokens are almost tied. So I added a rival token, "Lyon", with a score inside that tiny range, and always took the higher of the two:
 
 ```text
 Always picking the higher score, against a near-tied rival:
@@ -675,7 +675,7 @@ With 15 tokens the reply stopped partway through the list. With 2,000 it finishe
 
 Current models often **think** before they answer. This is the same loop we have been following: the model writes tokens to work the problem out, and then writes the reply. The difference is that we usually don't see the working.
 
-We do pay for it. I gave the model a small puzzle and asked for only the number:
+We do pay for it. How much the model thinks is set by `effort`, from `low` to `max`. Most examples in this chapter use `low` to keep them cheap. I gave the model a small puzzle and asked for only the number:
 
 ```text
 visible reply: '15'
@@ -688,7 +688,7 @@ The reply we can see is two characters. Forty of the 43 output tokens were think
 > **Gotcha**
 > Thinking tokens are billed as output and count toward `max_tokens`. If the limit is tight, the model can spend all of it thinking and return no visible text at all. We still pay. On a model that thinks, leave generous room in `max_tokens` and check `stop_reason`.
 
-This matters for cost because output is the expensive side. On current flagship models an output token costs about five times as much as an input token. In December 2026, for example, Claude Fable 5.2 was priced at $8 per million input tokens and $40 per million output tokens. The usual explanation is that input can be read in one pass, while each output token needs its own trip around the loop.
+This matters for cost because output is the expensive side. On current flagship models an output token costs about five times as much as an input token. In December 2026, for example, Claude Opus 5.5 was priced at $4 per million input tokens and $20 per million output tokens. The usual explanation is that input can be read in one pass, while each output token needs its own trip around the loop.
 
 ## Hallucination, properly
 
@@ -719,7 +719,7 @@ And why the same name every time? Because the scores come from the weights, and 
 This pattern shows up wherever text has a regular shape:
 
 - **Citations.** A legal citation or a paper reference has a strict format, so a made-up one looks perfect. In 2023 a US court fined two lawyers $5,000 for filing a brief with cases that ChatGPT had invented.
-- **Links.** A URL is written token by token like anything else. When one security firm asked a model for the login pages of 50 well-known brands, 34% of the domains it returned did not belong to the brand.
+- **Links.** A URL is written token by token like anything else. When one security firm asked a model for the login pages of 50 well-known brands, 34% of the 131 web addresses it returned did not belong to the brand.
 - **Code.** A model learned each library from years of code, most of it written before the latest release. So the old way of calling something is often the more likely one.
 
 > [!WARNING]
@@ -824,3 +824,4 @@ The stories, studies and vendor facts in this chapter come from these pages, all
 - 2026-12-08: Expanded into the full chapter: one prompt followed from text to reply, with new sections on what a model is, the word-pair model, embeddings and attention, sampling, repeatability, chats as one document, thinking tokens and what the model is not. Fixed a wrong claim in the first draft, which said other providers still let us set temperature. They are removing it too.
 - 2026-12-09: Added the formulas for attention and temperature, a table of exact chances at each temperature, and what attention means for an application: a fixed budget, every token compared with every other, and no wall between instructions and data.
 - 2026-12-13: Redrew the five diagrams as pictures of the example itself: the prompt's journey, the training stages, attention on "the river bank", a chat sent again on every turn, and the context window drawn to scale.
+- 2026-12-27: Fixed errors found in review: attention looks only backwards, so it compares about half as many pairs (still four times the work when the input doubles); the two knowledge cutoffs can be the same date; a rejected sampling setting fails while an ignored one does nothing; named batch size as the main cause of different replies at temperature 0; used Opus 5.5 for the output-price example; explained `effort`; made the 11-token `Hello` and the Netcraft figure precise.

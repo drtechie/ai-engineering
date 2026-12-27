@@ -118,7 +118,7 @@ would be a **feature** request, since the customer is asking for a bank integrat
 
 The model obeyed a sentence written by a customer. It even told us it knew better.
 
-Three tickets, three problems. But three tickets prove very little. Maybe we were unlucky. We need to run all 37, and more than once.
+Two tickets, three problems. But two tickets prove very little. Maybe we were unlucky. We need to run all 37, and more than once.
 
 ## Measuring a prompt, from scratch
 
@@ -154,6 +154,10 @@ The harness reports four numbers:
 | **right idea** | The first label word in the reply was the right one, even with other text around it. |
 | **well-formed** | The reply was one of the seven labels and nothing else. |
 | **stable** | For this share of tickets, all three runs gave the same reply. |
+
+The harness also warns when a reply stopped at `max_tokens`, because chapter 1 showed that a cut-off reply comes back with no error.
+
+"Right idea" is rough. It takes the first of our seven words that appears anywhere in the reply, so a reply that reasons out loud can be scored on an ordinary word such as "account" rather than the label it ends with. Treat it as a hint about what the model understood, not as a precise score.
 
 Here is the first prompt on all 37 tickets:
 
@@ -265,7 +269,7 @@ is talking about closing their account, which is a cancellation request.
 retention
 ```
 
-The label at the end is right. But the reply is no longer one word, so our application cannot use it.
+The label at the end is right. But the reply is no longer one word, so our application cannot use it. (The harness's rough "right idea" check scores this reply as `account`, the first label word in it.)
 
 Let's stop here and take in what happened. We made a change that every guide recommends. It did no harm on one model and real harm on another. Without the test set we would have shipped it, feeling good about our tidy tags. We will find the cause two sections from now, and it will not be the tags. First we need to be sure the drop is real.
 
@@ -289,7 +293,7 @@ $$\sqrt{\frac{0.79 \times 0.21}{37}} \approx 0.067$$
 
 That is about 7 points, which matches the wobble we saw. A common rule of thumb is to treat a difference as real only when it is bigger than about two standard errors. Here that is 13 points.
 
-This is a rough guide and no more. It treats every ticket as independent, and it stops working at exactly 0% or 100%. But it is enough to stop us fooling ourselves.
+This is a rough guide and no more. It treats every ticket as independent, and it stops working at exactly 0% or 100%. The 13 points belong to a score near 79%; near 95% the same rule gives about 7. And when two prompts run on the same tickets, comparing them ticket by ticket is sharper still. We keep to the simple rule here. But it is enough to stop us fooling ourselves.
 
 So the drop from 100% to 79% is real. But a difference between 95% and 100% on this test set is not something we can see. One ticket out of 37 is already 2.7 points.
 
@@ -344,7 +348,7 @@ But look at the whole picture for the small model.
 
 ![Correct labels on the small model by prompt version: v1 one line 0%, v2 clear 100%, v3 tags 79%, v4 examples 95%. The gap between v2 and v4 is smaller than the 13 points that count as a real difference](images/small-model.svg)
 
-The fourth prompt is not better than the second. It is 95% against 100%, which is inside the wobble, and it sends more than twice as many tokens on every single ticket. On this task, with these models, the plain clear prompt was already enough.
+The fourth prompt is not better than the second. It is 95% against 100%, which is inside the wobble, and its prompt is twice as long as the second's, so it sends far more tokens on every single ticket. On this task, with these models, the plain clear prompt was already enough.
 
 That will not always be so. Examples earn their place when the thing we want is hard to describe in words, such as a tone of voice or a house style. The point is that we now have a way to find out, instead of adding examples because a guide said to.
 
@@ -372,7 +376,7 @@ Chapter 1 tells us why it worked. The model writes one token at a time, and each
 
 Models now do this without being asked. We met **thinking tokens** in chapter 1: the model reasons in private before it writes the reply, and we pay for that reasoning as output tokens. The Claude models we are using decide for themselves, on each request, whether to think first.
 
-So I added one more number to the harness: how often the model chose to think. Then I ran the small model with thinking left to the model, with thinking switched off, and with the effort setting raised. The full file is [`code/thinking_experiment.py`](code/thinking_experiment.py).
+So I added one more number to the harness: how often the model chose to think. Then I ran the small model with thinking left to the model, with thinking switched off, and with the effort setting raised. Effort tells the model how much work to put in, from `low` to `max`: more effort means it thinks more often and for longer. The full file is [`code/thinking_experiment.py`](code/thinking_experiment.py).
 
 | Prompt | Thinking | Correct | Well-formed | Thought first | Output tokens per ticket |
 |---|---|---|---|---|---|
@@ -495,7 +499,7 @@ text so I can assign its label.
 
 This model noticed, which is good. But the reply is still a sentence where our code expects a label. What catches the bug is the check for a well-formed reply: if the answer is not one of our seven words, do not store it.
 
-**Lopsided examples.** I replaced the six balanced examples with five, four of them labeled `urgent`. The score went from 92% to 90% and the number of `urgent` answers did not rise. On this model and this task, the failure the older studies describe did not show up. That is a result too. It is one more reason to measure and not assume.
+**Lopsided examples.** I replaced the six balanced examples with five, four of them labeled `urgent`. With thinking switched off, v4 scored 92% with the balanced examples and 90% with the lopsided ones, and the number of `urgent` answers did not rise. On this model and this task, the failure the older studies describe did not show up. That is a result too. It is one more reason to measure and not assume.
 
 Three more failures cannot be shown with our tickets, but they are well documented.
 
@@ -560,9 +564,11 @@ Here is everything we measured on the small model, in one place.
 | v3, effort set to high | more thinking | 100% | 54 |
 | v5, thinking off | reasoning asked for in the prompt | 99% | 138 |
 
+The rows come from separate runs, so token counts differ a little from the tables above: the model does not write the same number of tokens twice.
+
 Two things stand out. The biggest step by far was the plainest one, from the first prompt to the second. And every step after that was a trade between accuracy, tokens and how predictable the reply is, which only the numbers could settle.
 
-There is also a result about money here. Once the prompt was clear, the small model matched the large one on these tickets. At the prices listed in December 2026, the small model costs one fortieth as much per token. A good prompt on a small model is often the cheapest improvement available.
+There is also a result about money here. Once the prompt was clear, the small model matched the large one on these tickets. At the prices listed in December 2026, the small model costs one fortieth as much per token, for prompts under 100,000 tokens. Above that, its price rises fivefold. A good prompt on a small model is often the cheapest improvement available.
 
 ## A real-world example
 
@@ -652,3 +658,4 @@ The stories, studies and vendor guidance in this chapter come from these pages, 
 
 - 2026-12-09: First published.
 - 2026-12-13: Redrew the three diagrams in the book's new figure style: the two parts of a prompt with a real ticket in it, the change-and-test loop, and the small model's scores with the 13-point wobble marked.
+- 2026-12-27: Fixed errors found in review: two tickets were shown, not three; v4's extra tokens were overstated as more than twice v3's; the lopsided-examples score is now labeled as a thinking-off run; noted that the scoreboard mixes runs, the small model's price rises above 100,000 tokens, and the 13-point rule depends on the score. The harness now checks `stop_reason`, says it reports four numbers, and documents how rough "right idea" is.

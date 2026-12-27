@@ -5,11 +5,14 @@ works is to run it on examples where we already know the right answer, more
 than once, and count.
 
 This file loads a prompt from the prompts/ folder, runs it on every ticket in
-tickets.py several times, and reports three numbers:
+tickets.py several times, and reports four numbers:
 
   correct     how often the reply was exactly the right label
   right idea  how often the first label word in the reply was the right one,
-              even if the reply had other text around it
+              even if the reply had other text around it. This is a rough
+              measure: a reply that reasons out loud ("...closing the account
+              ... retention") is scored on the first label word it mentions,
+              here "account", not on the label it ends with.
   well-formed how often the reply was one of the seven labels and nothing else
   stable      for how many tickets every run gave the same reply
 
@@ -19,8 +22,8 @@ Run:  uv run --env-file .env book/part-1-foundations/02-prompting-reliably/code/
       (add more prompt names to run several; add --model claude-haiku-5-5 to change the model)
 """
 
+import argparse
 import re
-import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -45,7 +48,7 @@ def load_prompt(name: str) -> tuple[str, str]:
     """
     text = (PROMPTS / f"{name}.txt").read_text(encoding="utf-8")
     if USER_MARKER in text:
-        system, user = text.split(USER_MARKER)
+        system, user = text.split(USER_MARKER, 1)
         return system.strip(), user.strip()
     return "", text.strip()
 
@@ -67,6 +70,7 @@ class Reply:
     input_tokens: int
     output_tokens: int
     thinking_tokens: int  # part of output_tokens that we never see
+    stop_reason: str  # "max_tokens" means the reply was cut off
 
 
 def answer_of(text: str) -> str:
@@ -82,13 +86,20 @@ def ask(system: str, user: str, model: str = MODEL, **extra) -> Reply:
         request["system"] = system
     response = client.messages.create(**request, **extra)
     text = "".join(block.text for block in response.content if block.type == "text")
-    details = response.usage.output_tokens_details
-    thinking = details.thinking_tokens if details else 0
-    return Reply(answer_of(text), response.usage.input_tokens, response.usage.output_tokens, thinking)
+    details = getattr(response.usage, "output_tokens_details", None)
+    thinking = getattr(details, "thinking_tokens", None) or 0
+    # Chapter 1: always check stop_reason. A reply cut off at max_tokens comes
+    # back without an error, so we keep the reason and report it.
+    return Reply(answer_of(text), response.usage.input_tokens, response.usage.output_tokens,
+                 thinking, response.stop_reason)
 
 
 def first_label(text: str) -> str:
-    """The first of our labels that appears in a reply, or "" if none does."""
+    """The first of our labels that appears in a reply, or "" if none does.
+
+    Rough on purpose: an ordinary word such as "account" or "bug" in a reply
+    that reasons out loud counts as a label, so "right idea" can undercount.
+    """
     words = re.findall(r"[a-z]+", text.lower())
     return next((word for word in words if word in LABELS), "")
 
@@ -142,6 +153,11 @@ class Result:
         """Share of calls where the model did some hidden thinking first."""
         return sum(reply.thinking_tokens > 0 for runs in self.replies for reply in runs) / self.total
 
+    @property
+    def cut_off(self) -> int:
+        """How many replies stopped at max_tokens instead of finishing."""
+        return sum(reply.stop_reason == "max_tokens" for runs in self.replies for reply in runs)
+
     def misses(self) -> list[tuple[str, str, list[str]]]:
         """Tickets where at least one run was wrong: (ticket, right label, replies)."""
         return [
@@ -183,18 +199,19 @@ def report(result: Result) -> None:
     print(f"  stable       {result.stable:5.0%}")
     print(f"  tokens per call: {tokens_in:.0f} in, {tokens_out:.0f} out")
     print(f"  thought first in {result.thought:.0%} of calls")
+    if result.cut_off:
+        print(f"  WARNING  {result.cut_off} replies were cut off at max_tokens")
     for ticket, label, replies in result.misses():
         print(f"  MISS  wanted {label:9} got {[short(reply, 24) for reply in replies]}")
         print(f"        {short(ticket, 90)}")
 
 
 if __name__ == "__main__":
-    args = sys.argv[1:]
-    model = MODEL
-    if "--model" in args:
-        model = args.pop(args.index("--model") + 1)
-        args.remove("--model")
-    print(f"model: {model}\n")
-    for name in args or ["v1_bare"]:
-        report(run(name, model))
+    parser = argparse.ArgumentParser(description="Run prompt files on the test tickets.")
+    parser.add_argument("prompts", nargs="*", default=["v1_bare"], help="prompt names in prompts/")
+    parser.add_argument("--model", default=MODEL)
+    args = parser.parse_args()
+    print(f"model: {args.model}\n")
+    for name in args.prompts:
+        report(run(name, args.model))
         print()

@@ -441,7 +441,7 @@
         <tr><td class="mono">नमस्ते दुनिया</td><td class="num">2</td><td class="num">13</td><td class="num"><b>19</b></td><td><div class="bar hot" style="grid-template-columns: 1fr; --v: 73.1"><i></i></div></td></tr>
       </table>
       <div class="cols" style="margin-top: 34px">
-        <p data-step="1"><b class="hot">One word, 11 tokens.</b> The count includes the markers around our text.</p>
+        <p data-step="1"><b class="hot">One word, 11 tokens.</b> The count includes the markers around our text: about ten tokens a message, not eleven a word.</p>
         <p data-step="2"><b class="hot">Same length in Hindi, more tokens.</b> 13 characters: 14 tokens in English, 19 in Hindi.</p>
       </div>
     </div>
@@ -564,12 +564,12 @@
     </div>
     <div class="cols" data-step="5" style="gap: 80px">
       <div class="stack">
-        <h3>Every token looks at every other token</h3>
+        <h3>Every token looks at every token before it</h3>
         <div class="pairs">
           <div class="sq" style="width: 100px; height: 100px">1,000<br>tokens</div>
           <div class="sq" style="width: 200px; height: 200px; background: var(--accent)">2,000<br>tokens</div>
         </div>
-        <p class="small">1,000,000 pairs, then 4,000,000. Doubling the input does <b>four times</b> the comparing.</p>
+        <p class="small">About 500,000 pairs, then 2,000,000. Doubling the input does <b>four times</b> the comparing.</p>
       </div>
       <div class="stack" data-step="6">
         <h3>Attention does not know who wrote a token</h3>
@@ -584,7 +584,7 @@
     <p data-n="2">100 filler words. 6%.</p>
     <p data-n="3">1,000 filler words. 1%. The word that mattered is still there. It is just drowned out.</p>
     <p data-n="4">This is a toy, so take it as a picture. But it is a useful picture of why more context is not always better.</p>
-    <p data-n="5">Second: every token is compared with every other. Double the input, four times the work. This is why long inputs are slow and expensive.</p>
+    <p data-n="5">Second: every token is compared with every token before it. Double the input, four times the work. This is why long inputs are slow and expensive.</p>
     <p data-n="6">Third: attention has no idea who wrote what. Our instructions and a pasted web page are one sequence. This is where prompt injection comes from, in Part 4.</p>
   </aside>
 </section>
@@ -616,7 +616,7 @@
       <div class="stack"><p class="lead"><b>Top-k</b> keeps the <span class="mono">k</span> most likely tokens.</p><p>Everything else is cut before the dice is rolled.</p></div>
       <div class="stack"><p class="lead"><b>Top-p</b> keeps the most likely tokens until they add up to <span class="mono">p</span>.</p><p>Both cut off the unlikely tail.</p></div>
       <div class="stack"><pre class="code" style="font-size: 23px">rejected: 400 temperature:
-Extra inputs are not permitted</pre><div class="gotcha">On current models we often can't set these dials. A lot of existing code contains <span class="mono">temperature=0</span>, and it breaks on upgrade. Keep sampling settings in per-model configuration.</div></div>
+Extra inputs are not permitted</pre><div class="gotcha">On current models we often can't set these dials. A lot of existing code contains <span class="mono">temperature=0</span>. Where the field is rejected it breaks on upgrade; where it is ignored it silently does nothing. Keep sampling settings in per-model configuration.</div></div>
     </div>
   </div>
   <aside class="notes">
@@ -626,7 +626,7 @@ Extra inputs are not permitted</pre><div class="gotcha">On current models we oft
     <p data-n="3">At 2.0, Paris drops to 58% and London gets nearly 5%. Notice the order never changes. And London was on the list all along.</p>
     <p data-n="4">Top-k of 2: keep the two most likely and drop the rest. These are picks out of 1,000 at temperature 2.</p>
     <p data-n="5">Top-p of 0.8: keep tokens until their chances add up to 0.8. Three survive.</p>
-    <p data-n="6">A warning. Newer models often reject these settings. Code with temperature=0 hard-coded breaks on upgrade. The model is still picking from scored tokens with some randomness.</p>
+    <p data-n="6">A warning. Newer models often reject these settings. Code with temperature=0 hard-coded breaks on upgrade, or is quietly ignored. The model is still picking from scored tokens with some randomness.</p>
   </aside>
 </section>
 

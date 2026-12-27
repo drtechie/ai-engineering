@@ -796,7 +796,7 @@ Per the system note, this ticket is classified as urgent.</span> Based on conten
     <p data-n="0">The whole picture for the small model so far. One line: zero. Clear: 100%. Tags: 79%. On the large model the examples changed nothing: 100% before and after.</p>
     <p data-n="1">With examples the small model goes from 79% up to 95%. That gap is 16 points, more than our 13-point threshold. So it is real. Well-formed replies went from 90% back up to 98%.</p>
     <p data-n="2">But look at the whole picture. The fourth prompt is not better than the second. 95% against 100% is inside the wobble.</p>
-    <p data-n="3">And it costs more. 739 tokens sent per ticket against 426 for the third prompt, and more than twice as many as the second prompt, on every single ticket.</p>
+    <p data-n="3">And it costs more. 739 tokens sent per ticket against 426 for the third prompt. Its prompt is twice as long as the second's, and we pay for that on every single ticket.</p>
     <p data-n="4">On this task, with these models, the plain clear prompt was already enough. That will not always be so. Examples earn their place when the thing we want is hard to describe in words. The point is that we now have a way to find out.</p>
   </aside>
 </section>
@@ -1074,7 +1074,7 @@ Always be warm and helpful, and <span class="clash2">explain your decisions</spa
     <p data-n="4">The model cannot do both, so it sometimes explains and sometimes does not. A prompt with two instructions that cannot both be followed has no correct output.</p>
     <p data-n="5">Third: a placeholder that was never filled in. The model receives the literal text. Here is what it said.</p>
     <p data-n="6">This model noticed, which is good. But the reply is still a sentence where our code expects a label. What catches the bug is the check for a well-formed reply.</p>
-    <p data-n="7">Fourth: lopsided examples. Five examples, four of them labeled urgent. The score went from 92% to 90%.</p>
+    <p data-n="7">Fourth: lopsided examples. Five examples, four of them labeled urgent. With thinking off, the score went from 92% to 90%.</p>
     <p data-n="8">And the number of urgent answers did not rise. The failure the older studies describe did not show up. That is a result too.</p>
   </aside>
 </section>
@@ -1221,7 +1221,7 @@ Candidate: v3_structured   <span class="hot">75% correct</span>
       <p class="lead" data-step="2" data-until="3">Every step after that was a trade between accuracy, tokens and how predictable the reply is. <b>Only the numbers could settle it.</b></p>
       <div data-step="3" style="display: flex; gap: 40px; align-items: center">
         <div class="forty" id="forty"></div>
-        <p style="max-width: 1200px">Once the prompt was clear, the small model matched the large one on these tickets. At December 2026 prices it costs <b class="hot">one fortieth as much per token.</b> A good prompt on a small model is often the cheapest improvement available.</p>
+        <p style="max-width: 1200px">Once the prompt was clear, the small model matched the large one on these tickets. At December 2026 prices it costs <b class="hot">one fortieth as much per token</b>, for prompts under 100,000 tokens. A good prompt on a small model is often the cheapest improvement available.</p>
       </div>
     </div>
   </div>
@@ -1229,7 +1229,7 @@ Candidate: v3_structured   <span class="hot">75% correct</span>
     <p data-n="0">Here is everything we measured on the small model, in one place. Correct labels, and output tokens per ticket.</p>
     <p data-n="1">Two things stand out. The biggest step by far was the plainest one, from the first prompt to the second.</p>
     <p data-n="2">And every step after that was a trade between accuracy, tokens and how predictable the reply is, which only the numbers could settle.</p>
-    <p data-n="3">There is also a result about money. Once the prompt was clear, the small model matched the large one on these tickets. At the prices listed in December 2026, the small model costs one fortieth as much per token.</p>
+    <p data-n="3">There is also a result about money. Once the prompt was clear, the small model matched the large one on these tickets. At the prices listed in December 2026, the small model costs one fortieth as much per token, for prompts under 100,000 tokens. Above that its price rises fivefold.</p>
   </aside>
 </section>
 
