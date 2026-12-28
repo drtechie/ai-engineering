@@ -1184,7 +1184,7 @@ def ch4_sequence() -> None:
 
 
 def ch4_data() -> None:
-    fig = Figure(700, 306, "The data model. A ticket has one record, any number of drafts and one row in the step log for each model call. "
+    fig = Figure(700, 306, "The data model. A ticket has one record, one or two drafts, and one row in the step log for each step: every model call, and the page. "
                            "The status column on the ticket and the key of ticket id plus step make a repeated job harmless")
     t = fig.table(1, 1, 200, "ticket", [("id", "from the help desk"), ("text", ""), ("received_at", ""), ("status", "see below")], accent=("status",), planned=True)
     r = fig.table(254, 1, 200, "record", [("ticket_id", "key"), ("label", "one of 7"), ("summary", ""), ("refund_requested", ""), ("refund_amount", "or null"), ("invoice_numbers", ""), ("happened_on", "or null")])

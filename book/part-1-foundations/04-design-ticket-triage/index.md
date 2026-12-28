@@ -39,7 +39,7 @@ def route(record: dict | None) -> str:
 
 **Policy text.** Two to five sentences per label, such as "Only an agent can approve a refund, after checking the charge in the billing system." This is everything the model knows about the company. A real handbook would not fit, and Part 2 replaces this box with a search.
 
-**Step log.** One row per model call, plus what the agent finally sent.
+**Step log.** One row per step: each model call, and the page to the on-call engineer.
 
 The two workers both follow the same pattern: *the model writes, plain code checks, and only a checked result moves on.* The model never touches the queue, the help desk or the billing system. The worst it can do is write a bad draft.
 
@@ -86,9 +86,9 @@ It states a policy that exists, with its condition, and it does not explain why 
 
 ## The data model
 
-![The data model. A ticket has one record, any number of drafts and one row in the step log for each model call. The status column on the ticket and the key of ticket id plus step make a repeated job harmless](images/data-model.svg)
+![The data model. A ticket has one record, one or two drafts, and one row in the step log for each step: every model call, and the page. The status column on the ticket and the key of ticket id plus step make a repeated job harmless](images/data-model.svg)
 
-**Jobs run twice.** Queues deliver a message again when a worker crashes halfway. So before each step, the worker looks for its row in `step_log` by ticket, step and attempt. If the row is there, the step is skipped. Without this, a retry pages the engineer twice.
+**Jobs run twice.** Queues deliver a message again when a worker crashes halfway. So before each step, the worker looks for its row in `step_log` by ticket, step and attempt. If the row is there, the step is skipped. Without this, a retry pages the engineer twice. One gap is left: the worker can crash after it sends the page and before it writes the row. A second page is better than none, so we accept that.
 
 **`sent_text` is the most valuable column here.** The difference between the draft and what the agent sent is a free example of a wrong draft, corrected by someone who knows the job. Part 4 builds a test set from it.
 
@@ -104,7 +104,7 @@ Tickets contain card numbers and home addresses, because people type them in. De
 
 **Chosen:** two. The page does not wait for the draft. A bad draft can be redone alone. Each step can have its own model and prompt. And the drafter is given one policy, not all six.
 
-I expected one call to be cheaper. It was not: $562 a month against $452, because every ticket had to carry the policies for all labels.
+I expected one call to be cheaper. It was not. When I ran both on the same tickets, one call came to $562 a month and two came to $452, because every ticket had to carry the policies for all labels.
 
 **What would change it:** a service that only labels, or a provider with very high latency per call.
 
@@ -191,7 +191,7 @@ total                                                               $460 a month
 workers    116 a minute × 1.9 s    = 4 triage calls running at once, so 5 workers
 ```
 
-The peak of five times the average is a guess. The per-minute limits are far away, but the provider's first paid tier stops at $500 a month, and $460 sits just under it. Check the monthly cap before launch, because no retry gets past that one.
+The total is a little above the $452 from earlier because it uses the token counts of a different run. The peak of five times the average is a guess. The per-minute limits are far away, but the provider's first paid tier stops at $500 a month, and $460 sits just under it. Check the monthly cap before launch, because no retry gets past that one.
 
 Now compare with the people. At three minutes a ticket, which is also a guess, a million tickets are 50,000 hours of work a month. The model bill hardly matters. What matters is whether the drafts save time, and what one bad reply costs.
 
