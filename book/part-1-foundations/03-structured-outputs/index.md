@@ -4,7 +4,7 @@ A model writes text. Your program needs data: a label it can switch on, a number
 
 ![From text to data your code can trust. The ticket goes to the model together with a prompt that says what the fields mean and a schema that says what is allowed. Your code then checks the reply three times: did it finish, does it have the right shape, and could the values be true here. A record that passes is safe to use. If a check fails, the model is told what was wrong and asked again, at most three tries, and after that a person reads the ticket](images/pipeline.svg)
 
-The **schema** makes the shape certain. It says nothing about whether the values are true, and that is where the work is. In this chapter we build the picture from left to right.
+The **schema** makes the shape certain. It says nothing about whether the values are true, and that is where the work is. In this chapter we build the picture from left to right. One failure skips the second try: a reply that was cut off or refused goes straight to a person, because asking again would not help.
 
 We stay with Tallybook, the invoicing app from chapter 2. There, each support ticket got a label. Now we want a whole record, because chapter 4 builds a service that acts on it.
 
