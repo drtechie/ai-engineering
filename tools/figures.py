@@ -1278,7 +1278,7 @@ def ch5_flows() -> None:
                            "numbers, and chunks and vectors are stored. Searching: the same model turns the question into 384 numbers, the "
                            "stored vectors are compared with it, and the five closest chunks are returned with their pages")
     fig.zone(1, 1, 698, 110, "Indexing", note="once, and again when a page changes")
-    top = row(fig, 38, [("Pages", ["311 Markdown files"], PAGE), ("Cut into chunks", ["4,308 pieces"], {}),
+    top = row(fig, 38, [("Pages", ["311 Markdown files"], PAGE), ("Cut into chunks", ["about 4,300 pieces"], {}),
                         ("Embedding model", ["text to 384 numbers"], MODEL), ("Store", ["text, page, vector"], STORE)], x=16, right=684, h=56)
     fig.zone(1, 142, 698, 116, "Searching", note="for each question, about 3 ms on a laptop")
     low = row(fig, 184, [("Question", ["plain words"], PAGE), ("Embedding model", ["the same one"], {"kind": "model", "accent": True}),
@@ -1410,7 +1410,7 @@ def ch5_buckets() -> None:
 def ch5_grow() -> None:
     fig = Figure(700, 226, "What to store vectors in, by size. Up to about 100,000 chunks: a matrix in memory, 3 milliseconds a search. When "
                            "documents change, many users read or you need filters: Postgres with pgvector, exact search. When exact search is "
-                           "too slow, from about a million chunks: add an approximate index such as HNSW and measure what it misses")
+                           "too slow, at tens of millions of chunks: add an approximate index such as HNSW and measure what it misses")
     cards = [(1, "Matrix in memory", "numpy", {}, ["100,000 chunks: 154 MB,", "3 ms a search", "", "a tool, a prototype, a batch job"]),
              (242, "Database, exact", "Postgres + pgvector", STORE, ["1 million chunks: 1.5 GB,", "30 ms a scan on one laptop", "", "updates, filters, many users"]),
              (483, "Database + index", "HNSW", {"kind": "store", "accent": True}, ["tens of millions of chunks", "", "", "fast, and it can miss results"])]
@@ -1632,7 +1632,7 @@ def ch7_prompt() -> None:
     fig.text(1, 108, "user", size=12, fill=GREY)
     part(115, 134, "Excerpts", ["different for every question", "chosen by the search", "the only part that can be", "wrong without an error"],
          ['<excerpt number="1" from="Feedback and Complaints > Refunds">', "...", "</excerpt>",
-          '<excerpt number="2" from="How to move the ticket forward">', "Do not:", "- Promise a refund or cancellation.", "</excerpt>"], accent=True)
+          '<excerpt number="5" from="[...] > Recent purchase or [...]">', "[...] Do not promise that a refund will be", "approved. [...]", "</excerpt>"], accent=True)
     part(258, 34, "Question", ["last, after the excerpts"], ["Question: Can I promise a customer a refund?"])
     fig.save(CH7 / "prompt.svg")
 
@@ -1691,14 +1691,14 @@ def ch7_grounded() -> None:
 def ch7_cite() -> None:
     fig = Figure(700, 206, "Step 5, checked citations. The model returns the number of an excerpt and a quote copied from it. Plain "
                            "code looks for the quote in that excerpt. If it is there, the user sees the answer with the quoted "
-                           "sentence and a link. If it is not, the user sees that no answer was found")
+                           "sentence and a link. If it is not, the user is told that the handbook does not say")
     p = fig.node(1, 40, 84, 78, "Prompt", "excerpts", "1 to 20")
     m = fig.node(112, 40, 70, 78, "Model", kind="model")
-    r = fig.node(210, 27, 168, 104, "Reply", "found: true", "source: 4", "quote: \u201cPromise a refund\u2026\u201d", "answer: \u201cNo\u2026\u201d", kind="page")
-    d = fig.diamond(468, 79, 128, 86, "quote in", "excerpt 4?", accent=True)
+    r = fig.node(210, 27, 168, 104, "Reply", "found: true", "source: 5", "quote: \u201cDo not promise\u2026\u201d", "answer: \u201cNo\u2026\u201d", kind="page")
+    d = fig.diamond(468, 79, 128, 86, "quote in", "excerpt 5?", accent=True)
     a = fig.node(570, 40, 129, 78, "Answer", "+ the sentence", "+ a link to its page", kind="page")
     fig.link(p, m), fig.link(m, r), fig.link(r, d), fig.link(d, a, "yes", at=(541, 72))
-    no = fig.node(388, 156, 160, 34, "\u201cNo answer found\u201d", accent=True)
+    no = fig.node(388, 156, 160, 34, "\u201cNot in the handbook\u201d", accent=True)
     fig.link(d, no, "no", out="b", into="t", accent=True)
     fig.wire([(43, 120), (43, 146), (416, 146), (416, 106)], "the excerpts we sent, so the check needs no model", dash=True, side="below", at=(58, 162))
     fig.save(CH7 / "step-cite.svg")
@@ -1972,7 +1972,7 @@ def ch8_failures() -> None:
              ("Scope: look-up", "Name matches forty contracts", "ask \u201cwhich one?\u201d and list them", True),
              ("Search", "Index is down", "say so. Never answer from the model's memory", True),
              ("Model", "Slow, down, or reply cut off", "retry once, then list the excerpts found", True),
-             ("Check", "Quote is not in the excerpt", "the fixed refusal, and a line in the log", False),
+             ("Check", "Quote is not in the excerpt", "the fixed refusal", False),
              ("Answer", "Pasted into a shared chat", "outside our control: cache per person only", True)]
     fig = Figure(700, 42 + 48 * len(steps), "Where each step can fail and what happens then. " +
                  ". ".join(f"{s}: {f}; {r}" for s, f, r, _ in steps))

@@ -192,7 +192,7 @@ I did not build the router that tells the two kinds apart. Letting a model query
 
 ## How it fails
 
-![Where each step can fail and what happens then. Filing: scan is unreadable; flag it and list it for a person. Permission copy: asker has just changed teams; ask the source again for the document quoted. Look-up: name matches no contract; search everything the asker may read. Look-up: name matches forty contracts; ask which one. Search: index is down; say so. Model: slow, down, or reply cut off; retry once, then list the excerpts found. Check: quote is not in the excerpt; the fixed refusal and a line in the log. Answer: pasted into a shared chat; outside our control, cache per person only](images/failures.svg)
+![Where each step can fail and what happens then. Filing: scan is unreadable; flag it and list it for a person. Permission copy: asker has just changed teams; ask the source again for the document quoted. Look-up: name matches no contract; search everything the asker may read. Look-up: name matches forty contracts; ask which one. Search: index is down; say so. Model: slow, down, or reply cut off; retry once, then list the excerpts found. Check: quote is not in the excerpt; the fixed refusal. Answer: pasted into a shared chat; outside our control, cache per person only](images/failures.svg)
 
 Four of these deserve more than a row.
 
@@ -226,7 +226,7 @@ The models are cheap. If an answer saves ten minutes of opening PDFs, which is m
 
 ## How good was it?
 
-On 214 questions about contracts that I had not used while building it, asked by people allowed to read them, the slice answered 69% correctly, declined 19%, and got 13% wrong. Asked by people who were *not* allowed, it refused or found nothing every time.
+On 214 questions about contracts that I had not used while building it, asked by people allowed to read them, the slice answered 69% correctly, declined 19%, and got 13% wrong (rounded, so they add up to 101). Asked by people who were *not* allowed, it refused or found nothing every time.
 
 Treat the 13% with care. A model did the grading, some of the "wrong" answers quoted the right clause, and no lawyer looked at any of them. Before a real launch, people who read contracts for a living have to grade a few hundred answers. Part 4 covers how to use their time well.
 

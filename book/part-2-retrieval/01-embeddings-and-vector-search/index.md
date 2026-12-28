@@ -115,7 +115,7 @@ Our `Index` is rebuilt on every run. Real documents change every day, so you nee
 
 ![Inside a vector store. Each row holds an id, the page, the text, a fingerprint of the text, the vector and the name of the model that made it. When pages change, every chunk's fingerprint is compared with the store. Same: keep the row. New: embed it and write it. No longer on the page: delete the row](images/store.svg)
 
-**It keeps up with changes.** Every chunk's text is hashed. On each sync, a chunk with a known hash is left alone, a new one is embedded, and a row whose chunk is gone is deleted. Editing one page of 592 chunks looks like this:
+**It keeps up with changes.** Every chunk's text is hashed. On each sync, a chunk with a known hash is left alone, a new one is embedded, and a row whose chunk is gone is deleted. Here is one folder of the handbook, 592 chunks, with one page edited and then deleted:
 
 ```text
 first sync (embedded, kept, removed): (592, 0, 0)
@@ -173,7 +173,7 @@ With no index on `embedding`, Postgres compares the question with every row that
 
 ## When it grows
 
-![What to store vectors in, by size. Up to about 100,000 chunks: a matrix in memory, 3 milliseconds a search. When documents change, many users read or you need filters: Postgres with pgvector, exact search. When exact search is too slow, from about a million chunks: add an approximate index such as HNSW and measure what it misses](images/grow.svg)
+![What to store vectors in, by size. Up to about 100,000 chunks: a matrix in memory, 3 milliseconds a search. When documents change, many users read or you need filters: Postgres with pgvector, exact search. When exact search is too slow, at tens of millions of chunks: add an approximate index such as HNSW and measure what it misses](images/grow.svg)
 
 Comparing with every vector sounds wasteful, and most tutorials send you straight to a vector database with a special index. Measure first. On my laptop, comparing a question with 100,000 vectors takes 3 milliseconds, about as long as embedding the question. A handbook 20 times the size of ours would still fit in the first box.
 

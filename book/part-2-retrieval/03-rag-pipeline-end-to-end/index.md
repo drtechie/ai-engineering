@@ -170,7 +170,7 @@ When `found` is false, do not show an empty screen. Say that the handbook does n
 
 **Add:** a **citation**. The other two fields in that record are for this. `source` is the number of an excerpt, and `quote` is a sentence copied from it. Our code then checks that the quote really is in that excerpt, and shows it to the user with a link to the page.
 
-![Step 5, checked citations. The model returns the number of an excerpt and a quote copied from it. Plain code looks for the quote in that excerpt. If it is there, the user sees the answer with the quoted sentence and a link. If it is not, the user sees that no answer was found](images/step-cite.svg)
+![Step 5, checked citations. The model returns the number of an excerpt and a quote copied from it. Plain code looks for the quote in that excerpt. If it is there, the user sees the answer with the quoted sentence and a link. If it is not, the user is told that the handbook does not say](images/step-cite.svg)
 
 The check is a string match that ignores spacing. This version is from [chapter 8's service](../04-design-policy-archive-qa/code/answering.py):
 
