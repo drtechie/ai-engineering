@@ -1452,82 +1452,238 @@ def ch7_production() -> None:
 CH8 = ROOT / "book" / "part-2-retrieval" / "04-design-policy-archive-qa" / "images"
 
 
-def ch8_architecture() -> None:
-    fig = Figure(640, 560, "The design in two parts. Filing, once for each document: a small model writes a "
-                           "register entry with the title, the parties and the date; the document is cut into chunks, "
-                           "the register line is put in front of each, and the chunks go into two indexes. "
-                           "Answering, for each question: find out which documents the asker may read; look up "
-                           "the document the question names in the register, and refuse if the asker may not "
-                           "read it; search only inside the documents that are allowed, in force and named; send "
-                           "20 excerpts to a small model; check the reply; show the answer with its quote and source")
-    fig.text(0, 14, "Filing", weight=600)
-    fig.text(52, 14, "once for each document, and again when it changes", size=SMALL, fill=GREY)
-    x = 0
-    steps = [("a document", "contract or policy"), ("register entry", "a small model writes"), ("chunks", "register line"),
-             ("two indexes", "by meaning,")]
-    second = ["", "title, parties, date", "in front of each", "by words"]
-    for i, (label, note) in enumerate(steps):
-        w = max(text_width(label, SIZE, 600), text_width(note, SMALL), text_width(second[i], SMALL)) + 24
-        fig.rect(x + 0.75, 28, w, 62, fill=FILL if i else WHITE)
-        fig.text(x + w / 2, 48, label, weight=600, anchor="middle")
-        fig.text(x + w / 2, 66, note, size=SMALL, fill=GREY, anchor="middle")
-        fig.text(x + w / 2, 82, second[i], size=SMALL, fill=GREY, anchor="middle")
-        x += w
-        if i < len(steps) - 1:
-            fig.arrow(x + 4, 59, x + 24, 59, stroke=GREY, sw=1)
-            x += 28
-
-    fig.text(0, 132, "Answering", weight=600)
-    fig.text(84, 132, "for each question", size=SMALL, fill=GREY)
-    w, cx, side = 392, 196, 424
-
-    def note(y, *rows, color=GREY):
-        fig.arrow(w + 4, y, side - 6, y, stroke=color, sw=1)
-        fig.lines(side, y - 4 if len(rows) > 1 else y + 4.5, rows, size=SMALL, fill=color)
-
-    def step(y, name, about, fill=FILL, stroke=INK, color=INK):
-        fig.rect(0.75, y, w, 48, fill=fill, stroke=stroke)
-        fig.text(14, y + 20, name, weight=600, fill=color)
-        fig.text(14, y + 38, about, size=SMALL, fill=GREY if color == INK else color)
-
-    rows = [
-        ("1. Who is asking?", "the documents this person may read", WHITE, INK, None),
-        ("2. Look up the document the question names", "in the register, by the names of the parties", FILL, INK,
-         ("named, but off limits:", "a fixed sentence, no search")),
-        ("3. Search inside what is left", "allowed, in force, named: first 20 chunks", WHITE, ACCENT,
-         ("the search never sees", "anything else")),
-        ("4. Answer from the excerpts", "small model: found, source, quote, answer", FILL, INK, None),
-        ("5. Check the reply", "is the quote in the excerpt? from the named document?", WHITE, INK,
-         ("fails: the same fixed", "sentence as a refusal")),
-        ("6. Show the answer, its quote and its source", "and write one line to the log", WHITE, INK, None),
-    ]
-    y = 146
-    for i, (name, about, fill, stroke, aside) in enumerate(rows):
-        step(y, name, about, fill=fill, stroke=stroke, color=stroke)
-        if aside:
-            note(y + 24, *aside, color=ACCENT if stroke == ACCENT else GREY)
-        if i < len(rows) - 1:
-            fig.arrow(cx, y + 48, cx, y + 68, stroke=GREY, sw=1)
-        y += 70
-    fig.save(CH8 / "architecture.svg")
+def ch8_context() -> None:
+    fig = Figure(700, 290, "The archive assistant and what surrounds it. Lawyers, buyers, sales and finance ask questions in a web app. The "
+                           "assistant reads documents from the contract store and the policy wiki, gets the asker's identity and "
+                           "permissions from the company's login system, and calls an embedding model and a small language model")
+    people = fig.node(1, 128, 132, 62, "3,000 staff", "legal, buying,", "sales, finance", kind="person")
+    core = fig.node(262, 112, 176, 94, "Archive assistant", "20,000 questions a day", "answers with a quote", "and a source", accent=True)
+    docs = fig.node(248, 8, 96, 48, "Contracts", "400,000", kind="outside")
+    wiki = fig.node(360, 8, 96, 48, "Policies", "edited weekly", kind="outside")
+    login = fig.node(270, 252, 160, 36, "Login + permissions", kind="outside")
+    emb = fig.node(560, 100, 139, 48, "Embedding model", "text to vector", kind="model")
+    llm = fig.node(560, 170, 139, 48, "Small model", "files and answers", kind="model")
+    fig.link(people, core, "question", ashift=-9, shift=-9)
+    fig.link(core, people, "answer, or \u201cno\u201d", out="l", into="r", ashift=12, shift=12, side="below")
+    fig.link(docs, core, out="b", into="t", shift=-54), fig.link(wiki, core, out="b", into="t", shift=58)
+    fig.text(core.x + 90, 88, "new and changed", size=12, fill=GREY, anchor="middle")
+    fig.link(login, core, "who is this, what may they read?", out="t", into="b")
+    fig.link(core, emb, out="r", into="l", both=True, ashift=-20, mid=500), fig.link(core, llm, out="r", into="l", both=True, ashift=20, mid=500)
+    fig.save(CH8 / "context.svg")
 
 
-def ch8_results() -> None:
-    fig = Figure(640, 284, "Two charts. On the 225 tuning questions about contracts, the right clause is among the "
-                           "20 excerpts 39% of the time with chapter 6's hybrid search as it was, 88% with the register "
-                           "line in front of every chunk, and 89% when the contract is also looked up first. On 230 "
-                           "questions about handbook rules that changed, the answer gives the old rule 29% of the "
-                           "time with both copies in the index, 16% when each excerpt shows its date, and 11% "
-                           "when only the current copy is searched")
-    bar_chart(fig, "The right clause is among the 20 excerpts (225 questions about contracts)",
-              [("search as it was", 39), ("register line on chunks", 88), ("and look up first", 89)], left=170, unit=3.9)
-    ys = bar_chart(fig, "The answer gives the old rule (230 questions about rules that changed in a year)",
-                   [("both copies indexed", 29), ("each excerpt dated", 16), ("current copy only", 11)],
-                   left=170, unit=3.9, top=176)
-    y = ys["both copies indexed"]
-    fig.rect(170, y, 29 * 3.9, 16, fill=ACCENT, stroke=None)
-    fig.text(170 + 29 * 3.9 + 12, y + 12.5, "nothing tells the copies apart", size=SMALL, fill=ACCENT, weight=600)
-    fig.save(CH8 / "results.svg")
+def ch8_components() -> None:
+    fig = Figure(700, 560, "The components. Filing side: document sources feed a queue, a filing worker reads each document, writes a "
+                           "row in the register and chunks in the index. A permission sync copies readers into the register. Answering "
+                           "side: the web app calls the answer service, which asks the register who may read what and which contract is "
+                           "named, searches the index inside that set, calls the small model, checks the reply and writes a log line")
+    fig.zone(1, 1, 698, 176, "Filing", note="in the background, minutes")
+    src = fig.node(14, 40, 104, 48, "Contracts,\npolicies", kind="outside")
+    q = fig.node(150, 40, 104, 48, "File queue", "changed", kind="queue", planned=True)
+    wk = fig.node(288, 32, 128, 64, "Filing worker", "text, register", "row, chunks")
+    sm = fig.node(466, 28, 100, 34, "Small model", kind="model")
+    em = fig.node(466, 72, 100, 34, "Embeddings", kind="model")
+    acl = fig.node(14, 120, 104, 42, "Permissions", "HR, login", kind="outside")
+    sync = fig.node(150, 120, 104, 42, "ACL sync", planned=True)
+    fig.link(src, q), fig.link(q, wk)
+    fig.link(wk, sm, shift=0, ashift=-8, mid=441), fig.link(wk, em, ashift=8, mid=441), fig.link(acl, sync)
+    fig.zone(1, 196, 698, 104, "Stores")
+    fig.text(690, 213, "one Postgres to start", size=12, fill=GREY, anchor="end")
+    reg = fig.node(150, 226, 200, 62, "Register", "one row per document:", "parties, date, readers, in force", kind="store", accent=True)
+    idx = fig.node(436, 226, 200, 62, "Index", "chunks, vectors, keywords", "each with its document id", kind="store")
+    fig.link(sync, reg, out="b", into="t", shift=-48)
+    fig.link(wk, reg, out="b", into="t", ashift=-20, shift=40, mid=186), fig.link(wk, idx, out="b", into="t", ashift=20, mid=186)
+    fig.zone(1, 320, 698, 206, "Answering")
+    fig.text(690, 337, "target: under 5 s", size=12, fill=GREY, anchor="end")
+    app = fig.node(14, 392, 82, 52, "Web app", "logged in", kind="outside")
+    a = fig.node(136, 392, 112, 52, "1. Scope", "who, which", accent=True)
+    b = fig.node(290, 392, 112, 52, "2. Search", "inside the scope")
+    c = fig.node(444, 392, 100, 52, "3. Answer", "small model", kind="model")
+    d = fig.node(586, 392, 100, 52, "4. Check", "quote, source")
+    fig.link(app, a), fig.link(a, b), fig.link(b, c), fig.link(c, d)
+    fig.link(reg, a, "readers, names", out="b", into="t", ashift=-40, mid=350, at=(218, 340), accent=True)
+    fig.link(idx, b, "20 chunks", out="b", into="t", mid=350, at=(400, 344))
+    fig.wire([(a.x + 56, 446), (a.x + 56, 474), (76, 474), (76, 446)], stroke=ACCENT)
+    fig.text(200, 478, "may not read it: refuse here, before any search", size=12, fill=ACCENT)
+    fig.wire([(d.x + 34, 446), (d.x + 34, 502), (36, 502), (36, 446)])
+    fig.text(200, 496, "answer + quote + source, or the same fixed refusal", size=12, fill=GREY)
+    log = fig.node(652, 468, 40, 34, "Log", planned=True)
+    fig.link(d, log, out="b", into="t", ashift=36, dash=True)
+    fig.key(542, "our code", "model call", "store", "outside system", "not built here")
+    fig.save(CH8 / "components.svg")
+
+
+def ch8_filing() -> None:
+    fig = Figure(700, 250, "Filing one contract. The text is extracted and checked. A small model reads the beginning and the end and fills "
+                           "in title, parties and date. The contract is cut into about 54 chunks. The register line is put in front of "
+                           "every chunk, and each is embedded and stored")
+    p, t, m, r = row(fig, 1, [("Contract", ["PDF"], PAGE), ("Extract text", ["unreadable? flag it"], {"planned": True}),
+                              ("Small model", ["reads the first 5,000", "and last 1,500 characters"], MODEL),
+                              ("Register row", ["title, parties, date"], {"kind": "store"})], right=699, h=66)
+    c = fig.node(118, 112, 146, 46, "Cut into chunks", "about 54 a contract")
+    fig.link(t, c, out="b", into="t", ashift=c.x + 73 - t.x - t.w / 2)
+    fig.rect(300, 102, 268, 88, fill=WHITE)
+    fig.text(311, 121, "Distributor Agreement between Electric", size=12, fill=ACCENT, weight=500)
+    fig.text(311, 137, "City Corp. and Electric City of Illinois...", size=12, fill=ACCENT, weight=500)
+    fig.text(311, 160, "6.9 Governing Law. This Agreement is", size=12)
+    fig.text(311, 176, "to be construed according to the laws...", size=12)
+    fig.wire([(266, 135), (298, 135)])
+    fig.wire([(r.x + r.w / 2, 69), (r.x + r.w / 2, 86), (434, 86), (434, 100)], "the row, as one line", stroke=ACCENT, at=(446, 81))
+    e = fig.node(604, 112, 95, 46, "Embed", kind="model")
+    fig.wire([(570, 135), (602, 135)])
+    i = fig.node(576, 196, 123, 50, "Index", "vector + keywords", kind="store")
+    fig.link(e, i, out="b", into="t", ashift=0, shift=e.x + e.w / 2 - i.x - i.w / 2)
+    fig.text(300, 212, "now every chunk says whose it is", size=12, fill=ACCENT)
+    fig.save(CH8 / "filing.svg")
+
+
+def ch8_sequence() -> None:
+    fig = Figure(700, 490, "One question, in order. The web app sends the question with the asker's login. The service asks the register "
+                           "which documents this person may read and which contract the question names. It searches the index inside that "
+                           "one contract, sends 20 excerpts to the small model, checks that the quote is in the excerpt and from the right "
+                           "contract, and returns the answer. The search takes 0.05 seconds and the model 1.4")
+    actors = [(42, "Asker", "outside"), (168, "Answer\nservice", "service"), (306, "Register", "store"), (438, "Index", "store"), (568, "Small\nmodel", "model")]
+    fig.text(698, 22, "time", size=12, fill=GREY, anchor="end")
+    end = fig.lanes(1, actors, [
+        (0, 1, "question + login", {}),
+        (1, 2, "readable by supply?", {"time": "est. 5 ms"}),
+        (2, 1, "135 contracts", {"dash": True}),
+        (1, 2, "names \u201cElectric City\u201d?", {}),
+        (2, 1, "1 contract", {"dash": True}),
+        ("note", 1, "in both sets? if not, refuse now", {"accent": True, "center": False}),
+        (1, 3, "search inside that 1 contract", {"accent": True, "time": "0.05 s"}),
+        (3, 1, "20 chunks", {"dash": True}),
+        (1, 4, "rules + 20 excerpts + question", {"time": "1.4 s"}),
+        (4, 1, "found, source, quote, answer", {"dash": True}),
+        ("note", 1, "quote in excerpt? right contract?", {"center": False, "time": "0 s"}),
+        (1, 0, "answer + quote", {"dash": True, "time": "about 1.5 s"}),
+    ])
+    fig.text(1, end + 22, "The search and model times are typical ones measured on the slice of 510 contracts. The register look-up is an estimate.", size=12, fill=GREY)
+    fig.save(CH8 / "sequence.svg")
+
+
+def ch8_data() -> None:
+    fig = Figure(700, 332, "The data model. A document has many versions and many readers. A version has many chunks. An answer log row "
+                           "points at the version and chunk it quoted. The filter reads the columns document readers and version valid_to")
+    doc = fig.table(1, 1, 206, "document", [("id", "key"), ("title", "from the model"), ("parties", "from the model"), ("department", ""), ("source_url", "")])
+    ver = fig.table(262, 1, 206, "version", [("id", "key"), ("document_id", ""), ("signed_on", "from the model"), ("valid_to", "empty: in force"), ("text_ok", "false: a bad scan")],
+                    accent=("valid_to",))
+    chk = fig.table(522, 1, 177, "chunk", [("id", "key"), ("version_id", ""), ("position", ""), ("text", "with line"), ("embedding", "384"), ("keywords", ""), ("embed_model", "")])
+    rd = fig.table(1, 198, 206, "reader", [("document_id", ""), ("group_id", ""), ("synced_at", "how stale?")], accent=("group_id",), planned=True)
+    log = fig.table(262, 198, 206, "answer_log", [("asker, question", ""), ("scope", "documents searched"), ("chunk_ids", "what was sent"), ("reply, checks", ""), ("tokens, seconds", "")], planned=True)
+    fig.link(doc, ver, ashift=-20, shift=-20), fig.link(ver, chk, shift=ver.cy - chk.cy - 20, ashift=-20)
+    fig.link(doc, rd, out="b", into="t")
+    fig.link(log, chk, out="r", into="b", dash=True)
+    fig.text(112, 172, "1 to many", size=12, fill=GREY)
+    fig.lines(522, 290, ["In orange: the two", "columns the filter reads", "on every question."], size=12, leading=16, fill=ACCENT)
+    fig.save(CH8 / "data-model.svg")
+
+
+def ch8_filter() -> None:
+    fig = Figure(700, 296, "Filter after the search, or before. After: the search returns the 20 best chunks of the whole archive, the filter "
+                           "removes the ones this person may not read, and often none are left. Before: the filter first keeps only the "
+                           "documents this person may read, and the search returns 20 chunks from those")
+    def cells(x, y, marks):
+        for i, mark in enumerate(marks):
+            fig.rect(x + (i % 10) * 11, y + (i // 10) * 11, 11, 11, fill=ACCENT if mark else grey(0.25), stroke=WHITE, sw=1)
+    fig.text(1, 14, "Filter after the search", weight=600)
+    fig.text(152, 14, "a general question from someone who may read five contracts", size=12, fill=GREY)
+    a = fig.node(1, 34, 108, 62, "Index", "everything", kind="store")
+    b = fig.node(148, 34, 108, 62, "Search", "best 20 of all")
+    fig.link(a, b)
+    cells(290, 54, [0] * 20)
+    fig.wire([(258, 65), (286, 65)])
+    c = fig.node(438, 34, 108, 62, "Filter", "drop forbidden")
+    fig.wire([(404, 65), (434, 65)]), fig.wire([(548, 65), (578, 65)])
+    fig.rect(584, 54, 110, 22, fill=WHITE, stroke=GREY, dash="3 3", sw=1)
+    fig.text(639, 69.5, "nothing left", size=12, fill=GREY, anchor="middle")
+    fig.text(1, 122, "Three times in four, the model got no excerpt at all. And one bug in the filter shows a forbidden document.", size=12, fill=GREY)
+    fig.text(1, 172, "Filter before the search", weight=600, fill=ACCENT)
+    a = fig.node(1, 192, 108, 62, "Index", "everything", kind="store")
+    b = fig.node(148, 192, 108, 62, "Filter", "keep readable", accent=True)
+    c = fig.node(296, 192, 108, 62, "Search", "best 20 of those")
+    fig.link(a, b), fig.link(b, c)
+    cells(442, 212, [1] * 20)
+    fig.wire([(406, 223), (438, 223)])
+    fig.text(566, 220, "20 excerpts, all", size=12, fill=ACCENT), fig.text(566, 235, "readable", size=12, fill=ACCENT)
+    fig.text(1, 282, "A later bug cannot show what was never fetched.", size=12, fill=GREY)
+    fig.save(CH8 / "filter.svg")
+
+
+def ch8_failures() -> None:
+    steps = [("Filing", "Scan is unreadable", "flag text_ok = false, list it for a person", True),
+             ("Permission copy", "Asker has just changed teams", "ask the source again for the document quoted", True),
+             ("Scope: look-up", "Name matches no contract", "search everything the asker may read", False),
+             ("Scope: look-up", "Name matches forty contracts", "ask \u201cwhich one?\u201d and list them", True),
+             ("Search", "Index is down", "say so. Never answer from the model's memory", True),
+             ("Model", "Slow, down, or reply cut off", "retry once, then list the excerpts found", True),
+             ("Check", "Quote is not in the excerpt", "the fixed refusal, and a line in the log", False),
+             ("Answer", "Pasted into a shared chat", "outside our control: cache per person only", True)]
+    fig = Figure(700, 42 + 48 * len(steps), "Where each step can fail and what happens then. " +
+                 ". ".join(f"{s}: {f}; {r}" for s, f, r, _ in steps))
+    fig.text(1, 13, "Step", weight=600), fig.text(150, 13, "What goes wrong", weight=600), fig.text(410, 13, "What the system does", weight=600)
+    last, y = None, 26
+    for i, (step, wrong, does, planned) in enumerate(steps):
+        if last is None or steps[i - 1][0] != step:
+            tall = 34 + (48 if i + 1 < len(steps) and steps[i + 1][0] == step else 0)
+            now = fig.node(1, y, 116, tall, step, kind="model" if step == "Model" else "service")
+            if last:
+                fig.link(last, now, out="b", into="t")
+            last = now
+        b = fig.node(150, y, 226, 34, wrong, accent=True)
+        fig.wire([(119, y + 17), (148, y + 17)], stroke=ACCENT)
+        fig.wire([(378, y + 17), (404, y + 17)])
+        if planned:
+            fig.rect(410, y, 289, 34, fill=WHITE, dash="5 4", sw=1.25)
+        else:
+            fig.rect(410, y, 289, 34, fill=FILL, sw=1.25)
+        fig.text(420, y + 21.5, does, size=12.5)
+        y += 48
+    fig.key(y + 1, "not built here")
+    fig.save(CH8 / "failures.svg")
+
+
+def ch8_scaling() -> None:
+    fig = Figure(700, 336, "How the design changes with size. A thousand chunks: a matrix in memory in one process. One million chunks: "
+                           "Postgres with pgvector, exact search inside the filter, 30 milliseconds and 1.5 gigabytes. Twenty-two million "
+                           "chunks: one partition and one approximate index for each department, 33 gigabytes of vectors, with exact "
+                           "search kept for a question that names its contract")
+    cols = [(1, "1,000 chunks", "20 contracts"), (242, "1 million chunks", "18,000 contracts"), (483, "21.6 million chunks", "400,000 contracts")]
+    for i, (x, size, what) in enumerate(cols):
+        fig.text(x, 14, size, weight=600, size=15), fig.text(x, 31, what, size=12, fill=GREY)
+        if i:
+            fig.line(x - 13, 2, x - 13, 330, stroke=RULE, sw=1)
+    s = fig.node(1, 56, 200, 46, "One process")
+    m = fig.node(1, 142, 200, 60, "Matrix in memory", "numpy, and a pickle file", accent=True)
+    fig.link(s, m, out="b", into="t")
+    fig.lines(1, 232, ["1.5 MB, search in under 0.1 ms", "", "Rebuild it all on every change.", "Filter with a Python set."], size=12, leading=17, fill=GREY)
+    s = fig.node(242, 56, 200, 46, "Service")
+    m = fig.node(242, 142, 200, 60, "Postgres + pgvector", "WHERE document_id = ANY(...)", kind="store", accent=True)
+    fig.link(s, m, "exact search", out="b", into="t")
+    fig.lines(242, 232, ["1.5 GB, 30 ms to scan it all", "", "Filters, updates and keywords", "in one database. No vector", "index needed yet."], size=12, leading=17, fill=GREY)
+    s = fig.node(483, 56, 216, 46, "Service", "picks the partition")
+    for k, name in enumerate(("legal", "supply", "tech")):
+        p = fig.node(483 + 74 * k, 142, 68, 60, name, "HNSW", kind="store", accent=True, planned=True)
+        fig.link(s, p, out="b", into="t", mid=122)
+    fig.lines(483, 232, ["33 GB of vectors, 0.64 s to scan", "", "One partition a department, an", "approximate index in each. A named", "contract is still an exact search", "of 54 chunks."], size=12, leading=17, fill=GREY)
+    fig.save(CH8 / "scaling.svg")
+
+
+def ch8_routes() -> None:
+    fig = Figure(700, 192, "Two kinds of question. One about a document goes to search and the small model. One about all documents, such as "
+                           "how many contracts are under New York law, goes to a query over the register")
+    q = fig.node(1, 66, 96, 50, "Question", kind="page")
+    d = fig.diamond(190, 91, 126, 78, "about one", "document?")
+    fig.link(q, d)
+    a = fig.node(300, 14, 128, 50, "Search", "20 excerpts")
+    b = fig.node(464, 14, 100, 50, "Small model", kind="model")
+    c = fig.node(600, 14, 99, 50, "A quote", kind="page")
+    fig.wire([(190, 50), (190, 39), (298, 39)], "yes", at=(222, 34)), fig.link(a, b), fig.link(b, c)
+    a = fig.node(300, 120, 128, 50, "Register", "one column per fact", kind="store", accent=True)
+    b = fig.node(464, 120, 100, 50, "SQL count", accent=True)
+    c = fig.node(600, 120, 99, 50, "A number", kind="page")
+    fig.wire([(190, 132), (190, 145), (298, 145)], "no, all of them", stroke=ACCENT, at=(200, 162)), fig.link(a, b), fig.link(b, c)
+    fig.save(CH8 / "routes.svg")
 
 
 FIGURES = [book_parts,
@@ -1539,7 +1695,8 @@ FIGURES = [book_parts,
            ch6_fusion, ch6_pipeline, ch6_steps,
            ch7_basic, ch7_prompt, ch7_hybrid, ch7_rewrite, ch7_rerank, ch7_grounded, ch7_cite, ch7_filter,
            ch7_choose, ch7_debug, ch7_production,
-           ch8_architecture, ch8_results]
+           ch8_context, ch8_components, ch8_filing, ch8_sequence, ch8_data, ch8_filter, ch8_failures,
+           ch8_scaling, ch8_routes]
 
 
 def main() -> None:
