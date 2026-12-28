@@ -183,7 +183,7 @@ The usual reason to leave the first box is not speed. It is that documents chang
 
 At tens of millions of vectors, comparing with all of them is too slow. An **approximate index** looks at only some. The simplest kind sorts vectors into buckets of neighbors and opens only the nearest few:
 
-![An approximate index groups vectors into buckets of neighbours. The question is compared only with the vectors in the nearest bucket. A close chunk just across the border is in a bucket that was not opened, so it is missed](images/buckets.svg)
+![An approximate index groups vectors into buckets of neighbors. The question is compared only with the vectors in the nearest bucket. A close chunk just across the border is in a bucket that was not opened, so it is missed](images/buckets.svg)
 
 ```python
 def search(self, asked: np.ndarray, k: int, probe: int) -> np.ndarray:
