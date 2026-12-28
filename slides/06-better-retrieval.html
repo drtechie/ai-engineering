@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Better retrieval · slides</title>
+<link rel="stylesheet" href="deck.css">
+<style>
+.hint { position: absolute; left: 110px; bottom: 60px; font-family: var(--mono); font-size: 22px; color: #8f9087; }
+.mode { font-family: var(--mono); font-size: 24px; color: var(--accent); font-weight: 600; letter-spacing: 0.04em; }
+.why-row { width: 100%; }
+
+/* The growing pipeline: dots start one after the other, and a zone can be the new part. */
+:is(#map[data-at="5"], #pipe1[data-at="2"], #pipe2[data-at="2"], #pipe3[data-at="2"], #pipe4[data-at="2"]) .diagram .d2.now .packet { animation-delay: 1.2s; animation-fill-mode: forwards; }
+:is(#map[data-at="5"], #pipe1[data-at="2"], #pipe2[data-at="2"], #pipe3[data-at="2"], #pipe4[data-at="2"]) .diagram .d3.now .packet { animation-delay: 2.2s; animation-fill-mode: forwards; }
+:is(#map[data-at="5"], #pipe1[data-at="2"], #pipe2[data-at="2"], #pipe3[data-at="2"], #pipe4[data-at="2"]) .diagram .d4.now .packet { animation-delay: 3.2s; animation-fill-mode: forwards; }
+:is(#map[data-at="5"], #pipe1[data-at="2"], #pipe2[data-at="2"], #pipe3[data-at="2"], #pipe4[data-at="2"]) .diagram .d5.now .packet { animation-delay: 4.2s; animation-fill-mode: forwards; }
+:is(#map[data-at="3"], #pipe3) .diagram .fresh rect { stroke: var(--accent); stroke-width: 4; fill: var(--accent-soft); fill-opacity: 0.45; }
+:is(#map[data-at="3"], #pipe3) .diagram .fresh text { fill: var(--accent); }
+
+/* A search method: a question in, a list of places out. */
+.method { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 26px; }
+.method .box { background: var(--fill); border: 3px solid var(--ink); border-radius: 12px; padding: 26px 24px; text-align: center; font-size: 32px; font-weight: 600; }
+.method .box.q { background: #fff; border-radius: 60px; }
+.method .to { font-size: 46px; color: var(--grey); }
+.order-list { display: flex; gap: 10px; }
+.order-list span { flex: 1; font-family: var(--mono); font-size: 28px; text-align: center; padding: 22px 0; background: #fff; border: 2px solid var(--ink); border-radius: 8px; }
+.order-list span:first-child { background: var(--accent-soft); border-color: var(--accent); }
+
+/* Places in a result list. */
+.places { display: grid; grid-template-columns: repeat(28, 1fr); gap: 8px; }
+.places i { font-style: normal; height: 92px; border-radius: 6px; background: var(--fill); border: 2px solid var(--rule); font-family: var(--mono); font-size: 22px; color: var(--grey); display: flex; align-items: center; justify-content: center; }
+.places i.right { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* The keyword index. */
+.ask { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 40px; }
+.ask u { text-decoration: none; font-family: var(--mono); font-size: 34px; padding: 6px 12px; border: 2px solid transparent; border-radius: 9px; transition: all 0.5s var(--ease); }
+.s1 .ask u { background: var(--fill); border-color: var(--ink); }
+.s1 .ask u.rare { background: var(--accent-soft); border-color: var(--accent); }
+.index { display: grid; grid-template-columns: 470px 60px 560px 200px 1fr; align-items: center; gap: 20px 14px; }
+.index .head { font-family: var(--mono); font-size: 22px; font-weight: 600; color: var(--grey); letter-spacing: 0.06em; text-transform: uppercase; }
+.index .word { font-family: var(--mono); font-size: 32px; border: 2px solid var(--ink); background: var(--fill); border-radius: 9px; padding: 12px 20px; }
+.index .rare { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.index .to { font-size: 36px; color: var(--grey); }
+.index .held { display: flex; align-items: center; gap: 8px; font-size: 30px; }
+.index .held i { width: 34px; height: 34px; border-radius: 5px; border: 2px solid var(--ink); background: var(--fill); }
+.index .held i.hit { background: var(--accent); border-color: var(--accent); }
+.index .held em { font-style: normal; margin-left: 10px; }
+.index .weight { font-size: 44px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.index .sum { grid-column: 5; grid-row: 2 / 6; border-left: 4px solid var(--accent); padding: 20px 0 20px 34px; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+
+/* Splitting at underscores. */
+.splitrow { display: grid; grid-template-columns: 430px 760px 1fr; gap: 40px; align-items: center; min-height: 130px; }
+.splitrow .bits { display: flex; }
+.splitrow .bits .tok { font-size: 38px; padding: 14px 10px; margin: 0; border-radius: 0; border-left: none; border-right: none; }
+.splitrow .bits .tok:first-child { border-left: 2px solid var(--accent); border-radius: 9px 0 0 9px; }
+.splitrow .bits .tok:last-child { border-right: 2px solid var(--accent); border-radius: 0 9px 9px 0; }
+.splitrow .bits .tok:only-child { border-radius: 9px; }
+.s2 .bits.cut { gap: 34px; transition: gap 0.8s var(--ease); }
+.s2 .bits.cut .tok { border: 2px solid var(--rule); border-radius: 9px; background: var(--fill); padding: 14px 20px; }
+.s2 .bits.cut .bar_ { display: none; }
+
+/* One search finds what the other misses. */
+.versus { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 20px; }
+.versus > div { border-radius: 14px; padding: 24px 30px; min-height: 124px; font-size: 32px; display: flex; flex-direction: column; justify-content: center; }
+.versus .head { min-height: 0; padding: 0 30px; font-weight: 600; }
+.versus .yes { background: var(--green-soft); border: 2px solid var(--green); }
+.versus .no { background: var(--accent-soft); border: 2px solid var(--accent); }
+.versus .asked { background: #fff; border: 2px solid var(--rule); }
+
+/* Two ranked lists run together. */
+.fusion { position: relative; height: 700px; }
+.fusion .head { position: absolute; top: 0; font-size: 36px; font-weight: 600; }
+.fusion .unit { position: absolute; top: 48px; font-size: 27px; color: var(--grey); transition: all 0.4s ease; }
+.fusion.places-only .unit.score { text-decoration: line-through; opacity: 0.5; }
+.chip { position: absolute; left: 0; top: 0; width: 84px; height: 68px; border: 3px solid var(--ink); border-radius: 10px; background: var(--fill); font-size: 36px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.chip.two { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.fusion .place { position: absolute; font-family: var(--mono); font-size: 27px; color: var(--grey); opacity: 0; transition: opacity 0.4s ease; }
+.fusion.places-only .place { opacity: 1; }
+.flyer { position: absolute; left: 0; top: 0; opacity: 0; transition: transform 1s var(--ease), opacity 0.35s ease; }
+.flyer .math { position: absolute; left: 110px; top: 9px; font-family: var(--mono); font-size: 36px; white-space: pre; }
+
+/* Users' words and the page's words. */
+.pair { display: grid; grid-template-columns: 1fr 130px 1fr; align-items: center; }
+.pair .said { font-size: 40px; border-radius: 14px; padding: 24px 32px; border: 2px solid var(--ink); background: #fff; text-align: center; }
+.pair .said.page { border-color: var(--accent); background: var(--accent-soft); }
+.pair .ne { text-align: center; font-size: 54px; color: var(--accent); }
+.quote { font-size: 44px; line-height: 1.35; letter-spacing: -0.015em; }
+.quote u { text-decoration: none; border-radius: 6px; transition: background 0.5s ease; padding: 0 4px; }
+.s1 .quote u { background: var(--accent-soft); }
+
+/* Two pages that look the same. */
+.twins { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; }
+.twin { background: #fff; border: 2px solid var(--rule); border-radius: 14px; padding: 30px 34px; transition: opacity 0.6s ease, border-color 0.6s ease; }
+.twin i { display: block; height: 20px; border-radius: 5px; background: var(--rule); margin-bottom: 16px; }
+.twin .labels { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 26px; font-family: var(--mono); font-size: 24px; min-height: 48px; }
+.twin .labels span { border: 2px solid var(--ink); border-radius: 30px; padding: 6px 18px; }
+.twin .labels .key { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.s4 .twin.other { opacity: 0.25; }
+.s4 .twin.wanted { border-color: var(--accent); }
+
+/* Filter after, filter before. */
+.lane { display: grid; grid-template-columns: 330px 60px 330px 60px 620px 1fr; align-items: center; gap: 0 14px; }
+.lane .box { background: var(--fill); border: 3px solid var(--ink); border-radius: 12px; padding: 20px 14px; text-align: center; font-size: 30px; font-weight: 600; line-height: 1.3; min-height: 124px; display: flex; flex-direction: column; justify-content: center; }
+.lane .box small { display: block; font-size: 25px; font-weight: 400; color: #55564f; }
+.lane .box.hot { color: var(--ink); background: var(--accent-soft); border-color: var(--accent); }
+.lane .to { font-size: 40px; color: var(--grey); text-align: center; }
+.ten { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; }
+.ten i { height: 84px; border-radius: 6px; background: var(--accent); transition: transform 0.8s var(--ease), opacity 0.8s ease, background 0.4s ease; }
+.ten i.other { background: var(--grey); }
+.s2 .ten i.other { transform: translateY(60px); opacity: 0; }
+
+/* The re-ranker's list. */
+.ranked { position: relative; height: 620px; }
+.ranked .r { position: absolute; left: 0; right: 0; height: 52px; display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 20px; border: 2px solid var(--rule); background: #fff; border-radius: 9px; padding: 0 20px; font-family: var(--mono); font-size: 25px; transition: top 1s var(--ease), opacity 0.5s ease, border-color 0.4s ease; }
+.ranked .r i { height: 20px; border-radius: 5px; background: var(--grey); width: 0; transition: width 0.7s var(--ease); }
+.ranked .r.best { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.ranked .r.best i { background: var(--accent); }
+.ranked .r.cutoff { opacity: 0.3; border-style: dashed; }
+
+/* Where the time goes. */
+.clock { display: flex; height: 92px; gap: 4px; }
+.clock i { font-style: normal; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 26px; white-space: nowrap; transform: scaleX(0); transform-origin: left; transition: transform 1s var(--ease); }
+.on .clock i { transform: none; }
+.clock .llm { width: 870px; background: var(--ink); color: #fff; }
+.clock .find { width: 7px; background: var(--accent); }
+.clock .sort { width: 469px; background: var(--ink); color: #fff; }
+.clock .more { width: 335px; background: transparent; border: 2px dashed var(--ink); }
+.chain { display: flex; align-items: center; gap: 22px; font-size: 32px; font-weight: 600; }
+.chain span { border: 3px solid var(--ink); background: var(--fill); border-radius: 12px; padding: 14px 28px; }
+.chain em { font-style: normal; color: var(--grey); font-size: 38px; }
+
+/* A total hides the kinds. */
+.kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+.kinds .card { min-height: 210px; }
+.kinds .verdict { font-size: 32px; font-weight: 600; margin-top: 16px; }
+.kinds .card.down { transition: all 0.5s ease; }
+.s3 .kinds .card.down { border-color: var(--accent); background: var(--accent-soft); }
+.total { display: flex; align-items: center; justify-content: space-between; background: var(--ink); color: #fff; border-radius: 14px; padding: 26px 36px; font-size: 38px; font-weight: 600; }
+.total .up { color: #9fd89a; }
+</style>
+</head>
+<body>
+<main class="deck">
+
+<!-- 1 ---------------------------------------------------------------------->
+<section class="scene dark" id="title" data-title="Start">
+  <div class="middle">
+    <p class="kicker">Part 2: Retrieval · Chapter 6</p>
+    <h1>Better retrieval</h1>
+    <p class="lead mute" style="margin-top: 36px; max-width: 1200px">The search works well on plain questions. Then users arrive. What do we add?</p>
+  </div>
+  <p class="hint">→ next &nbsp; ← back &nbsp; N notes &nbsp; D pen &nbsp; F full screen &nbsp; ? keys</p>
+  <aside class="notes">
+    <p data-n="0">Our search from chapter 5 works well on plain questions. Then users arrive. One pastes a Slack channel name and gets a page about something else. Another writes Amazon's store when the page says AWS Marketplace. A third gets the wrong product. Each of these has a known fix.</p>
+  </aside>
+</section>
+
+<!-- 2 ---------------------------------------------------------------------->
+<section class="scene" id="map" data-title="The search we build">
+  <h2>The search we build, one part at a time</h2>
+  <div class="diagram" id="map-diagram"></div>
+  <aside class="notes">
+    <p data-n="0">This is chapter 5: a question, a vector search, the top results. Everything today is added to this picture.</p>
+    <p data-n="1">One: keyword search, beside the vector search. It finds exact names and codes. Now there are two lists, so we need a box that fuses them.</p>
+    <p data-n="2">Two: a small model rewrites the question. It fixes different words for the same thing.</p>
+    <p data-n="3">Three: a filter around both searches. It fixes the wrong product, the wrong year, the wrong reader.</p>
+    <p data-n="4">Four: a re-ranker. The right chunk is there, but in the wrong order.</p>
+    <p data-n="5">Follow one question through all of it. You do not need every part. For each one we will also say when to skip it.</p>
+  </aside>
+</section>
+
+<!-- 3 ---------------------------------------------------------------------->
+<section class="scene" id="method" data-title="A search method">
+  <h2>One convention: a search is a function</h2>
+  <div class="stack" style="gap: 56px">
+    <div class="method">
+      <div class="box q">question</div><span class="to">→</span>
+      <div class="box">a search method</div><span class="to" data-step="1">→</span>
+      <div data-step="1"><div class="order-list"><span>812</span><span>77</span><span>3051</span><span>…</span></div></div>
+    </div>
+    <pre class="code" data-step="2">def by_meaning(question: str) -&gt; list[int]:
+    """Chapter 5's search: every chunk, ordered by cosine similarity to the question."""
+    scores = vectors() @ embed([question])[0]
+    return np.argsort(scores)[::-1].tolist()</pre>
+    <p class="big" data-step="3">Every part takes such lists and returns such lists. <span class="hot">So the parts stack.</span></p>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Before we add anything, one convention. A search method is a function. It takes a question.</p>
+    <p data-n="1">It returns a list of chunk positions, best first. Not texts, not scores. Only positions. These numbers are just examples.</p>
+    <p data-n="2">Chapter 5's search is the first such function. Embed the question, compare it with every chunk, sort.</p>
+    <p data-n="3">Because every part has this same shape, we can put them together in any order. Remember this. At the end each pipeline is one line.</p>
+  </aside>
+</section>
+
+<!-- 4 ---------------------------------------------------------------------->
+<section class="scene" id="exact" data-title="An exact name">
+  <p class="kicker">1 · Exact names and codes</p>
+  <h2>The page is there, at place 28</h2>
+
+  <div class="stack" style="gap: 44px">
+    <p class="lead">The question contains <span class="tok a">#support_assigned-support-eng</span></p>
+    <div data-step="1">
+      <p class="mute" style="margin-bottom: 14px">What the vector search returns, best first</p>
+      <div class="places"><i>1</i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="right">28</i></div>
+    </div>
+  <div class="why-row" style="">
+    <div data-step="1"><b>You see</b>Pages on the general subject. The one with the channel name is far down. Error 5031 does the same.</div>
+    <div data-step="2"><b>Why</b>An embedding captures what a text is about. An unusual string barely changes that.</div>
+    <div class="do" data-step="3"><b>The fix</b>Keyword search. The oldest kind of text search: it matches words.</div>
+  </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">A user pastes a channel name into the question. What should come first? Any page that contains exactly that name.</p>
+    <p data-n="1">The vector search puts the right page at place 28. Before it, pages on the general subject. Error codes fail in the same way.</p>
+    <p data-n="2">Why? An embedding says what a text is about. One strange string hardly moves it.</p>
+    <p data-n="3">So we add a search that looks at the words themselves. Its standard form is called BM25. It is the default in Elasticsearch and Lucene.</p>
+  </aside>
+</section>
+
+<!-- 5 ---------------------------------------------------------------------->
+<section class="scene" id="inverted" data-title="An inverted index">
+  <p class="kicker">1 · Exact names and codes</p>
+  <h2>A map from each word to its chunks</h2>
+
+  <div class="stack" style="gap: 50px">
+    <p class="ask">What is <u>the</u> "<u class="rare">customer_log_requests</u>" <u>ticket</u> <u>tag</u> for?</p>
+    <div class="index">
+      <span class="head">Word</span><span></span><span class="head">Chunks that contain it</span><span class="head" data-step="3">Weight</span><span></span>
+      <span class="word rare" data-step="1">customer_log_requests</span><span class="to" data-step="2">→</span><div class="held" data-step="2"><i class="hit"></i><em class="hot">1</em></div><span class="weight hot" data-step="3">7.96</span>
+      <span class="word" data-step="1">tag</span><span class="to" data-step="2">→</span><div class="held" data-step="2"><i></i><i></i><i></i><em>62</em></div><span class="weight" data-step="3">4.23</span>
+      <span class="word" data-step="1">ticket</span><span class="to" data-step="2">→</span><div class="held" data-step="2"><i></i><i></i><i></i><i></i><i></i><em>969</em></div><span class="weight" data-step="3">1.49</span>
+      <span class="word" data-step="1">the</span><span class="to" data-step="2">→</span><div class="held" data-step="2"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><em>3,392</em></div><span class="weight" data-step="3">0.24</span>
+      <div class="sum" data-step="4"><p class="lead"><b>Score of a chunk:</b> add up the weights of the words it holds.</p></div>
+    </div>
+    <p class="lead" data-step="5">A <b class="hot">rare word</b> decides the result. Nobody had to list "the" as a word to ignore.</p>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Here is a real question about our handbook. Which word in it matters most?</p>
+    <p data-n="1">First, split the question into words. We follow four of them.</p>
+    <p data-n="2">Then look each word up in a map. The map says which chunks contain it. This map is called an inverted index. The tag is in 1 chunk. The word the is in 3,392.</p>
+    <p data-n="3">The fewer chunks, the higher the weight. The rare word weighs about 8. The word the weighs almost nothing.</p>
+    <p data-n="4">For each chunk, add up the weights of the words it holds.</p>
+    <p data-n="5">So the rare word decides. And we never needed a list of words to ignore.</p>
+  </aside>
+</section>
+
+<!-- 6 ---------------------------------------------------------------------->
+<section class="scene codewalk" id="bm25" data-title="BM25 in code">
+  <p class="kicker">1 · Exact names and codes</p>
+  <h2>BM25 is one short function</h2>
+
+  <div class="cols" style="grid-template-columns: 1130px 1fr; gap: 50px">
+    <pre class="code" style="font-size: 23px; line-height: 1.62">def scores(self, question: str) -&gt; dict[int, float]:
+    found: dict[int, float] = {}
+    for word in set(words(question)):
+<u class="w1">        rarity = self.rarity(word)</u>
+<u class="w2">        for position in self.holding.get(word, ()):</u>
+<u class="w3">            count = self.counts[position][word]</u>
+<u class="w4">            long = self.lengths[position] / self.average</u>
+<u class="w3">            squashed = count * (K1 + 1) / (</u>
+<u class="w4">                count + K1 * (1 - B + B * long))</u>
+<u class="w5">            found[position] = (found.get(position, 0.0)</u>
+<u class="w5">                               + rarity * squashed)</u>
+    return found</pre>
+    <div class="swap" style="align-self: center">
+      <p data-until="1" class="lead">The map, the weights, and two more rules.</p>
+      <p data-step="1" data-until="2" class="lead"><b>Rarity</b> is the weight. Few chunks, high weight.</p>
+      <p data-step="2" data-until="3" class="lead"><b class="mono">holding</b> is the map. We only touch chunks that contain the word.</p>
+      <div data-step="3" data-until="4"><p class="lead" style="margin-bottom: 26px">The <b>tenth</b> repeat counts for less than the first.</p><svg width="500" height="320" viewBox="0 0 500 320"><path d="M20 20V280H490" fill="none" stroke="#1b1b18" stroke-width="3"/><polyline points="50,150 98,112 146,93 194,81 242,73 290,67 338,62 386,59 434,56 482,54" fill="none" stroke="#d9480f" stroke-width="4"/><circle cx="50" cy="150" r="9" fill="#d9480f"/><circle cx="98" cy="112" r="9" fill="#d9480f"/><circle cx="146" cy="93" r="9" fill="#d9480f"/><circle cx="194" cy="81" r="9" fill="#d9480f"/><circle cx="242" cy="73" r="9" fill="#d9480f"/><circle cx="290" cy="67" r="9" fill="#d9480f"/><circle cx="338" cy="62" r="9" fill="#d9480f"/><circle cx="386" cy="59" r="9" fill="#d9480f"/><circle cx="434" cy="56" r="9" fill="#d9480f"/><circle cx="482" cy="54" r="9" fill="#d9480f"/><text x="50" y="312" font-size="24" fill="#74756e" text-anchor="middle">1st</text><text x="496" y="312" font-size="24" fill="#74756e" text-anchor="end">10th</text><text x="36" y="22" font-size="24" fill="#74756e">score from this word</text></svg></div>
+      <p data-step="4" data-until="5" class="lead">A <b>long chunk</b> is marked down. It matches more by chance.</p>
+      <p data-step="5" data-until="6" class="lead">Add it to the score of that chunk.</p>
+      <div data-step="6"><p class="lead">The page with the channel name:</p><p class="stat" style="margin-top: 26px; white-space: nowrap; font-size: 110px">28 → 1</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">This is the whole scoring. Two long lines are broken so that they fit on the slide. The file is bm25.py.</p>
+    <p data-n="1">The weight of the word. We just saw it.</p>
+    <p data-n="2">The map. For a rare word this loop runs once.</p>
+    <p data-n="3">A new rule. If a word appears ten times, that is not ten times better. Each repeat adds less.</p>
+    <p data-n="4">Second rule. A long chunk contains more words by chance, so it is marked down.</p>
+    <p data-n="5">Then add up, word by word.</p>
+    <p data-n="6">And the channel name? The vector search had the page at place 28. Here it is the first result.</p>
+  </aside>
+</section>
+
+<!-- 7 ---------------------------------------------------------------------->
+<section class="scene" id="splitter" data-title="How you split words">
+  <p class="kicker">1 · Exact names and codes</p>
+  <h2>The splitter matters more than the formula</h2>
+
+  <div class="stack" style="gap: 40px">
+    <div class="splitrow" data-step="1">
+      <p class="lead">Keeps underscores</p>
+      <div class="bits"><span class="tok a">customer_log_requests</span></div>
+      <p>One rare word. <b>Exact match.</b></p>
+    </div>
+    <div class="splitrow">
+      <p class="lead">Breaks at underscores</p>
+      <div class="bits cut"><span class="tok a">customer</span><span class="tok a bar_">_</span><span class="tok a">log</span><span class="tok a bar_">_</span><span class="tok a">requests</span></div>
+      <p data-step="2">Three common words. <b class="hot">The exact match is gone.</b></p>
+    </div>
+    <div class="gotcha" data-step="3" style="font-size: 34px">Test your splitter on your own error codes, ticket ids and product names.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">One warning before we go on. Before any scoring, the text is split into words. What happens to this tag if the splitter breaks at underscores?</p>
+    <p data-n="1">A splitter that keeps underscores leaves one word. It is rare, so it wins.</p>
+    <p data-n="2">This one breaks it into three common words. The formula is still perfect. The exact match is gone.</p>
+    <p data-n="3">So test yours on your own strings: error codes, ticket ids, product names.</p>
+  </aside>
+</section>
+
+<!-- 8 ---------------------------------------------------------------------->
+<section class="scene" id="both" data-title="Neither is enough">
+  <p class="kicker">1 · Exact names and codes</p>
+  <h2>Each search finds what the other misses</h2>
+
+  <div class="stack" style="gap: 40px">
+    <div class="versus">
+      <div class="head mute">The question says</div><div class="head">Search by meaning</div><div class="head">Search by words</div>
+      <div class="asked"><span class="mono" style="font-size: 27px">#support_assigned-support-eng</span></div>
+      <div class="no" data-step="1">Place 28</div><div class="yes" data-step="1">Place 1</div>
+      <div class="asked">"money back"<span class="small mute">the page says "refund"</span></div>
+      <div class="yes" data-step="2">Close in meaning</div><div class="no" data-step="2">Finds nothing</div>
+    </div>
+    <p class="lead" data-step="3">So run both, and merge the lists. This is <b class="hot">hybrid search.</b></p>
+    <p class="lead" data-step="4">But we cannot add the scores. A cosine similarity is about <b>0.6 to 0.8</b>. A BM25 score can be <b>3 or 30</b>.</p>
+  </div>
+  <aside class="notes">
+    <p data-n="0">If keyword search is so good at this, can we throw the vector search away?</p>
+    <p data-n="1">For the channel name, words win.</p>
+    <p data-n="2">But a user asks about money back, and the page says refund. No word in common. Keyword search finds nothing.</p>
+    <p data-n="3">So we keep both and merge the two lists. That is hybrid search.</p>
+    <p data-n="4">How do we merge? The first idea is to add the scores. That does not work. They are in different units, so the larger numbers would decide. Any ideas?</p>
+  </aside>
+</section>
+
+<!-- 9 ---------------------------------------------------------------------->
+<section class="scene" id="fusion" data-title="Fusing two lists" data-steps="5">
+  <p class="kicker">1 · Exact names and codes</p>
+  <h2>Fusion: use the places, not the scores</h2>
+
+  <div class="fusion" id="fusion-stage">
+    <span class="head" style="left: 0">By meaning</span><span class="unit score" style="left: 0">scores: 0.6 to 0.8</span>
+    <span class="head" style="left: 430px">By words</span><span class="unit score" style="left: 430px">scores: 3 to 30</span>
+    <span class="head" style="left: 940px" id="fused-head">Fused</span><span class="unit" style="left: 940px" id="fused-unit">1 / (60 + place), from each list</span>
+    <p class="lead" id="fusion-says" style="position: absolute; left: 0; top: 540px; max-width: 820px"></p>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Two result lists for one question. A and C are in both. The scores are in different units, so we throw them away.</p>
+    <p data-n="1">We keep only the places: first, second, third, fourth. This is called reciprocal rank fusion.</p>
+    <p data-n="2">Each chunk gets 1 divided by 60 plus its place. First, the list by meaning.</p>
+    <p data-n="3">Now the list by words. A and C are already there, so their numbers are added. E and F are new.</p>
+    <p data-n="4">Add up and sort. C overtakes B. E overtakes D.</p>
+    <p data-n="5">A wins: first and second, against third and first for C. And look at B. It was second in one list, but a chunk that both searches return beats it.</p>
+  </aside>
+</section>
+
+<!-- 10 ---------------------------------------------------------------------->
+<section class="scene codewalk" id="fuse-code" data-title="Fusion in code">
+  <p class="kicker">1 · Exact names and codes</p>
+  <h2>Fusion is one short function</h2>
+
+  <div class="cols" style="grid-template-columns: 1190px 1fr; gap: 50px">
+    <pre class="code" style="font-size: 24px; line-height: 1.6">def fuse(*orders: list[int], k: int = K, depth: int = DEPTH) -&gt; list[int]:
+    """Reciprocal rank fusion of any number of ranked lists."""
+    total: dict[int, float] = {}
+<u class="w1">    for order in orders:</u>
+<u class="w1">        for place, position in enumerate(order[:depth], 1):</u>
+<u class="w2">            total[position] = (total.get(position, 0.0)</u>
+<u class="w2">                               + 1 / (k + place))</u>
+<u class="w3">    return sorted(total, key=lambda position: -total[position])</u>
+
+
+<u class="w4">def both(question: str) -&gt; list[int]:</u>
+<u class="w4">    return fuse(by_meaning(question), by_words(question))</u></pre>
+    <div class="swap" style="align-self: center">
+      <p data-until="1" class="lead">Lists of positions in, one list of positions out.</p>
+      <p data-step="1" data-until="2" class="lead">Only the <b>place</b> is read. There is no score here.</p>
+      <p data-step="2" data-until="3" class="lead"><b class="mono">K</b> is 60, from the paper that introduced the method. You can leave it.</p>
+      <p data-step="3" data-until="4" class="lead">Sort by the total.</p>
+      <p data-step="4" class="lead"><b class="mono">both</b> is hybrid search. It is a search method again: question in, list out.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The same animation as code. It takes any number of lists.</p>
+    <p data-n="1">Walk down each list and look at the place.</p>
+    <p data-n="2">Add 1 over 60 plus the place. Leave the 60 alone.</p>
+    <p data-n="3">Sort. Done.</p>
+    <p data-n="4">And both is our hybrid search. It has the same shape as by_meaning, so everything that follows can use it.</p>
+  </aside>
+</section>
+
+<!-- 11 ---------------------------------------------------------------------->
+<section class="scene" id="pipe1" data-title="Keyword search added">
+  <p class="kicker">1 · Exact names and codes</p>
+  <h2>The pipeline now: two searches, one list</h2>
+  <div class="diagram" id="pipe1-diagram"></div>
+  <div class="why-row" style="margin-top: 34px">
+    <div data-step="3"><b>Cost</b>About 3 milliseconds. No model.</div>
+    <div data-step="4"><b>What it can break</b>Fusion trusts both lists equally. Noise from one pushes good results down.</div>
+    <div class="do" data-step="5"><b>When to skip it</b>Almost never.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">This is what we had.</p>
+    <p data-n="1">Now with keyword search and fusion.</p>
+    <p data-n="2">One question goes to both searches. Two lists come back and become one.</p>
+    <p data-n="3">It costs almost nothing. Postgres has full-text search built in. It is not BM25, but it does this job. Elasticsearch, OpenSearch and most vector databases can run both and fuse them. If you can, keep both in one database, so there are no two copies that drift apart.</p>
+    <p data-n="4">It can hurt too. When the user's words are nowhere on the right page, keyword search returns noise. That is our next problem.</p>
+    <p data-n="5">When do we skip it? Almost never.</p>
+  </aside>
+</section>
+
+<!-- 12 ---------------------------------------------------------------------->
+<section class="scene" id="words" data-title="Different words">
+  <p class="kicker">2 · Different words</p>
+  <h2>The user and the page use different words</h2>
+
+  <div class="stack" style="gap: 40px">
+    <p class="quote">"A customer who launched our image from <u>Amazon's store</u> has outgrown the <u>bundled headcount</u>; who do they talk to?"</p>
+    <div class="stack" data-step="1" style="gap: 18px">
+      <div class="pair"><span class="said">Amazon's store</span><span class="ne">≠</span><span class="said page">AWS Marketplace</span></div>
+      <div class="pair"><span class="said">bundled headcount</span><span class="ne">≠</span><span class="said page">user license seats</span></div>
+    </div>
+  <div class="why-row" style="">
+    <div data-step="1"><b>You see</b>Nothing useful comes back. Not by words, and not by meaning.</div>
+    <div data-step="2"><b>Why</b>A small embedding model does not know that these are the same thing. A language model does.</div>
+    <div class="do" data-step="3"><b>The fix</b>Ask a small, fast model for three other wordings before searching.</div>
+  </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Read this question. What would you type into the search box instead?</p>
+    <p data-n="1">The page says AWS Marketplace and user license seats. No important word is the same. The search finds nothing useful.</p>
+    <p data-n="2">The embedding model is small. It does not know that these are the same thing. But a language model does.</p>
+    <p data-n="3">So we ask a language model first. This is called query rewriting, or multi-query.</p>
+  </aside>
+</section>
+
+<!-- 13 ---------------------------------------------------------------------->
+<section class="scene" id="rewrite" data-title="Query rewriting">
+  <p class="kicker">2 · Different words</p>
+  <h2>One question becomes four searches</h2>
+
+  <div class="diagram" id="rewrite-diagram"></div>
+  <aside class="notes">
+    <p data-n="0">The user's question, as they wrote it.</p>
+    <p data-n="1">First: the original goes straight through. We always keep it.</p>
+    <p data-n="2">The question also goes to a small model.</p>
+    <p data-n="3">It writes three other wordings. Look at the words: AWS Marketplace, included user count, seat expansion. These are the words of the page.</p>
+    <p data-n="4">All four are searched, and the four lists are fused. It is the same fuse function. It takes any number of lists.</p>
+  </aside>
+</section>
+
+<!-- 14 ---------------------------------------------------------------------->
+<section class="scene codewalk" id="rewrite-code" data-title="Rewriting in code">
+  <p class="kicker">2 · Different words</p>
+  <h2>A function that improves a search</h2>
+
+  <div class="cols" style="grid-template-columns: 1230px 1fr; gap: 50px">
+    <div class="stack" style="gap: 20px">
+    <pre class="code" style="font-size: 22px; line-height: 1.46"><u class="w3">def variants(search):</u>
+    def method(question: str) -&gt; list[int]:
+<u class="w1">        queries = [question] + [</u>
+<u class="w1">            line.strip()</u>
+<u class="w1">            for line in ask("variants", question).splitlines()</u>
+<u class="w1">            if line.strip()][:3]</u>
+<u class="w2">        return fuse(*[search(query) for query in queries])</u>
+<u class="w3">    return method</u></pre>
+    <pre class="code" style="font-size: 22px; line-height: 1.46"><span class="dim">[two sentences on what the handbook covers]</span>
+
+Write three different search queries for the question below. <u class="w4">Each should say the</u>
+<u class="w4">same thing in different words, as such a handbook might put it.</u> <u class="w5">Keep every exact</u>
+<u class="w5">string from the question (error messages, tags, channel names, numbers)</u>
+<u class="w5">unchanged.</u> <u class="w6">Do not answer the question.</u>
+
+<u class="w6">Reply with the three queries only, one per line.</u></pre>
+    </div>
+    <div class="swap" style="align-self: center">
+      <p data-until="1" class="lead">The code, and the prompt behind <b class="mono">ask</b>.</p>
+      <p data-step="1" data-until="2" class="lead">The original, and at most three rewrites.</p>
+      <p data-step="2" data-until="3" class="lead">Search with each one. Fuse the lists.</p>
+      <p data-step="3" data-until="4" class="lead">It takes a search and returns a better one: <b class="mono hot" style="font-size: 38px">variants(both)</b></p>
+      <p data-step="4" data-until="5" class="lead">Tell the model <b>what the documents are.</b> Then "my phone goes off" becomes "on-call escalation".</p>
+      <p data-step="5" data-until="6" class="lead">Exact strings must survive. Keyword search needs them.</p>
+      <p data-step="6" class="lead">Queries only, one per line. The code splits on lines.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">On top the code, below the prompt. Both are short.</p>
+    <p data-n="1">The list of queries starts with the original question. Then up to three lines from the model.</p>
+    <p data-n="2">Each query goes through the search. The lists are fused.</p>
+    <p data-n="3">Notice the shape. variants takes a search method and gives back a search method. So variants of both is hybrid search with rewriting.</p>
+    <p data-n="4">Now the prompt. It starts with two sentences about the documents. That is how the model knows to say on-call escalation when a user writes my phone goes off.</p>
+    <p data-n="5">Keep exact strings unchanged. Why? Because of part one, the keyword search.</p>
+    <p data-n="6">And we want queries, not an answer. One per line, because our code splits on lines.</p>
+  </aside>
+</section>
+
+<!-- 15 ---------------------------------------------------------------------->
+<section class="scene" id="fallback" data-title="When the rewriter fails">
+  <p class="kicker">2 · Different words</p>
+  <h2>The search must work without the rewriter</h2>
+
+  <div class="diagram" id="fallback-diagram"></div>
+  <div class="gotcha" data-step="4" style="margin-top: 40px"><b>Never search with the rewrite alone.</b> It can drop small words such as "not" and "unless", or the exact string you needed: ours turned <span class="mono">":escalate:"</span> into <span class="mono">escalate</span>. Log the rewrites too, or you cannot explain a strange result.</div>
+  <aside class="notes">
+    <p data-n="0">We put a model call in front of every search. What if it is slow? What if it is down? So we set a timeout.</p>
+    <p data-n="1">In time: four queries. Three wordings and the original.</p>
+    <p data-n="2">Slow or failed: one query, the original. This is just the search from before.</p>
+    <p data-n="3">Both ways lead to results. The user never sees an error because of the rewriter.</p>
+    <p data-n="4">The original also protects us from bad rewrites. With it in the mix, the worst case is that the rewrite adds nothing.</p>
+  </aside>
+</section>
+
+<!-- 16 ---------------------------------------------------------------------->
+<section class="scene" id="pipe2" data-title="Rewriting added">
+  <p class="kicker">2 · Different words</p>
+  <h2>The pipeline now: a rewriter in front</h2>
+  <div class="diagram" id="pipe2-diagram"></div>
+  <div class="why-row" style="margin-top: 34px">
+    <div data-step="3"><b>Cost</b>6 cents per 1,000 searches, and <b>1.3 seconds</b> before every one.</div>
+    <div class="do" data-step="4"><b>When to skip it</b>Users already write in the documents' own words.</div>
+    <div class="do" data-step="5"><b>Also skip it when</b>Results must appear as they type.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Hybrid search, as we left it.</p>
+    <p data-n="1">The rewriter goes in front. The two searches do not change.</p>
+    <p data-n="2">One question goes in. Four queries go to each search. All the lists are fused.</p>
+    <p data-n="3">The money is small. The wait is the real price.</p>
+    <p data-n="4">Skip it when your users and your documents use the same words. For example, a tool for the team that wrote the documents.</p>
+    <p data-n="5">And skip it for search as you type. Nobody waits 1.3 seconds per key. There is a cousin called HyDE: the model invents an answer and we search with that. On our handbook it was no better and a little slower, so start with variants.</p>
+  </aside>
+</section>
+
+<!-- 17 ---------------------------------------------------------------------->
+<section class="scene" id="twins" data-title="The wrong product">
+  <p class="kicker">3 · Wrong product, year or reader</p>
+  <h2>Two pages say nearly the same things</h2>
+
+  <div class="stack" style="gap: 36px">
+    <p class="lead">A question about <b>self-managed</b> licenses returns pages about the <b class="hot">SaaS</b> product.</p>
+    <div class="twins">
+      <div class="twin wanted"><h3 style="margin-bottom: 24px">Self-managed</h3><i style="width: 92%"></i><i style="width: 78%"></i><i style="width: 86%"></i><i style="width: 45%; margin: 0"></i><div class="labels"><span class="key" data-step="2">product: self-managed</span><span data-step="3">language</span><span data-step="3">date</span><span data-step="3">who may read it</span></div></div>
+      <div class="twin other"><h3 style="margin-bottom: 24px">SaaS</h3><i style="width: 92%"></i><i style="width: 81%"></i><i style="width: 86%"></i><i style="width: 40%; margin: 0"></i><div class="labels"><span class="key" data-step="2">product: SaaS</span><span data-step="3">language</span><span data-step="3">date</span><span data-step="3">who may read it</span></div></div>
+    </div>
+    <div class="swap">
+      <p class="lead" data-step="1" data-until="2">Nothing in the text tells the search which one the user means.</p>
+      <p class="lead" data-step="2" data-until="4">So store facts beside each chunk. They are called <b class="hot">metadata.</b></p>
+      <p class="lead" data-step="4">Then search <b>only the chunks that match.</b></p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Two products, two sets of pages. A question about one returns pages about the other. A better model will not help here. Why not?</p>
+    <p data-n="1">Because the texts are nearly the same. The search cannot know which product the user has.</p>
+    <p data-n="2">The answer is not in the text. So we store it beside the text: which product is this chunk about?</p>
+    <p data-n="3">Other useful facts: language, date, who may read it. Together this is called metadata.</p>
+    <p data-n="4">Now the search looks only at chunks with the right label. The other page cannot come back.</p>
+  </aside>
+</section>
+
+<!-- 18 ---------------------------------------------------------------------->
+<section class="scene" id="where" data-title="Filter first">
+  <p class="kicker">3 · Wrong product, year or reader</p>
+  <h2>Where the filter goes decides what is left</h2>
+
+  <div class="stack" style="gap: 34px">
+    <h3>Filter after the search</h3>
+    <div class="lane">
+      <div class="box">Search all<small>4,308 chunks</small></div><span class="to">→</span>
+      <div class="box">Drop the rest<small>from the top 10</small></div><span class="to" data-step="1">→</span>
+      <div class="ten" data-step="1"><i></i><i class="other"></i><i class="other"></i><i></i><i></i><i class="other"></i><i class="other"></i><i class="other"></i><i></i><i class="other"></i></div>
+      <b class="lead" data-step="2" style="padding-left: 16px">4 results</b>
+    </div>
+    <h3 class="hot" data-step="3" style="margin-top: 20px">Filter before the search</h3>
+    <div class="lane">
+      <div class="box hot" data-step="3">Keep the category<small>130 of 4,308 chunks</small></div><span class="to" data-step="4">→</span>
+      <div class="box" data-step="4">Search those<small>take the top 10</small></div><span class="to" data-step="4">→</span>
+      <div class="ten" data-step="4"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <b class="lead hot" data-step="4" style="padding-left: 16px">10 results</b>
+    </div>
+    <p class="lead" data-step="5">With a narrow filter, filtering after the search can leave <b class="hot">nothing at all.</b></p>
+  </div>
+  <aside class="notes">
+    <p data-n="0">We have labels. There are two places to use them. The first idea is to search as before, and then remove what does not match.</p>
+    <p data-n="1">The search returns its top ten. The gray ones are from other categories.</p>
+    <p data-n="2">Six are dropped. Four are left. There were more good chunks, but they never made it into the top ten.</p>
+    <p data-n="3">Now turn it around. First keep only the right category. Here that is 130 of 4,308 chunks.</p>
+    <p data-n="4">Then search inside those. Ten results, all from the right category.</p>
+    <p data-n="5">With a narrow filter the first way can return an empty page, although the answer exists. So filter first.</p>
+  </aside>
+</section>
+
+<!-- 19 ---------------------------------------------------------------------->
+<section class="scene codewalk" id="filter-code" data-title="Filtering in code">
+  <p class="kicker">3 · Wrong product, year or reader</p>
+  <h2>Both searches must filter</h2>
+
+  <div class="stack" style="gap: 44px">
+    <pre class="code" style="font-size: 27px; line-height: 1.6">def before(allowed, k: int = K):
+    """Filter before fusing, so that both lists hold only allowed chunks. Then fuse."""
+<u class="w1">    keep = lambda order: [p for p in order if allowed(chunks()[p])]</u>
+<u class="w2">    return lambda question: fuse(keep(by_meaning(question)),</u>
+<u class="w2">                                 keep(by_words(question)))[:k]</u></pre>
+    <div class="cols" style="grid-template-columns: 1fr 1fr; gap: 40px">
+      <div class="swap">
+        <p class="lead" data-step="1" data-until="2">Keep the positions of allowed chunks, in the same order.</p>
+        <p class="lead" data-step="2" data-until="3">Do it to <b>both</b> lists. Only then fuse and cut to the top <span class="mono">k</span>.</p>
+        <p class="lead" data-step="3">In SQL this is a <b class="mono">WHERE</b> clause, in both queries.</p>
+      </div>
+      <div class="gotcha" data-step="4">With an approximate index, check how your database filters. Many search the index first and filter what comes back. pgvector's HNSW index did this by default before version 1.0. Now it keeps scanning until it has enough rows or reaches a limit.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The same idea in code. It is short.</p>
+    <p data-n="1">keep goes through a list and leaves only the allowed chunks.</p>
+    <p data-n="2">Both lists are filtered, then fused, then cut. If you forget one of them, the wrong product comes back through that search.</p>
+    <p data-n="3">In a database this is a WHERE clause.</p>
+    <p data-n="4">But be careful. With an approximate index, the WHERE may run after the search. Then you are back in the top row of the last slide, and you will not get a warning.</p>
+  </aside>
+</section>
+
+<!-- 20 ---------------------------------------------------------------------->
+<section class="scene" id="pipe3" data-title="Filter added">
+  <p class="kicker">3 · Wrong product, year or reader</p>
+  <h2>The pipeline now: a filter around both searches</h2>
+  <div class="diagram" id="pipe3-diagram"></div>
+  <div class="why-row" style="margin-top: 34px">
+    <div data-step="3"><b>Where its value comes from</b>The login, the page the user is on, a drop-down. If a model guesses wrong, the answer is hidden.</div>
+    <div class="do" data-step="4"><b>When to skip it</b>When labels are bad. Here, <b>1,655 of 4,308</b> chunks have no category. A filter hides them all.</div>
+    <div data-step="5"><b>Never skip it</b>When it is about permissions. That is not about quality. Chapter 8.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Two searches and a rewriter.</p>
+    <p data-n="1">The filter goes around both searches. Not behind them.</p>
+    <p data-n="2">The four queries go in, and only allowed chunks can come out.</p>
+    <p data-n="3">Where does the value come from? From something we already know. We can let a model guess it from the question, but a wrong guess hides the right answer completely.</p>
+    <p data-n="4">Count your labels first. In our handbook more than a third of the chunks have no category. They would disappear, with no warning.</p>
+    <p data-n="5">Permissions are different. There the filter is not a choice. We come to that in chapter 8.</p>
+  </aside>
+</section>
+
+<!-- 21 ---------------------------------------------------------------------->
+<section class="scene" id="apart" data-title="Why the order is wrong">
+  <p class="kicker">4 · Right chunk, wrong order</p>
+  <h2>The best chunk is there, at place 8</h2>
+
+  <div class="diagram" id="apart-diagram"></div>
+  <aside class="notes">
+    <p data-n="0">Now the best chunk is in the results, but at place 8. Why? Look at how embedding search works. One model run reads the question. Another reads the chunk. They never meet.</p>
+    <p data-n="1">Then we compare two vectors. Two summaries.</p>
+    <p data-n="2">There is a good side to this. The chunk vectors are made ahead of time. So comparing with all 4,308 chunks takes a few milliseconds.</p>
+    <p data-n="3">A re-ranker does it differently. It is also called a cross-encoder. The question and one chunk go in together, as a single text.</p>
+    <p data-n="4">One score comes out for this pair. It is sharper, because the model sees both.</p>
+    <p data-n="5">The price: nothing can be prepared, because the question is new every time. 50 chunks take about a second on a laptop. So it is far too slow for the whole index.</p>
+  </aside>
+</section>
+
+<!-- 22 ---------------------------------------------------------------------->
+<section class="scene codewalk" id="rerank-code" data-title="Re-rank the first 50">
+  <p class="kicker">4 · Right chunk, wrong order</p>
+  <h2>So it only gets the first 50</h2>
+
+  <div class="cols" style="grid-template-columns: 1040px 1fr; gap: 60px">
+    <div class="stack" style="gap: 40px; align-self: center">
+    <pre class="code" style="font-size: 23px; line-height: 1.6">def reranked(first, name: str = SMALL,
+             candidates: int = CANDIDATES):
+    def method(question: str) -&gt; list[int]:
+<u class="w1">        order = first(question)[:candidates]</u>
+<u class="w2">        marks = scores(question,</u>
+<u class="w2">                       [chunks()[position].to_embed(True)</u>
+<u class="w2">                        for position in order], name)</u>
+<u class="w3">        return [position for _, position in</u>
+<u class="w3">                sorted(zip(marks, order),</u>
+<u class="w3">                       key=lambda pair: -pair[0])]</u>
+    return method</pre>
+      <div class="swap">
+        <p data-until="1">It takes a search method and returns a search method, like <b class="mono">variants</b>.</p>
+        <p data-step="1" data-until="2">The search does the wide work. The re-ranker gets <b>50 candidates</b>.</p>
+        <p data-step="2" data-until="3">One score for each pair. An 80 MB open model, on the laptop.</p>
+        <p data-step="3">Sort by the new score. <b class="hot">Place 8 becomes place 1.</b></p>
+      </div>
+    </div>
+    <div><div class="ranked" id="ranked"></div><p class="tiny mute" id="ranked-note" style="margin-top: 14px">A picture, not real scores.</p></div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Here is the trick that makes it possible. On the right, a result list from our search. The best chunk is at place 8.</p>
+    <p data-n="1">Cut the list at 50. The search was fast and wide, and now we have only 50 chunks to look at.</p>
+    <p data-n="2">The re-ranker reads the question with each of them and gives a score. Hosted ones from Cohere, Voyage AI and others do the same through an API.</p>
+    <p data-n="3">Sort by that score. The chunk from place 8 moves to the top.</p>
+  </aside>
+</section>
+
+<!-- 23 ---------------------------------------------------------------------->
+<section class="scene" id="pipe4" data-title="Re-ranker added">
+  <p class="kicker">4 · Right chunk, wrong order</p>
+  <h2>The pipeline now: the last word on the order</h2>
+  <div class="diagram" id="pipe4-diagram"></div>
+  <div class="why-row" style="margin-top: 34px">
+    <div data-step="3"><b>Cost</b>About a second for 50 chunks on a laptop CPU. Much less on a GPU.</div>
+    <div data-step="4"><b>More is not better</b>Time grows with every candidate. Sending 100 was no better than 10 on our questions.</div>
+    <div data-step="5"><b>What it can break</b>It has the last word, and its own blind spots. It pushed some good results back down.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The pipeline with three parts.</p>
+    <p data-n="1">The re-ranker goes at the very end, after fusion.</p>
+    <p data-n="2">The question goes all the way through. The fused list is cut to 50, reordered, and then shown.</p>
+    <p data-n="3">About a second on this laptop's CPU.</p>
+    <p data-n="4">You might think: send more candidates, to be safe. On our questions 100 was no better than 10, and the time grows with each one.</p>
+    <p data-n="5">And it can hurt. Ours pushed some of the answers that rewriting had found back down the list. So when do we use it?</p>
+  </aside>
+</section>
+
+<!-- 24 ---------------------------------------------------------------------->
+<section class="scene" id="reader" data-title="Who reads the results?">
+  <p class="kicker">4 · Right chunk, wrong order</p>
+  <h2>Ask first: who reads the results?</h2>
+
+  <div class="diagram" id="reader-diagram"></div>
+  <aside class="notes">
+    <p data-n="0">We have a fused list, best first. Do we re-rank it?</p>
+    <p data-n="1">It depends on one question. Who reads the results?</p>
+    <p data-n="2">On a search page, a person. They read one or two results. The first place is what counts.</p>
+    <p data-n="3">So add the re-ranker, and accept the wait. It puts the best result first.</p>
+    <p data-n="4">In a RAG prompt, a model reads all of them. Then the order matters much less. What counts is whether the answer is anywhere in what we send.</p>
+    <p data-n="5">So skip the re-ranker and send more chunks. For us the re-ranker did not help here. Chapter 7 leaves it out. Think of a system you know: which one is it?</p>
+  </aside>
+</section>
+
+<!-- 25 ---------------------------------------------------------------------->
+<section class="scene" id="together" data-title="One line each">
+  <h2>The finished pipelines are one line each</h2>
+  <div class="stack" style="gap: 34px">
+    <div data-step="1">
+      <pre class="code" style="font-size: 30px; padding: 20px 34px">for_a_model  = variants(both)              <span class="dim"># RAG: send the first 20 chunks</span></pre>
+      <div class="clock" style="margin-top: 14px"><i class="llm">rewriting: 1,300 ms</i><i class="find"></i></div>
+    </div>
+    <div data-step="2">
+      <pre class="code" style="font-size: 30px; padding: 20px 34px">for_a_person = reranked(variants(both))    <span class="dim"># a search page: show the first 5</span></pre>
+      <div class="clock" style="margin-top: 14px"><i class="llm">rewriting: 1,300 ms</i><i class="find"></i><i class="sort">re-ranking 50: 700 ms</i><i class="more">to 1,200 ms</i></div>
+    </div>
+    <p class="lead" data-step="3">The thin <b class="hot">orange line</b> is both searches: 4 ms and 3 ms. Everything you can feel is <b>a model call.</b></p>
+    <div data-step="4">
+      <p class="mode" style="margin-bottom: 16px">ADD THEM IN THE ORDER OF PRICE</p>
+      <div class="chain"><span>keyword search</span><em>→</em><span>filters</span><em>→</em><span>rewriting</span><em>→</em><span>re-ranker</span></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Remember the convention: a search is a function. Now it pays off.</p>
+    <p data-n="1">For a model that reads the results: hybrid search with rewriting. Send the first 20 chunks. Below it, the time of one search on a laptop.</p>
+    <p data-n="2">For a person: the same, plus the re-ranker. Show the first 5. A filter goes inside both, on each of the two searches.</p>
+    <p data-n="3">Look at the thin orange line. That is both searches together. They cost nothing. The waiting is all model calls.</p>
+    <p data-n="4">So this is the order I would add them in. Keyword search first. Filters where the labels are good. Rewriting if users and documents use different words. The re-ranker last, and only if people read the list.</p>
+  </aside>
+</section>
+
+<!-- 26 ---------------------------------------------------------------------->
+<section class="scene" id="measure" data-title="Know which part helped">
+  <h2>A total hides what is going on</h2>
+  <div class="stack" style="gap: 40px">
+    <div class="total"><span>The 20 questions from chapter 5</span><span class="up" data-step="2">with keyword search: better ↑</span></div>
+    <div class="kinds" data-step="1">
+      <div class="card"><h3>Exact string</h3><p>An error code, a tag, a channel name.</p></div>
+      <div class="card down"><h3>Other words</h3><p>"Amazon's store" for AWS Marketplace.</p><p class="verdict hot" data-step="3">worse ↓</p></div>
+      <div class="card"><h3>Plain question</h3><p>In the words of the page.</p></div>
+    </div>
+    <p class="lead" data-step="4">The total said "keep going". The kind said <b class="hot">"add rewriting".</b></p>
+    <div class="gotcha" data-step="5">Keep a few questions that you never look at while tuning. Run them once, at the end. If the gain disappears, you had fitted the pipeline to your test questions.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">How do we know that a part helps on our documents? We measure before and after each one, with the 20 questions from chapter 5.</p>
+    <p data-n="1">Add a kind to each question: exact string, other words, or plain.</p>
+    <p data-n="2">Now add keyword search. The overall score goes up. Good news, it seems.</p>
+    <p data-n="3">But look at the kinds. The questions with other words got worse. That is the noise we talked about.</p>
+    <p data-n="4">With only the total, we would not have known to add rewriting.</p>
+    <p data-n="5">One more habit. Keep some questions aside, and use them once. Some of these parts will not pay for themselves on your documents. That is a normal result.</p>
+  </aside>
+</section>
+
+<!-- 27 ---------------------------------------------------------------------->
+<section class="scene" id="breaks-prod" data-title="What breaks in production">
+  <h2>What breaks in production</h2>
+  <div class="facts">
+    <div data-step="1"><h3>The rewriter is down</h3><p>Or slow. Use the original question alone. The search still works.</p></div>
+    <div data-step="2"><h3>Two indexes disagree</h3><p>A page is deleted from one, not the other. One transaction, or one database.</p></div>
+    <div data-step="3"><h3>A label is missing</h3><p>The chunk is not lower, it is gone. Alert when more documents have no label.</p></div>
+    <div data-step="4"><h3>Long input is cut</h3><p>The re-ranker has a token limit. The question and the chunk share it.</p></div>
+    <div data-step="5"><h3>Nobody can explain it</h3><p>Log the question, the rewrites, the place in each list and the final place.</p></div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Our pipeline has more parts now, so more can break. What would you expect to fail first?</p>
+    <p data-n="1">The rewriter. We saw the answer: a timeout, and the original question.</p>
+    <p data-n="2">If keywords and vectors live in two systems, they drift apart. A deleted page still comes back from one of them.</p>
+    <p data-n="3">A misspelled label hides a chunk completely. Nobody gets an error. So watch the share of documents without a label.</p>
+    <p data-n="4">The re-ranker cuts long input. Check that question and chunk fit together.</p>
+    <p data-n="5">And someone will ask: why did it return this? With this log there is an answer.</p>
+  </aside>
+</section>
+
+<!-- 28 ---------------------------------------------------------------------->
+<section class="scene dark" id="takeaway" data-title="The takeaway">
+  <div class="middle">
+    <div class="takeaway" style="font-size: 44px; padding: 40px 50px 46px; max-width: 1560px">Add keyword search and fuse by rank: it is nearly free, and it finds the exact strings that embeddings miss.</div>
+    <ul class="plain lead" style="margin-top: 54px">
+      <li data-step="1">Filter <b>before</b> the search.</li>
+      <li data-step="2">Rewrite when users and documents use different words. Always keep the original question.</li>
+      <li data-step="3">Re-rank only when a person will read the first result.</li>
+      <li data-step="4"><b class="hot">Homework:</b> write a keyword index, a dictionary from each word to the chunks that contain it. Search for an error code or tag from your own documents.</li>
+    </ul>
+  </div>
+  <aside class="notes">
+    <p data-n="0">If you add only one thing, add this.</p>
+    <p data-n="1">Filter before the search, in both searches.</p>
+    <p data-n="2">Rewrite when the words differ. Keep the original, always.</p>
+    <p data-n="3">Re-rank for people, not for models.</p>
+    <p data-n="4">Homework: build the index on top of your chapter 5 search. It is one dictionary. Then search for a strange string from your own documents, and compare with the vector search.</p>
+  </aside>
+</section>
+
+</main>
+<script src="diagram.js"></script>
+<script>
+// The one pipeline of this chapter, always in the same layout. Each part gets
+// the click on which it appears: 0 = there from the start, no value = not built.
+// `run` is the click on which a question travels through all of it.
+function pipeline(id, { words, rewrite, filter, rerank, run, down = 0, height = 470, texts = [] }) {
+  const y = (n) => n + down;
+  const has = (step) => step !== undefined;
+  const parts = { words, rewrite, filter, rerank };
+  const latest = Math.max(...Object.values(parts).filter(has));
+  const nodes = {
+    question: { at: [0, y(175), 230, 110], title: "Question", kind: "person" },
+    vector: { at: [725, y(60), 350, 120], title: "Vector search", text: "chapter 5" },
+    results: { at: [1440, y(330), 260, 130], title: "Top results", kind: "doc" },
+  };
+  const links = [];
+  const zones = [];
+  // A new part stays lit until the next one arrives.
+  const lit = (step) => {
+    if (!step) return undefined;
+    const later = Object.values(parts).filter((s) => has(s) && s > step);
+    const end = later.length ? Math.min(...later) : Math.max(run, 5) + (step === latest && id === "map-diagram" ? 0 : 1);
+    return Array.from({ length: Math.min(end, 6) - step }, (_, i) => step + i).join(",");
+  };
+  const add = (from, to, via, { step, until, kind = "" }) => {
+    if (until === 0) return; // replaced before the scene starts
+    links.push({ from, to, via, step, until, kind, again: until === undefined ? [run] : undefined });
+  };
+
+  const high = [[620, y(230)], [620, y(120)]];
+  const low = [[620, y(230)], [620, y(340)]];
+  add("question.right", "vector.left", high, { until: rewrite });
+  if (has(words)) {
+    nodes.words = { at: [725, y(280), 350, 120], title: "1. Keyword search", text: "BM25", step: words, lit: lit(words) };
+    nodes.fuse = { at: [1165, y(175), 180, 110], title: "Fuse", text: "by place", step: words, lit: lit(words) };
+    add("question.right", "words.left", low, { step: words, until: rewrite });
+    const late = has(rewrite) ? "d3" : "d2";
+    add("vector.right", "fuse.top", [[1255, y(120)]], { step: words, kind: late });
+    add("words.right", "fuse.bottom", [[1255, y(340)]], { step: words, kind: late });
+  }
+  add("vector.right", "results.left", [[1395, y(120)], [1395, y(395)]], { until: words });
+  if (has(rewrite)) {
+    nodes.rewrite = { at: [310, y(165), 230, 130], title: "2. Rewrite", text: "3 wordings", kind: "model", step: rewrite, lit: lit(rewrite) };
+    add("question.right", "rewrite.left", undefined, { step: rewrite });
+    add("rewrite.right", "vector.left", high, { step: rewrite, kind: "d2" });
+    add("rewrite.right", "words.left", low, { step: rewrite, kind: "d2" });
+  }
+  if (has(filter)) zones.push({ at: [690, y(0), 420, 430], label: "3. Filter", step: filter, kind: filter ? "fresh" : "" });
+  if (has(words)) {
+    const last = has(rewrite) ? "d4" : "d3";
+    add("fuse.right", "results.left", [[1395, y(230)], [1395, y(395)]], { step: words, until: rerank, kind: last });
+  }
+  if (has(rerank)) {
+    nodes.rerank = { at: [1440, y(0), 260, 130], title: "4. Re-rank", text: "the first 50", kind: "model", step: rerank, lit: lit(rerank) };
+    add("fuse.right", "rerank.left", [[1395, y(230)], [1395, y(65)]], { step: rerank, kind: "d4" });
+    add("rerank.bottom", "results.top", undefined, { step: rerank, kind: "d5" });
+  }
+  diagram(id, { size: [1700, height], zones, nodes, links, texts });
+}
+
+pipeline("map-diagram", {
+  words: 1, rewrite: 2, filter: 3, rerank: 4, run: 5, down: 90, height: 640,
+  texts: [
+    { at: [900, 575], text: "exact names and codes", kind: "hot", anchor: "middle", step: 1 },
+    { at: [425, 440], text: "other words for\nthe same thing", kind: "hot", anchor: "middle", step: 2 },
+    { at: [900, 62], text: "wrong product, year or reader", kind: "hot", anchor: "middle", step: 3 },
+    { at: [1700, 62], text: "right chunk, wrong order", kind: "hot", anchor: "end", step: 4 },
+  ],
+});
+pipeline("pipe1-diagram", { words: 1, run: 2 });
+pipeline("pipe2-diagram", { words: 0, rewrite: 1, run: 2 });
+pipeline("pipe3-diagram", { words: 0, rewrite: 0, filter: 1, run: 2 });
+pipeline("pipe4-diagram", { words: 0, rewrite: 0, filter: 0, rerank: 1, run: 2 });
+
+diagram("rewrite-diagram", {
+  size: [1700, 640],
+  nodes: {
+    question: { at: [0, 250, 370, 150], text: "…launched our image from\nAmazon's store has outgrown\nthe bundled headcount…", kind: "doc" },
+    model: { at: [455, 260, 220, 130], title: "Rewrite", text: "small model", kind: "model", step: 2, lit: [2, 3] },
+    same: { at: [800, 0, 460, 110], text: "the question, unchanged", step: 1 },
+    one: { at: [800, 176, 460, 110], text: "…purchased through the\nAWS Marketplace, more seats…", kind: "bad", step: 3 },
+    two: { at: [800, 353, 460, 110], text: "…exceeded their\nincluded user count…", kind: "bad", step: 3 },
+    three: { at: [800, 530, 460, 110], text: "…owns seat expansion\nrequests…", kind: "bad", step: 3 },
+    fuse: { at: [1430, 250, 270, 150], title: "Search each,\nthen fuse", step: 4, lit: [4] },
+  },
+  links: [
+    { from: "question.top", to: "same.left", via: [[185, 55]], step: 1 },
+    { from: "question", to: "model", step: 2 },
+    { from: "model.right", to: "one.left", via: [[738, 325], [738, 231]], step: 3 },
+    { from: "model.right", to: "two.left", via: [[738, 325], [738, 408]], step: 3 },
+    { from: "model.right", to: "three.left", via: [[738, 325], [738, 585]], step: 3 },
+    { from: "same.right", to: "fuse.left", via: [[1345, 55], [1345, 325]], step: 4 },
+    { from: "one.right", to: "fuse.left", via: [[1345, 231], [1345, 325]], step: 4 },
+    { from: "two.right", to: "fuse.left", via: [[1345, 408], [1345, 325]], step: 4 },
+    { from: "three.right", to: "fuse.left", via: [[1345, 585], [1345, 325]], step: 4 },
+  ],
+});
+
+diagram("fallback-diagram", {
+  size: [1700, 390],
+  nodes: {
+    question: { at: [0, 140, 220, 110], title: "Question", kind: "person" },
+    model: { at: [310, 125, 260, 140], title: "Rewrite", text: "with a timeout", kind: "model" },
+    four: { at: [800, 10, 400, 120], title: "4 queries", text: "3 wordings + the original", kind: "good", step: 1 },
+    one: { at: [800, 260, 400, 120], title: "1 query", text: "the original alone", kind: "bad", step: 2 },
+    search: { at: [1420, 125, 280, 140], title: "Search", text: "always has a query", step: 3, lit: [3] },
+  },
+  links: [
+    { from: "question", to: "model" },
+    { from: "model.right", to: "four.left", via: [[630, 195], [630, 70]], label: "in time", labelAt: [712, 56], step: 1 },
+    { from: "model.right", to: "one.left", via: [[630, 195], [630, 320]], label: "slow, or fails", labelAt: [712, 352], step: 2 },
+    { from: "four.right", to: "search.left", via: [[1310, 70], [1310, 195]], step: 3 },
+    { from: "one.right", to: "search.left", via: [[1310, 320], [1310, 195]], step: 3 },
+  ],
+});
+
+diagram("apart-diagram", {
+  size: [1700, 640],
+  nodes: {
+    q1: { at: [0, 60, 210, 85], title: "Question", kind: "doc" },
+    c1: { at: [0, 185, 210, 85], title: "Chunk", kind: "doc" },
+    m1: { at: [330, 60, 210, 85], title: "Model", kind: "model" },
+    m2: { at: [330, 185, 210, 85], title: "Model", kind: "model", lit: [2] },
+    v1: { at: [660, 60, 190, 85], title: "Vector" },
+    v2: { at: [660, 185, 190, 85], title: "Vector", lit: [2] },
+    compare: { at: [1010, 105, 220, 120], title: "Compare", text: "two summaries", step: 1 },
+    q2: { at: [0, 420, 210, 85], title: "Question", kind: "doc", step: 3 },
+    c2: { at: [0, 545, 210, 85], title: "Chunk", kind: "doc", step: 3 },
+    both: { at: [430, 410, 320, 230], title: "Model", text: "sees both texts", kind: "model", step: 3, lit: [3, 4, 5] },
+    score: { at: [1010, 465, 220, 120], title: "One score", text: "for the pair", step: 4 },
+  },
+  links: [
+    { from: "q1", to: "m1" }, { from: "c1", to: "m2" },
+    { from: "m1", to: "v1" }, { from: "m2", to: "v2" },
+    { from: "v1.right", to: "compare.left", via: [[930, 102.5], [930, 165]], step: 1 },
+    { from: "v2.right", to: "compare.left", via: [[930, 227.5], [930, 165]], step: 1 },
+    { from: "q2", to: "both", start: [210, 462.5], end: [430, 462.5], step: 3 },
+    { from: "c2", to: "both", start: [210, 587.5], end: [430, 587.5], step: 3 },
+    { from: "both", to: "score", step: 4 },
+  ],
+  texts: [
+    { at: [0, 30], text: "Embedding search: reads them apart" },
+    { at: [330, 312], text: "done once, when indexing", kind: "hot", step: 2 },
+    { at: [1290, 158], text: "all 4,308 chunks:\na few milliseconds", step: 2 },
+    { at: [0, 390], text: "Re-ranker: reads them together", kind: "hot", step: 3 },
+    { at: [1290, 518], text: "nothing made ahead of time.\n50 chunks: about 1 second", kind: "hot", step: 5 },
+  ],
+});
+
+diagram("reader-diagram", {
+  size: [1700, 580],
+  nodes: {
+    list: { at: [0, 225, 260, 130], title: "Fused list", text: "best first", kind: "doc" },
+    who: { at: [360, 215, 300, 150], title: "Who reads\nthe results?", step: 1, lit: [1] },
+    person: { at: [1370, 30, 330, 140], title: "A person", text: "reads one or two", kind: "person", step: 2 },
+    rerank: { at: [920, 30, 300, 140], title: "Re-rank 50", text: "about 1 second", kind: "model", step: 3, lit: [3] },
+    model: { at: [1370, 410, 330, 140], title: "A language model", text: "reads all of them", kind: "model", step: 4 },
+    send: { at: [920, 410, 300, 140], title: "Send the first 20", text: "no extra wait", step: 5, lit: [5] },
+  },
+  links: [
+    { from: "list", to: "who", step: 1 },
+    { from: "who.top", to: "person.left", via: [[510, 100]], label: "a search page", labelAt: [700, 84], step: 2, until: 3 },
+    { from: "who.top", to: "rerank.left", via: [[510, 100]], label: "a search page", labelAt: [700, 84], step: 3 },
+    { from: "rerank", to: "person", step: 3 },
+    { from: "who.bottom", to: "model.left", via: [[510, 480]], label: "a RAG prompt", labelAt: [700, 464], step: 4, until: 5 },
+    { from: "who.bottom", to: "send.left", via: [[510, 480]], label: "a RAG prompt", labelAt: [700, 464], step: 5 },
+    { from: "send", to: "model", step: 5 },
+  ],
+  texts: [
+    { at: [1535, 216], text: "The first place counts.", anchor: "middle", kind: "hot", step: 2 },
+    { at: [1535, 388], text: "Is the answer in there?", anchor: "middle", kind: "hot", step: 4 },
+  ],
+});
+</script>
+<script src="deck.js"></script>
+<script>
+// Fusion: chips fly from the two lists into one, add up, and are sorted.
+{
+  const stage = document.getElementById("fusion-stage");
+  const lists = [{ x: 0, order: ["A", "B", "C", "D"] }, { x: 430, order: ["C", "A", "E", "F"] }];
+  const TOP = 110;
+  const ROW = 96;
+  const FUSED = 940;
+  const both = ["A", "C"];
+  const chip = (name) => `<span class="chip${both.includes(name) ? " two" : ""}">${name}</span>`;
+
+  const put = (html, cls) => {
+    const el = document.createElement("div");
+    el.className = cls;
+    el.innerHTML = html;
+    stage.append(el);
+    return el;
+  };
+  for (const { x, order } of lists)
+    order.forEach((name, i) => {
+      const el = put(chip(name), "");
+      el.style.cssText = `position: absolute; left: ${x}px; top: ${TOP + i * ROW}px`;
+      const place = put(`place ${i + 1}`, "place");
+      place.style.left = `${x + 104}px`;
+      place.style.top = `${TOP + 14 + i * ROW}px`;
+    });
+
+  const names = ["A", "B", "C", "D", "E", "F"];
+  const sorted = ["A", "C", "B", "E", "D", "F"];
+  const shares = Object.fromEntries(names.map((n) => [n, lists.map((l) => l.order.indexOf(n) + 1)]));
+  const rows = Object.fromEntries(names.map((n) => [n, put(chip(n) + `<span class="math"></span>`, "flyer")]));
+  // A and C arrive a second time from the second list, and join their row.
+  const doubles = Object.fromEntries(both.map((n) => [n, put(chip(n), "flyer")]));
+  const move = (el, x, y, seen) => {
+    el.style.transform = `translate(${x}px, ${y}px)`;
+    el.style.opacity = seen ? 1 : 0;
+  };
+  const says = [
+    "Two lists. The scores are in different units.",
+    "Keep only the places.",
+    "Each chunk gets 1 / (60 + place) …",
+    "… from each list it is in.",
+    "Add up, and sort.",
+    "A chunk that both searches return beats a chunk that one search puts first.",
+  ];
+
+  Deck.on("fusion", (step) => {
+    stage.classList.toggle("places-only", step >= 1);
+    for (const id of ["fused-head", "fused-unit"]) document.getElementById(id).style.opacity = step >= 2 ? 1 : 0;
+    document.getElementById("fusion-says").textContent = says[step];
+    for (const n of names) {
+      const [first, second] = shares[n];
+      const from = first ? 0 : 1;
+      const joined = step >= (first ? 2 : 3);
+      const at = (step >= 4 ? sorted : names).indexOf(n);
+      if (joined) move(rows[n], FUSED, TOP + at * ROW, true);
+      else move(rows[n], lists[from].x, TOP + (shares[n][from] - 1) * ROW, false);
+      const parts = [first && `1/${60 + first}`, second && step >= 3 && `1/${60 + second}`].filter(Boolean);
+      const total = (first ? 1 / (60 + first) : 0) + (second ? 1 / (60 + second) : 0);
+      const math = rows[n].querySelector(".math");
+      math.textContent = joined ? parts.join(" + ").padEnd(12) + (step >= 4 ? ` = ${total.toFixed(4)}` : "") : "";
+      math.style.color = step >= 5 && both.includes(n) ? "var(--accent)" : "";
+      if (doubles[n]) move(doubles[n], step >= 3 ? FUSED : lists[1].x, TOP + (step >= 3 ? names.indexOf(n) : second - 1) * ROW, step === 3);
+    }
+  });
+}
+
+// The re-ranker: cut at 50, score each pair, sort.
+{
+  const box = document.getElementById("ranked");
+  const places = [1, 2, 3, 4, 5, 6, 7, 8, 9, 50, 51];
+  const marks = { 1: 52, 2: 40, 3: 66, 4: 24, 5: 46, 6: 30, 7: 58, 8: 96, 9: 18, 50: 10 };
+  const order = Object.keys(marks).map(Number).sort((a, b) => marks[b] - marks[a]);
+  const rows = places.map((place) => {
+    const el = document.createElement("div");
+    el.className = "r" + (place === 8 ? " best" : "");
+    el.innerHTML = `<span>${place === 51 ? "51 …" : place}</span><i></i>`;
+    box.append(el);
+    return el;
+  });
+  Deck.on("rerank-code", (step) => {
+    places.forEach((place, i) => {
+      const at = step >= 3 && place !== 51 ? order.indexOf(place) : i;
+      rows[i].style.top = `${at * 57}px`;
+      rows[i].classList.toggle("cutoff", place === 51 && step >= 1);
+      rows[i].querySelector("i").style.width = step >= 2 && marks[place] ? `${marks[place]}%` : "0";
+    });
+    document.getElementById("ranked-note").style.opacity = step >= 2 ? 1 : 0;
+  });
+}
+</script>
+</body>
+</html>
