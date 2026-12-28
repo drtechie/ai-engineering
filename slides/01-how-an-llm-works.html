@@ -6,8 +6,6 @@
 <title>How an LLM works · slides</title>
 <link rel="stylesheet" href="deck.css">
 <style>
-/* Things only this deck draws. */
-
 /* The package. */
 .typed { display: inline-block; overflow: hidden; white-space: nowrap; vertical-align: bottom; width: 0; }
 .scene.active .typed { animation: typing 1.5s steps(27) 0.4s both; }
@@ -144,49 +142,22 @@
 .legend span::before { content: ""; display: inline-block; width: 22px; height: 22px; border-radius: 5px; background: var(--c); margin-right: 12px; vertical-align: -3px; border: 1.5px solid var(--ink); }
 .share { display: flex; gap: 14px; flex-wrap: wrap; }
 .share span { font-size: 28px; padding: 10px 22px; border-radius: 40px; border: 2px solid var(--ink); background: #fff; }
-.two-bars td { padding: 10px 18px 10px 0; }
-.two-bars .b { width: 31%; }
-.two-bars .b i { display: block; height: 30px; border-radius: 5px; background: var(--ink); width: 0; transition: width 1.1s var(--ease); min-width: 3px; }
-.two-bars .b.hot i { background: var(--accent); }
-.on .two-bars .b i, .two-bars.on .b i { width: calc(var(--v) * 1%); }
 
 /* The output limit. */
-.meter { margin-bottom: 26px; }
-.meter .cap { font-family: var(--mono); font-size: 27px; display: flex; justify-content: space-between; margin-bottom: 8px; }
-.meter .track { height: 46px; border-radius: 8px; background: var(--fill); border: 2px solid var(--rule); position: relative; overflow: hidden; }
-.meter .track i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--v) * 1%); background: var(--ink); }
-.meter.cutoff .track { border-color: var(--accent); }
-.meter.cutoff .track i { background: var(--accent); }
 .billed { display: grid; grid-template-columns: 40fr 3fr; gap: 5px; height: 70px; }
 .billed i { border-radius: 8px; background: var(--grey); }
 .billed i + i { background: var(--accent); }
 
-/* Hallucination. */
-.mini { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 25px; }
-.mini span { padding: 14px 20px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; }
-.mini b { color: var(--grey); font-weight: 400; }
-.mini .ghost { border: 3px dashed var(--accent); color: var(--accent); background: transparent; position: relative; }
-.mini .ghost::after { content: ""; position: absolute; left: -8px; right: -8px; top: 50%; height: 4px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.5s ease 0.9s; }
-.mini .ghost.on::after { transform: scaleX(1); }
-.marks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
-.marks div { border: 2px solid var(--rule); border-radius: 14px; background: #fff; padding: 20px 26px; font-size: 30px; }
-.marks b { display: block; font-size: 90px; line-height: 1; letter-spacing: -0.04em; }
-.marks .win b { color: var(--accent); }
-
 /* What the model is not. */
-.nots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
-.nots div { border-radius: 14px; border: 2px solid var(--rule); background: #fff; padding: 24px 26px 26px; min-height: 250px; }
-.nots h3 { font-size: 36px; margin-bottom: 8px; }
-.nots h3 s { text-decoration-color: var(--accent); text-decoration-thickness: 4px; }
-.nots p { font-size: 26px; color: var(--grey); line-height: 1.32; }
 
 .hint { position: absolute; left: 110px; bottom: 60px; font-family: var(--mono); font-size: 22px; color: #8f9087; }
+.window.live i { width: calc(var(--v, 0) * 1%); }
 </style>
 </head>
 <body data-trail="text,tokens,vectors,attention,scores,pick,repeat">
 <main class="deck">
 
-<!-- 1 ----------------------------------------------------------------------->
+<!-- 1 ---------------------------------------------------------------------->
 <section class="scene dark" id="title" data-title="Start">
   <div class="middle">
     <p class="kicker">Part 1: Foundations · Chapter 1</p>
@@ -194,40 +165,57 @@
     <p class="lead mute" style="margin-top: 36px; max-width: 1200px">What happens between sending text to a model and getting a reply back?</p>
   </div>
   <p class="hint">→ next &nbsp; ← back &nbsp; N notes &nbsp; D pen &nbsp; F full screen &nbsp; ? keys</p>
-  <aside class="notes"><p data-n="0">One question for the whole session: what happens between our text going in and the reply coming back. We follow one prompt all the way through.</p></aside>
+  <aside class="notes"><p data-n="0">One question for the whole session: what happens between our text going in and the reply coming back. First the whole path in one picture, then the model's side, then ours.</p></aside>
 </section>
 
-<!-- 2 ----------------------------------------------------------------------->
-<section class="scene dark" id="package" data-title="The package that did not exist">
-  <h2>The package that did not exist</h2>
-  <div class="cols wide-left">
-    <div class="stack">
-      <p class="mute">AI models kept telling people to run this:</p>
-      <pre class="code term"><span class="prompt">$ </span><span class="typed">pip install huggingface-cli</span></pre>
-      <p data-step="1" class="lead">There was no such package. The models made it up, <span class="hot">the same name every time.</span></p>
-    </div>
-    <div class="stack" style="gap: 44px">
-      <div data-step="2">
-        <div class="stat">15,000+</div>
-        <p class="small">downloads in three months, after a researcher registered the name with an empty package</p>
-      </div>
-      <div data-step="3">
-        <div class="stat">5.2%</div>
-        <p class="small">of the packages commercial models recommended did not exist, across 576,000 code samples</p>
-      </div>
-    </div>
-  </div>
-  <p data-step="4" class="big" style="position: absolute; left: 110px; bottom: 50px">Why invent a name? And why the same one each time?</p>
+<!-- 2 ---------------------------------------------------------------------->
+<section class="scene" id="request" data-title="One request">
+  <h2>One request, from your code and back</h2>
+  <div class="diagram" id="request-map"></div>
   <aside class="notes">
-    <p data-n="0">Models kept recommending this install command. Ask the room: has anyone run a command a model gave them without checking?</p>
-    <p data-n="1">The package did not exist. And it was not a random slip. It was the same made-up name again and again.</p>
-    <p data-n="2">A researcher registered the name with an empty package to see what would happen. More than 15,000 downloads in three months. It could have contained anything.</p>
-    <p data-n="3">A larger study: 576,000 code samples, at least 5.2% of recommended packages from commercial models did not exist.</p>
-    <p data-n="4">Hold these two questions. We answer both at the end, once we have seen how the model works.</p>
+    <p data-n="0">This is the picture for the whole session. Left side: ours to build. Right side: a service we call.</p>
+    <p data-n="1">A message arrives. Our code builds a request out of three things: our instructions, the history from our own database, and the new message.</p>
+    <p data-n="2">The request goes over the network. The API checks the key and our limits.</p>
+    <p data-n="3">A tokenizer flattens everything into one text and cuts it into tokens.</p>
+    <p data-n="4">The model gives a score to every possible next token.</p>
+    <p data-n="5">One token is picked and added to the text, and the model runs again. This little loop runs a few hundred times for one reply.</p>
+    <p data-n="6">When it stops, we get three things back: the text, a stop reason, and the token counts.</p>
+    <p data-n="7">Most bugs in LLM applications come from expecting the right side to do something it does not do. Remember the last message. Know the date. Notice that it is wrong. We look at the right side first, then build the left.</p>
   </aside>
 </section>
 
-<!-- 3 ----------------------------------------------------------------------->
+<!-- 3 ---------------------------------------------------------------------->
+<section class="scene" id="call" data-title="One call">
+  <h2>One call</h2>
+  <div class="cols" style="grid-template-columns: 1080px 1fr; gap: 60px">
+    <div class="stack">
+      <pre class="code" style="font-size: 25px">response = client.messages.create(
+    model="claude-haiku-5-5",
+    max_tokens=2000,
+    system="You are a helpful geography tutor.",
+    messages=[{"role": "user",
+               "content": "What is the capital of France?"}],
+)</pre>
+      <pre class="code light" style="font-size: 25px" data-step="1">The capital of France is **Paris**.
+end_turn
+29 tokens in, 14 tokens out</pre>
+    </div>
+    <div class="stack" style="gap: 30px">
+      <div data-step="2"><h3>The text</h3><p class="small">A list of blocks. It can also hold thinking, or a tool call.</p></div>
+      <div data-step="3"><h3 class="mono" style="font-size: 34px">stop_reason</h3><p class="small">Why it stopped. <span class="mono">end_turn</span> means it finished. Anything else needs handling.</p></div>
+      <div data-step="4"><h3 class="mono" style="font-size: 34px">usage</h3><p class="small">What we pay for: tokens in, tokens out.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The same picture as code. Instructions, one message, a model name, and the most it may write. The file is first_call.py.</p>
+    <p data-n="1">And what we print from the response.</p>
+    <p data-n="2">Three things matter in every application. The text arrives as a list of blocks, so pick out the text blocks.</p>
+    <p data-n="3">The stop reason. People skip this one, and it causes real bugs. We come back to it.</p>
+    <p data-n="4">And usage: tokens in and tokens out. That is the bill.</p>
+  </aside>
+</section>
+
+<!-- 4 ---------------------------------------------------------------------->
 <section class="scene" id="loop" data-title="One prompt to follow">
   <h2>One prompt, followed all the way through</h2>
   <div class="sentence"><span class="tok">The</span><span class="tok"> capital</span><span class="tok"> of</span><span class="tok"> France</span><span class="tok"> is</span><span class="tok new"> Paris</span></div>
@@ -244,7 +232,7 @@
     <p class="lead">Then the loop runs again. A full reply is this loop running <b>a few hundred times.</b></p>
   </div>
   <aside class="notes">
-    <p data-n="0">This is our prompt for the whole session. We follow it through five steps.</p>
+    <p data-n="0">Now the inside of the right-hand box. One prompt, five steps.</p>
     <p data-n="1">Step 1: the text is cut into pieces called tokens.</p>
     <p data-n="2">Step 2: each token is swapped for a list of numbers, a vector.</p>
     <p data-n="3">Step 3: attention. Each token looks at the other tokens and takes in some of their information.</p>
@@ -255,7 +243,7 @@
   </aside>
 </section>
 
-<!-- 4 ----------------------------------------------------------------------->
+<!-- 5 ---------------------------------------------------------------------->
 <section class="scene" id="file" data-title="A model is a file">
   <h2>A model is a file</h2>
   <div class="cols" style="grid-template-columns: 620px 1fr; gap: 90px">
@@ -279,7 +267,7 @@
   </aside>
 </section>
 
-<!-- 5 ----------------------------------------------------------------------->
+<!-- 6 ---------------------------------------------------------------------->
 <section class="scene" id="training" data-title="Where the numbers come from">
   <h2>Where the numbers come from</h2>
   <div class="line">
@@ -305,92 +293,7 @@
   </aside>
 </section>
 
-<!-- 6 ----------------------------------------------------------------------->
-<section class="scene" id="table" data-title="Next-word prediction, from scratch">
-  <h2>Next-word prediction, from scratch</h2>
-  <div class="cols" style="gap: 80px">
-    <div class="stack">
-      <p class="mute">The training text: six short sentences.</p>
-      <pre class="code light corpus"><u>the cat</u> sat on <u>the mat</u> .
-<u>the dog</u> sat on <u>the rug</u> .
-<u>the cat</u> chased <u>the dog</u> .
-<u>the dog</u> chased <u>the ball</u> .
-<u>the capital</u> of france is paris .
-<u>the capital</u> of italy is rome .</pre>
-      <p>For every word, count which words came right after it.</p>
-    </div>
-    <div class="stack" style="gap: 30px">
-      <div data-step="1">
-        <p class="mode">WHAT CAME AFTER "the"</p>
-        <div class="bars" style="--label: 150px">
-          <div class="bar hot" style="--v: 100"><span>dog</span><i></i><em>3</em></div>
-          <div class="bar" style="--v: 66.7"><span>cat</span><i></i><em>2</em></div>
-          <div class="bar" style="--v: 66.7"><span>capital</span><i></i><em>2</em></div>
-          <div class="bar" style="--v: 33.3"><span>mat</span><i></i><em>1</em></div>
-          <div class="bar" style="--v: 33.3"><span>rug</span><i></i><em>1</em></div>
-          <div class="bar" style="--v: 33.3"><span>ball</span><i></i><em>1</em></div>
-        </div>
-      </div>
-      <div data-step="2" class="still">
-        <p class="mode">THE TABLE WRITES</p>
-        <div class="written">
-          <span class="tok a" style="--i: 0">the</span><span class="tok" style="--i: 1">cat</span><span class="tok" style="--i: 2">sat</span><span class="tok" style="--i: 3">on</span><span class="tok" style="--i: 4">the</span><span class="tok" style="--i: 5">dog</span><span class="tok" style="--i: 6">.</span>
-        </div>
-      </div>
-      <p data-step="3">That sentence was never in the training text. Our table is writing, in a small way.</p>
-    </div>
-  </div>
-  <aside class="notes">
-    <p data-n="0">Let's build the smallest possible language model. Six sentences of training text. The whole model: for every word, count what came next.</p>
-    <p data-n="1">Here is the row for "the". Dog followed it three times, cat twice, and so on.</p>
-    <p data-n="2">To write: look at the last word, pick one of the words that followed it, add it, repeat. Predict, add, repeat. The same loop.</p>
-    <p data-n="3">"The cat sat on the dog" is new. Nobody wrote it. A table of counts produced a sentence it never saw.</p>
-  </aside>
-</section>
-
-<!-- 7 ----------------------------------------------------------------------->
-<section class="scene breaks" id="breaks" data-title="Where the table breaks">
-  <h2>Where the table breaks</h2>
-  <div class="row" style="gap: 12px; margin-bottom: 70px">
-    <span class="tok unseen">the</span><span class="tok unseen">capital</span><span class="tok unseen">of</span><span class="tok unseen">france</span><span class="tok seen">is</span><span class="tok a" style="border-style: dashed">?</span>
-  </div>
-  <div class="cols" style="gap: 90px">
-    <div class="stack">
-      <div data-step="2">
-        <p class="mode">COMPLETED 1,000 TIMES</p>
-        <div class="bars" style="--label: 110px">
-          <div class="bar" style="--v: 53.3"><span>paris</span><i></i><em>533</em></div>
-          <div class="bar hot" style="--v: 46.7"><span>rome</span><i></i><em>467</em></div>
-        </div>
-      </div>
-      <div data-step="3">
-        <pre class="code">the capital of france is <span class="hot">rome</span> .</pre>
-        <p style="margin-top: 16px">A tidy, confident sentence. There is nothing in the table that could hesitate.</p>
-      </div>
-    </div>
-    <div class="stack">
-      <div data-step="4">
-        <p class="mode">LOOK FURTHER BACK? WITH 50,000 WORDS:</p>
-        <div class="rows">
-          <figure><div class="sq" style="width: 40px; height: 40px"></div><figcaption>keyed on 2 words<br><b>2.5 billion rows</b></figcaption></figure>
-          <figure><div class="sq" style="width: 260px; height: 170px; background: var(--accent)"></div><figcaption>keyed on 10 words<br><b>a row count with 47 digits</b></figcaption></figure>
-        </div>
-      </div>
-      <p data-step="5" class="lead">So a real model does not look the answer up. It <b class="hot">computes</b> it.</p>
-      <p data-step="5" class="small mute">Fixed numbers plus a recipe of arithmetic. The recipe is a <b>neural network</b>. The design is a <b>transformer</b>.</p>
-    </div>
-  </div>
-  <aside class="notes">
-    <p data-n="0">Now give the table our prompt.</p>
-    <p data-n="1">It looks only at the last word. The last word is "is". It cannot see "france" two words back.</p>
-    <p data-n="2">So "paris" and "rome" look equally good. A thousand runs: rome almost half the time.</p>
-    <p data-n="3">Look at how the wrong answer comes out. No hesitation. Remember this for hallucination.</p>
-    <p data-n="4">Why not key the table on more words? It explodes. Two words: up to 2.5 billion rows. Ten words: a number with 47 digits. Almost every row empty. The squares are not to scale. Nothing could be.</p>
-    <p data-n="5">So a real model computes the answer from fixed numbers and a recipe. That recipe is what we follow next.</p>
-  </aside>
-</section>
-
-<!-- 8 ----------------------------------------------------------------------->
+<!-- 7 ---------------------------------------------------------------------->
 <section class="scene" id="tokens" data-title="Tokens" data-here="tokens">
   <h2>The model reads tokens, not words</h2>
   <div class="cols" style="grid-template-columns: 1fr 1.25fr; gap: 80px">
@@ -426,44 +329,26 @@
   </aside>
 </section>
 
-<!-- 9 ----------------------------------------------------------------------->
-<section class="scene" id="real-tokens" data-title="Tokens in a real model" data-here="tokens">
-  <h2>Tokens in a real model</h2>
-  <div class="swap">
-    <div data-until="3">
-      <p class="mute small" style="margin-bottom: 14px">Measured with <span class="mono">claude-opus-5-5</span></p>
-      <table style="font-size: 32px">
-        <tr><th>Text</th><th class="num">Words</th><th class="num">Characters</th><th class="num">Tokens</th><th style="width: 34%"></th></tr>
-        <tr><td class="mono">Hello</td><td class="num">1</td><td class="num">5</td><td class="num"><b>11</b></td><td><div class="bar" style="grid-template-columns: 1fr; --v: 42.3"><i></i></div></td></tr>
-        <tr><td class="mono">Hello, world!</td><td class="num">2</td><td class="num">13</td><td class="num"><b>14</b></td><td><div class="bar" style="grid-template-columns: 1fr; --v: 53.8"><i></i></div></td></tr>
-        <tr><td class="mono">tokenization</td><td class="num">1</td><td class="num">12</td><td class="num"><b>12</b></td><td><div class="bar" style="grid-template-columns: 1fr; --v: 46.2"><i></i></div></td></tr>
-        <tr><td class="mono">The quick brown fox jumps over the lazy dog.</td><td class="num">9</td><td class="num">44</td><td class="num"><b>26</b></td><td><div class="bar" style="grid-template-columns: 1fr; --v: 100"><i></i></div></td></tr>
-        <tr><td class="mono">नमस्ते दुनिया</td><td class="num">2</td><td class="num">13</td><td class="num"><b>19</b></td><td><div class="bar hot" style="grid-template-columns: 1fr; --v: 73.1"><i></i></div></td></tr>
-      </table>
-      <div class="cols" style="margin-top: 34px">
-        <p data-step="1"><b class="hot">One word, 11 tokens.</b> The count includes the markers around our text: about ten tokens a message, not eleven a word.</p>
-        <p data-step="2"><b class="hot">Same length in Hindi, more tokens.</b> 13 characters: 14 tokens in English, 19 in Hindi.</p>
-      </div>
-    </div>
-    <div class="stack" style="gap: 22px">
-      <div class="gotcha" data-step="3">Tokens are not words, and the count includes the markers around our text. Never estimate cost by counting words.</div>
-      <div class="gotcha" data-step="4">The language matters. Other languages can cost many times more tokens than English. Measure with our users' text.</div>
-      <div class="gotcha" data-step="5">A tokenizer belongs to one model version. Re-measure when the model changes.</div>
-      <p data-step="6" style="margin-top: 14px">How many times does "r" appear in "strawberry"? The model sees pieces, not letters. <b>Counting letters and exact arithmetic are jobs for code.</b></p>
-    </div>
+<!-- 8 ---------------------------------------------------------------------->
+<section class="scene" id="real-tokens" data-title="What tokens mean for you" data-here="tokens">
+  <h2>What tokens mean for your code</h2>
+  <div class="facts">
+    <div><h3>You pay per token</h3><p>Limits are in tokens too. Never count words. Ask the API: <span class="mono">count_tokens</span>.</p></div>
+    <div data-step="1"><h3>Every message has overhead</h3><p><span class="mono">Hello</span> alone counts as <b class="hot">11</b> tokens on Claude Opus 5.5. The API adds markers around it.</p></div>
+    <div data-step="2"><h3>Languages differ</h3><p>13 characters: <b>14</b> tokens in English, <b class="hot">19</b> in Hindi. Measure with your users' text.</p></div>
+    <div data-step="3"><h3>Tokenizers change</h3><p>A new model can count the same text differently. Count again when you upgrade.</p></div>
+    <div data-step="4"><h3>Letters are hidden</h3><p>How many r's in <span class="mono">strawberry</span>? The model sees pieces. Give counting and exact arithmetic to code.</p></div>
   </div>
   <aside class="notes">
-    <p data-n="0">Our toy is small. Here are counts from a real model.</p>
-    <p data-n="1">"Hello" is one word and eleven tokens. The count includes markers the API puts around our text.</p>
-    <p data-n="2">Two texts of 13 characters. The Hindi one costs more tokens. Matters a lot for our users.</p>
-    <p data-n="3">Three things to carry away. One: never estimate cost by counting words.</p>
-    <p data-n="4">Two: measure with the language our users write in.</p>
-    <p data-n="5">Three: a tokenizer belongs to one model version. Upgrade the model, measure again.</p>
-    <p data-n="6">Tokens also explain a famous weakness. The letters were gone before the model started. Same for long numbers. Give those jobs to code.</p>
+    <p data-n="0">Five things that reach our application. One: tokens are the unit for the bill and for every limit. Don't estimate from words. The API has a call that counts.</p>
+    <p data-n="1">Two: there is a small overhead on every message.</p>
+    <p data-n="2">Three: the language matters. Same length, more tokens.</p>
+    <p data-n="3">Four: the tokenizer belongs to the model. Upgrade the model, count again.</p>
+    <p data-n="4">Five: the letters were gone before the model started. That is why it struggles to count them.</p>
   </aside>
 </section>
 
-<!-- 10 ---------------------------------------------------------------------->
+<!-- 9 ---------------------------------------------------------------------->
 <section class="scene" id="vectors" data-title="Vectors" data-here="vectors">
   <h2>Every token becomes a list of numbers</h2>
   <div class="cols" style="gap: 80px">
@@ -493,7 +378,7 @@
   </aside>
 </section>
 
-<!-- 11 ---------------------------------------------------------------------->
+<!-- 10 ---------------------------------------------------------------------->
 <section class="scene att" id="attention" data-title="Attention" data-here="attention">
   <h2>Is "bank" a river bank or a money bank?</h2>
   <div class="cols" style="grid-template-columns: 980px 1fr; gap: 70px">
@@ -549,7 +434,7 @@
   </aside>
 </section>
 
-<!-- 12 ---------------------------------------------------------------------->
+<!-- 11 ---------------------------------------------------------------------->
 <section class="scene" id="budget" data-title="Attention is a fixed budget" data-here="attention">
   <h2>Attention is a fixed budget</h2>
   <div class="swap">
@@ -589,7 +474,7 @@
   </aside>
 </section>
 
-<!-- 13 ---------------------------------------------------------------------->
+<!-- 12 ---------------------------------------------------------------------->
 <section class="scene" id="scores" data-title="Scores, then a pick" data-here="scores,pick" data-steps="6">
   <h2>Out come the scores. Then code picks one.</h2>
   <div class="cols" style="grid-template-columns: 1fr 720px; gap: 80px">
@@ -630,46 +515,31 @@ Extra inputs are not permitted</pre><div class="gotcha">On current models we oft
   </aside>
 </section>
 
-<!-- 14 ---------------------------------------------------------------------->
-<section class="scene" id="same" data-title="Same input, different output">
-  <h2>Same input, different output</h2>
-  <div class="cols" style="gap: 90px">
-    <div class="stack">
-      <div>
-        <div class="stat">80</div>
-        <p>different replies. One prompt, one model, temperature 0, sent 1,000 times.</p>
-      </div>
-      <div data-step="1">
-        <p class="mode">THE CAUSE IS ARITHMETIC, NOT RANDOMNESS</p>
-        <pre class="code">(0.1 + 0.2) + 0.3 = 0.6000000000000001
-0.1 + (0.2 + 0.3) = 0.6</pre>
-        <p class="small" style="margin-top: 14px">The order of adding changes the result very slightly. A busy server does not always add in the same order.</p>
-      </div>
-    </div>
-    <div class="stack" style="gap: 30px">
-      <div data-step="2">
-        <p class="mode">ONE NEAR-TIE IS ENOUGH</p>
-        <div class="bars" style="--label: 110px">
-          <div class="bar hot" style="--v: 52.1"><span>Lyon</span><i></i><em>521</em></div>
-          <div class="bar" style="--v: 47.9"><span>Paris</span><i></i><em>479</em></div>
-        </div>
-        <p class="small mute" style="margin-top: 10px">Always picking the higher score, against a near-tied rival.</p>
-      </div>
-      <p data-step="3">Once one token differs, every token after it is predicted from a different text.</p>
-      <div class="gotcha" data-step="4">A test must never check that a reply equals an exact string. Check the parsed value and the facts. Run it several times.</div>
-    </div>
+<!-- 13 ---------------------------------------------------------------------->
+<section class="scene dark" id="six" data-title="Your side">
+  <h2>Your side: six things the model does not do</h2>
+  <div class="pairs-list">
+    <div data-step="1"><i>1</i>It does not remember</div>
+    <div data-step="2"><i>2</i>It does not manage its own window</div>
+    <div data-step="3"><i>3</i>It does not tell you loudly that a reply is incomplete</div>
+    <div data-step="4"><i>4</i>It does not give the same answer twice</div>
+    <div data-step="5"><i>5</i>It does not know the date, or your data</div>
+    <div data-step="6"><i>6</i>It does not check whether it is right</div>
   </div>
   <aside class="notes">
-    <p data-n="0">Suppose we could set temperature to 0. Same prompt, a thousand times. We would expect one reply. There were 80 different ones.</p>
-    <p data-n="1">The cause is floating point arithmetic. The order of adding changes the last decimal places, and a busy server does not always add in the same order.</p>
-    <p data-n="2">Usually harmless. But when two tokens are nearly tied, that tiny difference decides the winner. Here Lyon beat Paris 521 times.</p>
-    <p data-n="3">And one different token changes everything after it, because each next token is predicted from the text so far.</p>
-    <p data-n="4">The practical rule: never test for an exact string.</p>
+    <p data-n="0">The model is a function: tokens in, a score for the next token out. Now our side of the picture. Everything the function does not do is ours to build. Ask the room what is missing before you click.</p>
+    <p data-n="1">It does not remember.</p>
+    <p data-n="2">It does not manage its own window.</p>
+    <p data-n="3">It does not tell us loudly when a reply is incomplete.</p>
+    <p data-n="4">It does not give the same answer twice.</p>
+    <p data-n="5">It does not know the date, or our data.</p>
+    <p data-n="6">And it does not check whether it is right. For each: what we see, why, and what to build.</p>
   </aside>
 </section>
 
-<!-- 15 ---------------------------------------------------------------------->
-<section class="scene" id="chat" data-title="A chat is one long document" data-here="repeat">
+<!-- 14 ---------------------------------------------------------------------->
+<section class="scene" id="chat" data-title="A chat is one long document">
+  <p class="kicker">1 · It does not remember</p>
   <h2>A chat is one long document</h2>
   <div class="cols" style="gap: 90px">
     <div class="stack" style="gap: 18px">
@@ -698,9 +568,10 @@ What is the capital of France?
   </aside>
 </section>
 
-<!-- 16 ---------------------------------------------------------------------->
-<section class="scene" id="resend" data-title="The model remembers nothing">
-  <h2>The model remembers nothing</h2>
+<!-- 15 ---------------------------------------------------------------------->
+<section class="scene" id="resend" data-title="Send everything again">
+  <p class="kicker">1 · It does not remember</p>
+  <h2>So we send everything again</h2>
   <div class="cols" style="grid-template-columns: 1.25fr 1fr; gap: 80px">
     <div>
       <div class="reqs">
@@ -708,16 +579,11 @@ What is the capital of France?
         <div class="req" data-step="1"><div class="new">question 2</div><div class="new">reply 1</div><div>question 1</div><div>instructions</div><span class="head">Request 2</span></div>
         <div class="req" data-step="2"><div class="new">question 3</div><div class="new">reply 2</div><div>question 2</div><div>reply 1</div><div>question 1</div><div>instructions</div><span class="head">Request 3</span></div>
       </div>
-      <p style="margin-top: 26px">Every turn sends <b>everything again</b>, including the model's own replies.</p>
     </div>
     <div class="stack" style="gap: 22px">
       <div data-step="3">
-        <p class="mode">CHECKED: "MY LUCKY NUMBER IS 4721."</p>
-        <table>
-          <tr><th>Question sent</th><th>Reply</th><th class="num">Input tokens</th></tr>
-          <tr><td>alone</td><td class="small">"I can't know your lucky number..."</td><td class="num">26</td></tr>
-          <tr><td>with history</td><td class="small">"Your lucky number is 4721."</td><td class="num">50</td></tr>
-        </table>
+        <h3>Build</h3>
+        <p>Store the conversation yourself. Send all of it on every turn, <b>including the model's own replies.</b></p>
       </div>
       <p data-step="4" class="small">The feeling that a chatbot remembers us is produced by the application.</p>
       <div class="gotcha" data-step="4">A long chat costs far more than its length suggests. We pay for the whole document on every turn.</div>
@@ -727,233 +593,295 @@ What is the capital of France?
     <p data-n="0">Each call starts from nothing. The first request sends our instructions and the first question.</p>
     <p data-n="1">The second request sends those again, plus the model's first reply, plus the new question.</p>
     <p data-n="2">The third sends everything again. The grey blocks are text the model has already seen and has to read again.</p>
-    <p data-n="3">We checked. Tell the model a lucky number, then ask for it. Sent alone, it can't know. Sent with the history, it answers. And the input nearly doubled.</p>
+    <p data-n="3">So this is what we build: a messages table on our side, and a request that carries all of it.</p>
     <p data-n="4">Memory lives in our application, and we pay for it on every turn.</p>
   </aside>
 </section>
 
-<!-- 17 ---------------------------------------------------------------------->
-<section class="scene" id="window" data-title="The context window">
-  <h2>The context window</h2>
-  <div class="swap">
-    <div data-until="1" class="stack" style="gap: 30px">
-      <p class="lead">The most tokens a model can handle in one request.</p>
-      <div>
-        <div class="window on" style="height: 90px"><i style="--v: 100; background: var(--ink)"></i></div>
-        <p class="small" style="margin-top: 8px">Claude Opus 5.5 can read up to <b>1,000,000</b> tokens at once</p>
-      </div>
-      <div>
-        <div class="window on" style="height: 90px; border-color: var(--rule)"><i style="--v: 12.8; background: var(--accent)"></i></div>
-        <p class="small" style="margin-top: 8px">and write up to <b>128,000</b> tokens in one reply</p>
-      </div>
-      <div>
-        <p class="mute small" style="margin-bottom: 12px">Everything shares it:</p>
-        <div class="share"><span>our instructions</span><span>the whole conversation so far</span><span>any documents we paste in</span><span>the reply being written</span></div>
-      </div>
-    </div>
-
-    <div data-step="1" data-until="2" class="still">
-      <table class="two-bars">
-        <tr><th>Turn</th><th class="num">Sent this turn</th><th></th><th class="num">Sent in total so far</th><th></th></tr>
-        <tr><td>1</td><td class="num">2,150</td><td class="b"><i style="--v: 3.8"></i></td><td class="num">2,150</td><td class="b hot"><i style="--v: 0.1"></i></td></tr>
-        <tr><td>10</td><td class="num">7,100</td><td class="b"><i style="--v: 12.5"></i></td><td class="num">46,250</td><td class="b hot"><i style="--v: 1.6"></i></td></tr>
-        <tr><td>50</td><td class="num">29,100</td><td class="b"><i style="--v: 51.4"></i></td><td class="num">781,250</td><td class="b hot"><i style="--v: 26.6"></i></td></tr>
-        <tr><td>100</td><td class="num">56,600</td><td class="b"><i style="--v: 100"></i></td><td class="num">2,937,500</td><td class="b hot"><i style="--v: 100"></i></td></tr>
-      </table>
-      <p class="lead" style="margin-top: 36px">After 100 turns the conversation is 55,000 tokens long. We sent 2,937,500 to get there: <b class="hot">53 times as many.</b></p>
-      <p class="mute" style="margin-top: 10px">The cost of a chat curves upward.</p>
-    </div>
-
-    <div data-step="2" class="still">
-      <p style="margin-bottom: 18px">A plain chat fits <b>1,786</b> turns. Pasting a 20,000-token file each turn: <b class="hot">47</b>. The window on turn 47, to scale:</p>
-      <div class="window" style="height: 100px">
-        <i style="--v: 0.2; background: var(--blue)"></i><i style="--v: 0.7; background: var(--green)"></i><i style="--v: 1.84; background: var(--grey)"></i><i style="--v: 94; background: var(--accent)"></i><i style="--v: 3.26; background: #fff"></i>
-      </div>
+<!-- 16 ---------------------------------------------------------------------->
+<section class="scene" id="window" data-title="The context window" data-steps="4">
+  <p class="kicker">2 · It does not manage its own window</p>
+  <h2>The window fills faster than you think</h2>
+  <div class="stack" style="gap: 34px">
+    <div>
+      <p style="margin-bottom: 18px">A window of 1,000,000 tokens. A chat where the user pastes a 20,000-token file each turn. Turn <b class="hot stat" id="turn-no" style="font-size: 60px">1</b></p>
+      <div class="window live" id="window-bar"><i style="background: var(--blue)"></i><i style="background: var(--green)"></i><i style="background: var(--grey)"></i><i style="background: var(--accent)"></i></div>
       <div class="legend">
-        <span style="--c: var(--accent)">pasted files 940,000</span><span style="--c: #fff">free for the reply 32,550</span><span style="--c: var(--grey)">earlier replies 18,400</span>
-        <span style="--c: var(--green)">our questions 7,050</span><span style="--c: var(--blue)">our instructions 2,000</span>
+        <span style="--c: var(--accent)">pasted files</span><span style="--c: var(--grey)">earlier replies</span><span style="--c: var(--green)">our questions</span><span style="--c: var(--blue)">our instructions</span><span style="--c: #fff">free for the reply</span>
       </div>
-      <div class="cols" style="margin-top: 30px; gap: 30px">
-        <div class="gotcha" data-step="3">Models use the start and the end of a long input best, and the middle worst. Send what the task needs, and put the important parts first or last.</div>
-        <div class="gotcha" data-step="4">Some tools cut a too-long prompt without telling us. Compare the input token count that comes back with what we meant to send.</div>
-      </div>
+    </div>
+    <div class="cols" style="gap: 30px">
+      <div class="card" data-step="3" style="border-color: var(--accent)"><h3>Build: a budget in tokens</h3><p class="small">Set it yourself, well below the window. Over budget? Drop or summarize the oldest turns. Send the part of a file that matters.</p></div>
+      <div class="gotcha" data-step="4">Fitting is not the same as being used well. The middle of a long input is used least. Put the important parts first or last, and compare <span class="mono">usage.input_tokens</span> with what you meant to send.</div>
     </div>
   </div>
   <aside class="notes">
-    <p data-n="0">There is a limit on how many tokens fit in one request: the context window. A million tokens to read, 128,000 to write, for this model. Instructions, conversation, documents and the reply all share it.</p>
-    <p data-n="1">Because every turn resends everything, the total grows much faster than the conversation. A 55,000-token conversation cost almost 3 million input tokens.</p>
-    <p data-n="2">Paste a 20,000-token file each turn and the window is full at turn 47. The files are 94% of it. And each one is sent again on every later turn.</p>
-    <p data-n="3">Fitting is not the same as using. The middle of a long input gets the least attention.</p>
-    <p data-n="4">And some tools quietly cut what does not fit. Check the input token count that comes back.</p>
+    <p data-n="0">Everything shares one window: instructions, history, pasted files and the reply. Turn 1 is nearly empty.</p>
+    <p data-n="1">Turn 20. Every earlier file is sent again on every turn.</p>
+    <p data-n="2">Turn 47, and it is full. The files take 94% of it. Even without files, a chat of 100 turns that is 55,000 tokens long will have sent nearly three million.</p>
+    <p data-n="3">So we set a budget, in tokens, well below the window. Over it, the oldest turns go, or get summarized. And we send the part of a file that matters. That is Part 2.</p>
+    <p data-n="4">And even when it fits, the middle is used least. Some local tools also cut silently, so check the count that comes back.</p>
+  </aside>
+</section>
+
+<!-- 17 ---------------------------------------------------------------------->
+<section class="scene" id="output" data-title="Incomplete replies">
+  <p class="kicker">3 · It does not tell you loudly that a reply is incomplete</p>
+  <h2>Read stop_reason before you use a reply</h2>
+  <div class="diagram" id="stop-map"></div>
+  <aside class="notes">
+    <p data-n="0">What we see: half a sentence, broken JSON, or an empty reply that we were billed for. And no exception.</p>
+    <p data-n="1">Because the API returns normally. So the first thing our code looks at is the stop reason.</p>
+    <p data-n="2">end_turn: it finished. Use it.</p>
+    <p data-n="3">max_tokens: it was cut off. Raise the limit, or show it marked as incomplete. Sending the same request again will not help. Thinking counts toward this limit too, so a tight limit can be spent before a single visible word.</p>
+    <p data-n="4">refusal: the model declined. Tell the user.</p>
+    <p data-n="5">tool_use: the model wants our code to do something. That is Part 3. And set the limit well above the length you expect. We pay for what is written, not for the limit.</p>
   </aside>
 </section>
 
 <!-- 18 ---------------------------------------------------------------------->
-<section class="scene" id="output" data-title="The output limit">
-  <h2>The output limit, and thinking</h2>
+<section class="scene" id="same" data-title="Same input, different output">
+  <p class="kicker">4 · It does not give the same answer twice</p>
+  <h2>Same input, different output</h2>
   <div class="cols" style="gap: 90px">
-    <div>
-      <p style="margin-bottom: 24px"><span class="mono">max_tokens</span> is the most tokens the reply may use.</p>
-      <div class="meter cutoff">
-        <div class="cap"><span>max_tokens=15</span><span class="hot">stop_reason=max_tokens</span></div>
-        <div class="track"><i style="--v: 100"></i></div>
-        <p class="small mute">15 output tokens. Half an answer.</p>
-      </div>
-      <div class="meter">
-        <div class="cap"><span>max_tokens=2000</span><span>stop_reason=end_turn</span></div>
-        <div class="track"><i style="--v: 1.8"></i></div>
-        <p class="small mute">36 output tokens. Finished.</p>
-      </div>
-      <div class="gotcha" data-step="1">A reply that hits the limit is not an error. The API returns normally with half an answer. Always check <span class="mono">stop_reason</span>.</div>
-    </div>
-    <div class="stack" data-step="2">
-      <h3>Thinking tokens</h3>
-      <p class="small">The same loop: the model writes tokens to work the problem out, then replies.</p>
+    <div class="stack">
       <div>
-        <div class="billed"><i></i><i></i></div>
-        <p class="small" style="margin-top: 8px"><b>43</b> output tokens billed: <span class="mute">40 thinking</span>, <span class="hot">3 for the visible reply "15"</span></p>
+        <div class="stat">80</div>
+        <p>different replies. One prompt, one model, temperature 0, sent 1,000 times.</p>
       </div>
-      <ul class="plain small" data-step="3">
-        <li>Thinking is billed as output and counts toward <span class="mono">max_tokens</span>.</li>
-        <li>A tight limit can be spent entirely on thinking.</li>
-        <li>Output costs about five times as much as input.</li>
-      </ul>
+      <div data-step="1">
+        <p class="mode">THE CAUSE IS ARITHMETIC, NOT RANDOMNESS</p>
+        <pre class="code">(0.1 + 0.2) + 0.3 = 0.6000000000000001
+0.1 + (0.2 + 0.3) = 0.6</pre>
+        <p class="small" style="margin-top: 14px">The order of adding changes the result very slightly. A busy server does not always add in the same order.</p>
+      </div>
+    </div>
+    <div class="stack" style="gap: 30px">
+      <p data-step="2" class="lead">When two tokens are <b>nearly tied</b>, that tiny difference picks the other one.</p>
+      <p data-step="3">Once one token differs, every token after it is predicted from a different text.</p>
+      <div class="gotcha" data-step="4">Never test for an exact string. Test the parsed value, the fields that must be there and the facts that must appear. Run each test more than once.</div>
     </div>
   </div>
   <aside class="notes">
-    <p data-n="0">We also set a limit on the reply. Same question, two limits. With 15 the reply stops mid-answer. With 2,000 it finishes in 36.</p>
-    <p data-n="1">The cut-off reply is not an error. Status is fine. The only sign is stop_reason. Always check it.</p>
-    <p data-n="2">Thinking is the same loop. The model writes tokens to work things out before the reply. Here the reply was "15", and 40 of the 43 billed tokens were thinking.</p>
-    <p data-n="3">So thinking is output: it is billed, and it counts toward max_tokens. And output is the expensive side.</p>
+    <p data-n="0">Suppose we could set temperature to 0. Same prompt, a thousand times. We would expect one reply. There were 80 different ones.</p>
+    <p data-n="1">The cause is floating point arithmetic. The order of adding changes the last decimal places, and a busy server does not always add in the same order.</p>
+    <p data-n="2">Usually harmless. But when two tokens are nearly tied, that tiny difference decides the winner.</p>
+    <p data-n="3">And one different token changes everything after it, because each next token is predicted from the text so far.</p>
+    <p data-n="4">The practical rule: never test for an exact string.</p>
   </aside>
 </section>
 
 <!-- 19 ---------------------------------------------------------------------->
-<section class="scene" id="hallucination" data-title="Hallucination">
-  <h2>Hallucination: fluent, confident and false</h2>
-  <div class="mini">
-    <span>tokens</span><b>→</b><span>vectors</span><b>→</b><span>attention</span><b>→</b><span>scores</span><b>→</b><span class="ghost pop" data-step="1">check it is true</span><b data-step="1" class="still">→</b><span>pick</span>
-  </div>
-  <div class="swap" style="margin-top: 44px">
-    <div class="stack" data-until="3">
-      <p class="lead" data-step="1"><b>The loop has no checking step.</b> No box where a fact is looked up. No box where the sentence is compared with the world.</p>
-      <p data-step="2" class="lead">The model produces <b class="hot">likely</b> text. Usually likely and true are the same.</p>
-      <p data-step="2">When they differ, the loop carries on in the same confident tone.</p>
-    </div>
-    <div class="cols" data-step="3" style="gap: 70px">
-      <div class="stack">
-        <p class="mode">WHY THE MODEL GUESSES: HOW IT IS GRADED</p>
-        <div class="marks">
-          <div><b>0</b>a wrong answer</div>
-          <div><b>0</b>"I don't know"</div>
-          <div class="win"><b>1</b>a lucky guess</div>
-        </div>
-        <p>A system graded that way learns to guess.</p>
-      </div>
-      <div data-step="4">
-        <table>
-          <tr><th>Model</th><th class="num">Declined</th><th class="num">Wrong</th></tr>
-          <tr><td>Declines often</td><td class="num">52%</td><td class="num">26%</td></tr>
-          <tr><td>Almost never declines</td><td class="num">almost never</td><td class="num"><b class="hot">75%</b></td></tr>
-        </table>
-      </div>
-    </div>
-  </div>
+<section class="scene" id="facts" data-title="The date, and your data">
+  <p class="kicker">5 · It does not know the date, or your data</p>
+  <h2>Put what it needs into the request</h2>
+  <div class="diagram" id="facts-map"></div>
   <aside class="notes">
-    <p data-n="0">Now we can say properly what a hallucination is: a reply that is fluent, confident and false. Here is our loop once more.</p>
-    <p data-n="1">Look for the step where a fact is checked. There isn't one.</p>
-    <p data-n="2">The model produces likely text. Most of the time likely is also true. When it is not, nothing changes in the tone. Remember "the capital of france is rome".</p>
-    <p data-n="3">Why not just say "I don't know"? Look at the grading in training and in most tests. A guess can score. Declining never does.</p>
-    <p data-n="4">Two models compared. The one that almost never declines was wrong three times as often.</p>
+    <p data-n="0">Ask over the API what day it is, and the model cannot know. The weights were frozen on some past date.</p>
+    <p data-n="1">Our prices, our users and our documents were never in the training data at all.</p>
+    <p data-n="2">So our code supplies them. The date is one line in the instructions. Chat apps do this quietly. A plain API call does not.</p>
+    <p data-n="3">Our own data comes from our own systems. Finding the right pieces of our documents is Part 2.</p>
+    <p data-n="4">Now the likely answer is also the true one.</p>
   </aside>
 </section>
 
 <!-- 20 ---------------------------------------------------------------------->
-<section class="scene dark" id="back" data-title="Back to the package">
-  <h2>Back to the package</h2>
-  <div class="cols wide-left" style="gap: 80px">
-    <div class="stack" style="gap: 30px">
-      <pre class="code term">$ pip install <span class="hot">huggingface-cli</span></pre>
-      <div data-step="1">
-        <h3>Why invent a name?</h3>
-        <p class="small">It was the likely next piece after <span class="mono">pip install</span>. Nothing in the loop checks a package index.</p>
-      </div>
-      <div data-step="2">
-        <h3>Why the same name every time?</h3>
-        <p class="small">The scores come from the weights, and the weights are frozen. The mistake repeats for the same reason "Paris" repeats.</p>
-      </div>
-      <p data-step="3" class="mute small">Same pattern: citations, links, old library calls.</p>
+<section class="scene dark" id="package" data-title="The package that did not exist">
+  <p class="kicker">6 · It does not check whether it is right</p>
+  <h2>The package that did not exist</h2>
+  <div class="cols wide-left">
+    <div class="stack">
+      <p class="mute">AI models kept telling people to run this:</p>
+      <pre class="code term"><span class="prompt">$ </span><span class="typed">pip install huggingface-cli</span></pre>
+      <p data-step="1" class="lead">There was no such package. The models made it up, <span class="hot">the same name every time.</span></p>
     </div>
-    <div class="stack" data-step="4">
-      <div class="gotcha">A confident tone tells us nothing about whether a reply is true. Check anything a model names against the real source.</div>
-      <p class="small">No setting turns hallucination off. What helps:</p>
-      <ul class="plain small">
-        <li>put the facts the model needs inside the context window</li>
-        <li>allow it to say "I don't know"</li>
-        <li>check what comes back</li>
-      </ul>
+    <div class="stack" style="gap: 44px">
+      <div data-step="2">
+        <div class="stat">15,000+</div>
+        <p class="small">downloads in three months, after a researcher registered the name with an empty package</p>
+      </div>
     </div>
   </div>
+  <p data-step="3" class="big" style="position: absolute; left: 110px; bottom: 50px">Why invent a name? And why the same one each time?</p>
   <aside class="notes">
-    <p data-n="0">Back to where we started. We can now answer both questions.</p>
-    <p data-n="1">Why invent a name? It was a likely piece of text after "pip install". No step checks whether the package exists.</p>
-    <p data-n="2">Why the same one each time? Frozen weights give the same scores. The wrong answer is as repeatable as the right one.</p>
-    <p data-n="3">The same thing happens with citations, links and library calls that no longer exist.</p>
-    <p data-n="4">We cannot switch it off. We can give the model the facts, let it decline, and check what it names. Most of this book is about those three.</p>
+    <p data-n="0">Models kept recommending this install command. Ask the room: has anyone run a command a model gave them without checking?</p>
+    <p data-n="1">The package did not exist. And it was not a random slip. It was the same made-up name again and again.</p>
+    <p data-n="2">A researcher registered the name with an empty package to see what would happen. More than 15,000 downloads in three months. It could have contained anything.</p>
+    <p data-n="3">Two questions. We can answer both with what we have seen. Let the room try first.</p>
   </aside>
 </section>
 
 <!-- 21 ---------------------------------------------------------------------->
-<section class="scene" id="example" data-title="A real-world example">
-  <h2>A support chatbot, one question</h2>
-  <div class="cols" style="grid-template-columns: 560px 1fr; gap: 80px">
-    <div class="stack" style="gap: 16px">
-      <div class="msg pending"><p class="small">a long chat about three orders…</p></div>
-      <div class="msg"><span class="role">user</span><p>So when does the first one arrive?</p></div>
+<section class="scene" id="table" data-title="Next-word prediction, from scratch">
+  <p class="kicker">6 · It does not check whether it is right</p>
+  <h2>Next-word prediction, from scratch</h2>
+  <div class="cols" style="gap: 80px">
+    <div class="stack">
+      <p class="mute">The training text: six short sentences.</p>
+      <pre class="code light corpus"><u>the cat</u> sat on <u>the mat</u> .
+<u>the dog</u> sat on <u>the rug</u> .
+<u>the cat</u> chased <u>the dog</u> .
+<u>the dog</u> chased <u>the ball</u> .
+<u>the capital</u> of france is paris .
+<u>the capital</u> of italy is rome .</pre>
+      <p>For every word, count which words came right after it.</p>
     </div>
-    <ul class="plain">
-      <li data-step="1">The whole chat is sent again as <b class="hot">one document</b>, paid for in <b class="hot">tokens</b>.</li>
-      <li data-step="2">The first order may be trimmed, or buried in the middle of the <b class="hot">window</b>.</li>
-      <li data-step="3">Delivery rules not in the document? The <b class="hot">frozen</b> model does not know them.</li>
-      <li data-step="4">It still answers. The date may be a <b class="hot">hallucination</b>.</li>
-      <li data-step="5">Ask again and the date may differ.</li>
-    </ul>
+    <div class="stack" style="gap: 30px">
+      <div data-step="1">
+        <p class="mode">WHAT CAME AFTER "the"</p>
+        <div class="bars" style="--label: 150px">
+          <div class="bar hot" style="--v: 100"><span>dog</span><i></i><em>3</em></div>
+          <div class="bar" style="--v: 66.7"><span>cat</span><i></i><em>2</em></div>
+          <div class="bar" style="--v: 66.7"><span>capital</span><i></i><em>2</em></div>
+          <div class="bar" style="--v: 33.3"><span>mat</span><i></i><em>1</em></div>
+          <div class="bar" style="--v: 33.3"><span>rug</span><i></i><em>1</em></div>
+          <div class="bar" style="--v: 33.3"><span>ball</span><i></i><em>1</em></div>
+        </div>
+      </div>
+      <div data-step="2" class="still">
+        <p class="mode">THE TABLE WRITES</p>
+        <div class="written">
+          <span class="tok a" style="--i: 0">the</span><span class="tok" style="--i: 1">cat</span><span class="tok" style="--i: 2">sat</span><span class="tok" style="--i: 3">on</span><span class="tok" style="--i: 4">the</span><span class="tok" style="--i: 5">dog</span><span class="tok" style="--i: 6">.</span>
+        </div>
+      </div>
+      <p data-step="3">That sentence was never in the training text. Our table is writing, in a small way.</p>
+    </div>
   </div>
   <aside class="notes">
-    <p data-n="0">Put it together on one ordinary question in a support chat.</p>
-    <p data-n="1">The model does not remember the chat. The application sends all of it again, and we pay for it.</p>
-    <p data-n="2">If the chat is long, the first order may have been trimmed, or sits in the middle where the model reads worst.</p>
-    <p data-n="3">Our delivery rules are not in the weights. If they are not in the document, the model does not have them.</p>
-    <p data-n="4">It will still produce a date, in a confident tone.</p>
-    <p data-n="5">And the same question may get a different date next time.</p>
+    <p data-n="0">Let's build the smallest possible language model. Six sentences of training text. The whole model: for every word, count what came next.</p>
+    <p data-n="1">Here is the row for "the". Dog followed it three times, cat twice, and so on.</p>
+    <p data-n="2">To write: look at the last word, pick one of the words that followed it, add it, repeat. Predict, add, repeat. The same loop.</p>
+    <p data-n="3">"The cat sat on the dog" is new. Nobody wrote it. A table of counts produced a sentence it never saw.</p>
   </aside>
 </section>
 
 <!-- 22 ---------------------------------------------------------------------->
-<section class="scene" id="not" data-title="What the model is not">
-  <h2>What the model is not</h2>
-  <div class="nots">
-    <div data-step="1" class="pop"><h3>A <s>database</s></h3><p>It produces likely text.</p></div>
-    <div data-step="2" class="pop"><h3>A <s>calculator</s></h3><p>It sees tokens, not digits.</p></div>
-    <div data-step="3" class="pop"><h3>A <s>memory</s></h3><p>Each call starts from nothing.</p></div>
-    <div data-step="4" class="pop"><h3>A <s>clock</s></h3><p>It has none, and it is not up to date.</p></div>
-    <div data-step="5" class="pop"><h3>A <s>learner</s></h3><p>It does not learn from us.</p></div>
-    <div data-step="6" class="pop"><h3><s>Repeatable</s></h3><p>Same input, different output.</p></div>
-    <div data-step="7" class="pop"><h3>A <s>reliable witness</s></h3><p>Not about itself either.</p></div>
+<section class="scene breaks" id="breaks" data-title="Where the table breaks">
+  <p class="kicker">6 · It does not check whether it is right</p>
+  <h2>Where the table breaks</h2>
+  <div class="row" style="gap: 12px; margin-bottom: 70px">
+    <span class="tok unseen">the</span><span class="tok unseen">capital</span><span class="tok unseen">of</span><span class="tok unseen">france</span><span class="tok seen">is</span><span class="tok a" style="border-style: dashed">?</span>
+  </div>
+  <div class="cols" style="gap: 90px">
+    <div class="stack">
+      <div data-step="2">
+        <p class="mode">COMPLETED 1,000 TIMES</p>
+        <div class="bars" style="--label: 110px">
+          <div class="bar" style="--v: 53.3"><span>paris</span><i></i><em>533</em></div>
+          <div class="bar hot" style="--v: 46.7"><span>rome</span><i></i><em>467</em></div>
+        </div>
+      </div>
+      <div data-step="3">
+        <pre class="code">the capital of france is <span class="hot">rome</span> .</pre>
+        <p style="margin-top: 16px">A tidy, confident sentence. There is nothing in the table that could hesitate.</p>
+      </div>
+    </div>
+    <div class="stack">
+      <div data-step="4" class="stack">
+        <p class="lead">A real model looks much further back, and is wrong far less often.</p>
+        <p class="lead">But the wrong answer comes out in <b class="hot">the same calm tone.</b></p>
+      </div>
+    </div>
   </div>
   <aside class="notes">
-    <p data-n="0">Seven things people assume a model is. Each one we have now seen fail.</p>
-    <p data-n="1">Not a database. No lookup, only likely text.</p>
-    <p data-n="2">Not a calculator. Numbers are chunks of tokens.</p>
-    <p data-n="3">No memory between calls.</p>
-    <p data-n="4">No clock, and a fuzzy cutoff.</p>
-    <p data-n="5">The weights are frozen. Our chats do not change them.</p>
-    <p data-n="6">Not repeatable, even at temperature 0.</p>
-    <p data-n="7">And when it describes how it works or why it answered, that is also just likely text.</p>
+    <p data-n="0">Now give the word table our prompt.</p>
+    <p data-n="1">It looks only at the last word. The last word is "is". It cannot see "france" two words back.</p>
+    <p data-n="2">So "paris" and "rome" look equally good. A thousand runs: rome almost half the time.</p>
+    <p data-n="3">Look at how the wrong answer comes out. No hesitation. That is a hallucination, in a model small enough to read.</p>
+    <p data-n="4">A real model computes with everything before it, so it is wrong far less often. The tone is the same either way.</p>
   </aside>
 </section>
 
 <!-- 23 ---------------------------------------------------------------------->
+<section class="scene" id="verify" data-title="Build the missing step">
+  <p class="kicker">6 · It does not check whether it is right</p>
+  <h2>Build the missing step</h2>
+  <div class="diagram" id="verify-map"></div>
+  <aside class="notes">
+    <p data-n="0">Why invent a name? After pip install, that name was the likely text. Why the same one each time? The weights that produce it are frozen. There is no step in the loop where a fact is looked up.</p>
+    <p data-n="1">So we build that step. The reply names something: a package, a link, a citation, a quote.</p>
+    <p data-n="2">Our code takes the name out of the reply.</p>
+    <p data-n="3">And looks it up in a source we trust. Existing is not enough, as the story shows. For packages, use the list your team has approved.</p>
+    <p data-n="4">Found: show it.</p>
+    <p data-n="5">Not found: hold it back, and say why. Two more things help. Give the model the facts in the request, and tell it that I don't know is an acceptable answer.</p>
+  </aside>
+</section>
+
+<!-- 24 ---------------------------------------------------------------------->
+<section class="scene" id="turn" data-title="One turn of a chat">
+  <h2>Putting it together: one turn of a chat</h2>
+  <div class="diagram" id="turn-map"></div>
+  <aside class="notes">
+    <p data-n="0">All six in one small application. Four parts: the browser, our server, our messages table, and the model API.</p>
+    <p data-n="1">The user's message comes in.</p>
+    <p data-n="2">The server loads the history. The model does not remember, so we do.</p>
+    <p data-n="3">It counts the tokens and drops the oldest turns if the request is over our budget.</p>
+    <p data-n="4">It sends instructions with today's date, the history and the new message.</p>
+    <p data-n="5">Tokens stream back, and we pass them on as they arrive, so nobody looks at an empty screen.</p>
+    <p data-n="6">At the end comes the stop reason. We check it. By now the user has read the text, so if it was cut off we show a note.</p>
+    <p data-n="7">And we save the question and the reply for the next turn.</p>
+  </aside>
+</section>
+
+<!-- 25 ---------------------------------------------------------------------->
+<section class="scene codewalk" id="chat-code" data-title="The same turn in code">
+  <h2>The same turn, in code</h2>
+  <div class="cols" style="grid-template-columns: 1180px 1fr; gap: 50px">
+    <pre class="code" style="font-size: 22px; line-height: 1.46">def turn(history, text):
+<u class="w1">    history = fit(history + [{"role": "user", "content": text}])</u>
+<u class="w2">    with client.messages.stream(model=MODEL, max_tokens=2000,</u>
+<u class="w2">            system=instructions(), messages=history) as stream:</u>
+<u class="w3">        for piece in stream.text_stream:</u>
+<u class="w3">            print(piece, end="", flush=True)</u>
+        reply = stream.get_final_message()
+    print()
+<u class="w4">    if reply.stop_reason == "max_tokens":</u>
+<u class="w4">        print("[the reply was cut off at the limit]")</u>
+    answer = "".join(b.text for b in reply.content if b.type == "text")
+    if not answer:
+        print(f"[no answer: {reply.stop_reason}]")
+        return history[:-1]
+<u class="w5">    return history + [{"role": "assistant", "content": answer}]</u></pre>
+    <div class="swap" style="align-self: center">
+      <p data-until="1" class="lead">A Python list stands in for the messages table.</p>
+      <p data-step="1" data-until="2" class="lead"><b class="mono">fit</b> drops the oldest question and reply until we are within budget.</p>
+      <p data-step="2" data-until="3" class="lead"><b class="mono">instructions()</b> contains today's date.</p>
+      <p data-step="3" data-until="4" class="lead">Text is shown as it is written.</p>
+      <p data-step="4" data-until="5" class="lead">Never pretend a cut-off reply is complete.</p>
+      <p data-step="5" class="lead">The reply goes into the history. That is the memory.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">This is the heart of chat.py, with a list in place of the table. If you can, run it now.</p>
+    <p data-n="1">fit drops the oldest turns until the request is within budget.</p>
+    <p data-n="2">The instructions are built on each turn, because they contain the date.</p>
+    <p data-n="3">Streaming: print each piece as it arrives.</p>
+    <p data-n="4">The stop reason arrives last. We show a note.</p>
+    <p data-n="5">And the reply joins the history. If there was no answer, we forget the question too, so that the roles keep alternating.</p>
+  </aside>
+</section>
+
+<!-- 26 ---------------------------------------------------------------------->
+<section class="scene" id="breaks-prod" data-title="What breaks in production">
+  <h2>What breaks in production</h2>
+  <div class="facts">
+    <div data-step="1"><h3>The provider is slow or down</h3><p>A timeout, and retries with growing pauses. Decide what the user sees after that.</p></div>
+    <div data-step="2"><h3>You reach a rate limit</h3><p>One user with huge files can block the others. Put a budget on each user.</p></div>
+    <div data-step="3"><h3>Dropped history is noticed</h3><p>"My order number is 4721" goes first. Keep such facts outside the history.</p></div>
+    <div data-step="4"><h3>The model is replaced</h3><p>New counts, new settings, new behavior. Name the exact model, and test before switching.</p></div>
+    <div data-step="5"><h3>You cannot explain last Tuesday</h3><p>Log model, tokens, stop reason and time for every call. The text is your users' data.</p></div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The program works. What goes wrong once real people use it? Ask for guesses.</p>
+    <p data-n="1">The provider is slow or down. The SDK retries a little on its own. After that it is our decision.</p>
+    <p data-n="2">Rate limits count requests and tokens per minute, for our whole account.</p>
+    <p data-n="3">Our fit function forgets silently, oldest first. The order number is usually in the first message.</p>
+    <p data-n="4">The model is replaced. That is a change to our program that we did not write.</p>
+    <p data-n="5">And without a log, nobody can say what happened last Tuesday.</p>
+  </aside>
+</section>
+
+<!-- 27 ---------------------------------------------------------------------->
 <section class="scene dark" id="takeaway" data-title="The takeaway">
   <div class="middle">
     <div class="takeaway" style="font-size: 46px; padding: 40px 50px 46px; max-width: 1500px">An LLM is a file of frozen numbers that turns a sequence of tokens into scores for the next token, picks one with some randomness, and repeats.</div>
@@ -961,17 +889,131 @@ What is the capital of France?
       <li data-step="1">It sees only the document we send.</li>
       <li data-step="2">It remembers nothing between calls.</li>
       <li data-step="3">It produces likely text, with no step that checks for truth.</li>
+      <li data-step="4">So your code keeps the history, controls its size, supplies the facts, reads <span class="mono">stop_reason</span>, and checks what the model names.</li>
     </ul>
   </div>
   <aside class="notes">
     <p data-n="0">The whole chapter in one sentence.</p>
     <p data-n="1">Three things to remember. One: it sees only the document we send.</p>
     <p data-n="2">Two: it remembers nothing between calls.</p>
-    <p data-n="3">Three: likely text, and no step that checks for truth. Every later chapter builds on these.</p>
+    <p data-n="3">Three: likely text, and no step that checks for truth. </p>
+    <p data-n="4">And that is our job list. Homework: run chat.py with a budget of 200 tokens, tell it your name, and see when it forgets.</p>
   </aside>
 </section>
 
 </main>
+<script src="diagram.js"></script>
+<script>
+diagram("request-map", {
+  size: [1700, 690],
+  zones: [
+    { at: [0, 0, 760, 690], label: "Your side" },
+    { at: [830, 0, 870, 690], label: "The provider's side" },
+  ],
+  nodes: {
+    rules: { at: [30, 90, 250, 90], title: "Instructions", kind: "doc", step: 1 },
+    history: { at: [30, 235, 250, 120], title: "History", text: "your database", kind: "store", step: 1 },
+    message: { at: [30, 410, 250, 90], title: "New message", kind: "person", step: 1 },
+    app: { at: [430, 235, 270, 120], title: "Your code", text: "builds the request", step: 1, lit: [7] },
+    api: { at: [870, 235, 230, 120], title: "API", text: "key, limits", kind: "outside", step: 2 },
+    cut: { at: [1190, 90, 230, 110], title: "Tokenizer", text: "text to tokens", step: 3 },
+    model: { at: [1190, 280, 230, 120], title: "Model", text: "scores every\nnext token", kind: "model", step: 4, lit: [5] },
+    pick: { at: [1175, 510, 260, 110], title: "Pick one", text: "add it to the text", step: 5 },
+    reply: { at: [430, 500, 270, 130], title: "Response", text: "text, stop_reason,\nusage", kind: "doc", step: 6 },
+  },
+  links: [
+    { from: "rules.right", to: "app.top", via: [[565, 135]], step: 1 },
+    { from: "history", to: "app", step: 1 },
+    { from: "message.right", to: "app.bottom", via: [[565, 455]], step: 1 },
+    { from: "app", to: "api", step: 2 },
+    { from: "api.top", to: "cut.left", via: [[985, 145]], step: 3 },
+    { from: "cut", to: "model", step: 4 },
+    { from: "model", to: "pick", step: 5 },
+    { from: "pick.right", to: "model.right", via: [[1530, 565], [1530, 340]], label: "again, a few\nhundred times", labelAt: [1550, 435], anchor: "start", step: 5 },
+    { from: "pick.left", to: "reply.right", label: "when it stops", step: 6 },
+  ],
+});
+
+diagram("stop-map", {
+  size: [1700, 560],
+  nodes: {
+    reply: { at: [0, 225, 260, 110], title: "Response", text: "status: 200", kind: "doc" },
+    check: { at: [400, 215, 300, 130], title: "stop_reason ?", text: "your code looks first", step: 1 },
+    ok: { at: [980, 0, 700, 110], title: "Use it", kind: "good", step: 2 },
+    cut: { at: [980, 150, 700, 110], title: "It was cut off", text: "raise the limit, or mark it as incomplete", kind: "bad", step: 3 },
+    no: { at: [980, 300, 700, 110], title: "The model declined", text: "tell the user", kind: "bad", step: 4 },
+    tool: { at: [980, 450, 700, 110], title: "It wants your code to act", text: "Part 3", step: 5 },
+  },
+  links: [
+    { from: "reply", to: "check", step: 1 },
+    { from: "check.right", to: "ok.left", via: [[760, 280], [760, 55]], label: "end_turn", labelAt: [860, 41], step: 2 },
+    { from: "check.right", to: "cut.left", via: [[760, 280], [760, 205]], label: "max_tokens", labelAt: [865, 191], step: 3 },
+    { from: "check.right", to: "no.left", via: [[760, 280], [760, 355]], label: "refusal", labelAt: [860, 341], step: 4 },
+    { from: "check.right", to: "tool.left", via: [[760, 280], [760, 505]], label: "tool_use", labelAt: [860, 491], step: 5 },
+  ],
+});
+
+diagram("facts-map", {
+  size: [1700, 560],
+  zones: [{ at: [0, 0, 1060, 560], label: "Your side" }],
+  nodes: {
+    clock: { at: [50, 90, 300, 100], title: "The clock", text: "today's date", step: 2 },
+    data: { at: [50, 240, 300, 120], title: "Your systems", text: "prices, orders, users", kind: "store", step: 3 },
+    docs: { at: [50, 410, 300, 110], title: "Your documents", text: "the right pieces: Part 2", kind: "doc", step: 3 },
+    request: { at: [640, 220, 340, 160], title: "Request", text: "instructions + facts\n+ the question", lit: [2, 3] },
+    model: { at: [1320, 200, 340, 200], title: "Model", text: "frozen on a past date.\nNever saw your data", kind: "model" },
+  },
+  links: [
+    { from: "clock.right", to: "request.top", via: [[810, 140]], label: "one line", step: 2 },
+    { from: "data", to: "request", step: 3 },
+    { from: "docs.right", to: "request.bottom", via: [[810, 465]], step: 3 },
+    { from: "request", to: "model", step: 4 },
+  ],
+  texts: [{ at: [1320, 460], text: "\"I can't know today's date.\"", kind: "hot", until: 4 }],
+});
+
+diagram("verify-map", {
+  size: [1700, 560],
+  nodes: {
+    reply: { at: [0, 190, 380, 130], title: "The reply", text: "pip install huggingface-cli", kind: "doc", step: 1 },
+    take: { at: [500, 190, 300, 130], title: "Take out the name", text: "huggingface-cli", step: 2 },
+    look: { at: [920, 190, 280, 130], title: "Look it up", text: "is it on the list?", step: 3, lit: [4, 5] },
+    list: { at: [920, 420, 280, 140], title: "Approved list", text: "a source you trust", kind: "store", step: 3 },
+    show: { at: [1390, 80, 310, 110], title: "Show it", kind: "good", step: 4 },
+    hold: { at: [1390, 320, 310, 110], title: "Hold it back", text: "with the reason", kind: "bad", step: 5 },
+  },
+  links: [
+    { from: "reply", to: "take", step: 2 },
+    { from: "take", to: "look", step: 3 },
+    { from: "list", to: "look", step: 3 },
+    { from: "look.right", to: "show.left", via: [[1295, 255], [1295, 135]], label: "yes", labelAt: [1340, 121], step: 4 },
+    { from: "look.right", to: "hold.left", via: [[1295, 255], [1295, 375]], label: "no", labelAt: [1340, 361], step: 5 },
+  ],
+});
+
+diagram("turn-map", {
+  size: [1700, 640],
+  zones: [{ at: [430, 0, 780, 640], label: "Your side" }],
+  nodes: {
+    browser: { at: [0, 235, 260, 130], title: "Browser", kind: "person" },
+    server: { at: [460, 220, 320, 160], title: "Your server", text: "one turn", lit: [3, 6] },
+    table: { at: [500, 480, 240, 130], title: "messages", text: "the history", kind: "store" },
+    api: { at: [1380, 220, 300, 160], title: "Model API", text: "keeps nothing", kind: "model" },
+    fit: { at: [470, 60, 300, 100], title: "Within budget?", text: "drop the oldest turns", step: 3, lit: [3] },
+    stop: { at: [860, 60, 310, 100], title: "stop_reason ?", text: "cut off: show a note", step: 6, lit: [6] },
+  },
+  links: [
+    { from: "browser", to: "server", label: "message", shift: -10, step: 1 },
+    { from: "table", to: "server", label: "load", labelAt: [545, 436], shift: -40, step: 2 },
+    { from: "server", to: "fit", step: 3 },
+    { from: "server", to: "api", label: "instructions + history + message", labelAt: [1100, 278], shift: -10, step: 4 },
+    { from: "api", to: "server", label: "tokens, as they are written", labelAt: [1070, 374], shift: 45, step: 5 },
+    { from: "server", to: "browser", label: "stream", labelAt: [345, 374], shift: 45, step: 5 },
+    { from: "server", to: "stop", start: [780, 240], end: [1015, 160], via: [[1015, 240]], step: 6 },
+    { from: "server", to: "table", label: "save both", labelAt: [725, 436], shift: 40, step: 7 },
+  ],
+});
+</script>
 <script src="deck.js"></script>
 <script>
 // The file of weights: fill it with numbers that mean nothing.
@@ -1033,6 +1075,15 @@ Deck.on("scores", (step, scene) => {
     panel.style.transition = "opacity 0.4s ease";
     panel.style.opacity = i === step ? 1 : 0;
   });
+});
+
+// The window on turns 1, 20 and 47: 2,000 tokens of instructions, 150 a question,
+// 400 a reply and a 20,000-token file each turn. The numbers of the book.
+Deck.on("window", (step, scene) => {
+  const turn = [1, 20, 47][Math.min(step, 2)];
+  const tokens = [2000, turn * 150, (turn - 1) * 400, turn * 20000];
+  scene.querySelector("#turn-no").textContent = turn;
+  scene.querySelectorAll("#window-bar i").forEach((el, i) => el.style.setProperty("--v", tokens[i] / 10000));
 });
 </script>
 </body>

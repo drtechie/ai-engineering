@@ -6,6 +6,9 @@
    classes s1, s2, ... for every step reached, and a deck can run its own
    code on each step with Deck.on("scene-id", (step, scene) => { ... }).
 
+   System diagrams are drawn by diagram.js, which must be loaded first. The
+   largest number in a diagram's data-lit or data-again counts as a step too.
+
    What to say goes in <aside class="notes"><p data-n="2">...</p></aside>:
    the note with the largest data-n not above the current step is shown.
 
@@ -24,8 +27,10 @@ const Deck = (() => {
 
   const stepsIn = (scene) => {
     if (scene.dataset.steps) return num(scene, "steps");
-    const marks = [...scene.querySelectorAll("[data-step], [data-until]")].flatMap((el) =>
-      [el.dataset.step, el.dataset.until].filter(Boolean).map(Number),
+    const marks = [...scene.querySelectorAll("[data-step], [data-until], [data-lit], [data-again]")].flatMap((el) =>
+      [el.dataset.step, el.dataset.until, ...(el.dataset.lit || "").split(","), ...(el.dataset.again || "").split(",")]
+        .filter(Boolean)
+        .map(Number),
     );
     return Math.max(0, ...marks);
   };
@@ -78,6 +83,12 @@ const Deck = (() => {
       scene.dataset.at = reached;
       for (const el of scene.querySelectorAll("[data-step]")) el.classList.toggle("on", num(el, "step") <= reached);
       for (const el of scene.querySelectorAll("[data-until]")) el.classList.toggle("gone", num(el, "until") <= reached);
+      for (const el of scene.querySelectorAll("[data-lit]")) el.classList.toggle("lit", el.dataset.lit.split(",").map(Number).includes(reached));
+      // The arrow this click is about: its dot runs along it (see diagram.js).
+      for (const el of scene.querySelectorAll(".link")) {
+        const when = [el.dataset.step || 0, ...(el.dataset.again || "").split(",").filter(Boolean)].map(Number);
+        el.classList.toggle("now", live && reached > 0 && when.includes(reached));
+      }
       ticks[i].style.setProperty("--p", i < at ? 1 : live ? (counts[i] ? step / counts[i] : 1) : 0);
     });
 
