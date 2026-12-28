@@ -3,7 +3,11 @@
 Every figure follows the same few rules, so the book looks like one hand drew it:
 
 - one ink colour, one grey for secondary labels, one light fill
-- one accent colour, used once per figure, on the thing the figure is about
+- one accent colour, kept for what the figure is about: the part that changed,
+  the decision, or the place where it fails
+- one look for each kind of thing in a system diagram: our code is a light box,
+  a model call is black, a store is a cylinder, an outside system is grey, and
+  a dashed outline is a part of the design this book did not build
 - square corners and 1.5px lines
 - text in IBM Plex Sans at 14px, the same family as the page
 - drawn at its real size, never stretched to fill the column
@@ -17,6 +21,7 @@ Usage:  uv run tools/figures.py
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
@@ -54,6 +59,21 @@ def n(value: float) -> str:
     return f"{value:.2f}".rstrip("0").rstrip(".")
 
 
+@dataclass
+class Node:
+    """Where a drawn thing sits, so that arrows can find its sides."""
+    x: float
+    y: float
+    w: float
+    h: float
+    cy: float
+
+    def port(self, side: str, shift: float = 0) -> tuple[float, float]:
+        cx = self.x + self.w / 2
+        return {"l": (self.x - 2, self.cy + shift), "r": (self.x + self.w + 2, self.cy + shift),
+                "t": (cx + shift, self.y - 2), "b": (cx + shift, self.y + self.h + 2)}[side]
+
+
 class Figure:
     def __init__(self, width: float, height: float, title: str) -> None:
         self.width, self.height, self.title = width, height, title
@@ -69,6 +89,8 @@ class Figure:
             x -= width / 2
         elif anchor == "end":
             x -= width
+        if x < -1 or x + width > self.width + 1:
+            raise ValueError(f"{self.title[:40]!r}: {s!r} runs off the figure, from {x:.0f} to {x + width:.0f}")
         pen = SVGPathPen(glyphs)
         advance = 0
         for ch in s:
@@ -134,6 +156,204 @@ class Figure:
         """A row of small shaded squares: a list of numbers, drawn."""
         for i, shade in enumerate(shades):
             self.rect(x + i * cell, y, cell, cell, fill=shade, stroke=stroke, sw=sw)
+
+    # --- system diagrams ------------------------------------------------------
+    # One look for each kind of thing, the same in every chapter:
+    #   service  light box         our code
+    #   model    black box         a call to a language model or an embedding model
+    #   store    cylinder          data we keep
+    #   queue    box with bars     work that waits
+    #   person   box with a head   a human
+    #   outside  grey outline      a system we do not run
+    #   page     folded corner     a document or a message
+    # `accent` marks what changed, or what the figure is about.
+    # `planned` draws a dashed outline: part of the design, not built in this book.
+
+    def node(self, x, y, w, h, title, *notes, kind="service", accent=False, planned=False) -> Node:
+        ink = ACCENT if accent else GREY if kind == "outside" else INK
+        fill = {"service": FILL, "model": INK, "queue": FILL}.get(kind, WHITE)
+        if accent and kind != "model":
+            fill = WHITE
+        if kind == "model" and accent:
+            fill = ACCENT
+        dash = "5 4" if planned else None
+        extra = f' stroke-dasharray="{dash}"' if dash else ""
+        if kind == "store":
+            r = 6
+            self.parts.append(
+                f'<path d="M{n(x)} {n(y + r)}V{n(y + h - r)}A{n(w / 2)} {r} 0 0 0 {n(x + w)} {n(y + h - r)}V{n(y + r)}" '
+                f'fill="{fill}" stroke="{ink}" stroke-width="1.5"{extra}/>'
+                f'<ellipse cx="{n(x + w / 2)}" cy="{n(y + r)}" rx="{n(w / 2)}" ry="{r}" fill="{fill}" stroke="{ink}" '
+                f'stroke-width="1.5"{extra}/>')
+        elif kind == "page":
+            c = 11
+            self.parts.append(
+                f'<path d="M{n(x)} {n(y)}H{n(x + w - c)}L{n(x + w)} {n(y + c)}V{n(y + h)}H{n(x)}Z" fill="{fill}" '
+                f'stroke="{ink}" stroke-width="1.5"{extra}/>'
+                f'<path d="M{n(x + w - c)} {n(y)}V{n(y + c)}H{n(x + w)}" fill="none" stroke="{ink}" stroke-width="1.5"/>')
+        else:
+            self.rect(x, y, w, h, fill=fill, stroke=ink, dash=dash)
+        if kind == "queue":
+            for i in (1, 2, 3):
+                self.line(x + w - 6 * i, y, x + w - 6 * i, y + h, stroke=ink, sw=1)
+        if kind == "person":
+            self.parts.append(f'<circle cx="{n(x + w / 2)}" cy="{n(y - 8)}" r="7" fill="{fill}" stroke="{ink}" stroke-width="1.5"/>')
+        color = WHITE if kind == "model" else ACCENT if accent else INK
+        soft = "#d9d9d3" if kind == "model" and not accent else WHITE if kind == "model" else ACCENT if accent else GREY
+        cx = x + w / 2 - (9 if kind == "queue" else 0)
+        titles = title.split("\n")
+        tall = len(titles) * 17 + len(notes) * 15
+        ty = y + (h - tall) / 2 + 13 + (4 if kind == "store" else 0)
+        room = w - (18 if kind == "queue" else 0) - 6
+        for row in titles:
+            self._fits(row, 13.5, 600, room)
+            self.text(cx, ty, row, size=13.5, weight=600, fill=color, anchor="middle")
+            ty += 17
+        for row in notes:
+            self._fits(row, 12, 400, room)
+            self.text(cx, ty - 1, row, size=12, fill=soft, anchor="middle")
+            ty += 15
+        top = y - 15 if kind == "person" else y
+        return Node(x, top, w, y + h - top, y + h / 2)
+
+    def _fits(self, row, size, weight, room) -> None:
+        if text_width(row, size, weight) > room:
+            raise ValueError(f"{self.title[:40]!r}: {row!r} is {text_width(row, size, weight):.0f} wide, the box holds {room:.0f}")
+
+    def link(self, a, b, label=None, *, out="r", into="l", mid=None, shift=0, ashift=0, dash=False, accent=False,
+             both=False, at=None, side="above") -> None:
+        """An arrow from one node to another, with square corners.
+
+        `out` and `into` are the sides it leaves and enters by: l, r, t or b. `mid` places the
+        crossing segment. `ashift` and `shift` move the two ends along their sides. `label` sits on the
+        longest segment, or at the point `at`.
+        """
+        stroke = ACCENT if accent else INK
+        (x1, y1), (x2, y2) = a.port(out, ashift), b.port(into, shift)
+        flat_out, flat_in = out in "lr", into in "lr"
+        if flat_out and flat_in:
+            m = mid if mid is not None else (x1 + x2) / 2
+            points = [(x1, y1), (x2, y2)] if abs(y1 - y2) < 0.5 else [(x1, y1), (m, y1), (m, y2), (x2, y2)]
+        elif not flat_out and not flat_in:
+            m = mid if mid is not None else (y1 + y2) / 2
+            points = [(x1, y1), (x2, y2)] if abs(x1 - x2) < 0.5 else [(x1, y1), (x1, m), (x2, m), (x2, y2)]
+        elif flat_out:
+            points = [(x1, y1), (x2, y1), (x2, y2)]
+        else:
+            points = [(x1, y1), (x1, y2), (x2, y2)]
+        self.wire(points, label, dash=dash, stroke=stroke, both=both, at=at, side=side)
+
+    def wire(self, points, label=None, *, dash=False, stroke=INK, both=False, at=None, side="above") -> None:
+        """An arrow through a list of points."""
+        (xa, ya), (xb, yb) = points[-2], points[-1]
+        angle = math.atan2(yb - ya, xb - xa)
+        body = points[:-1] + [(xb - 5 * math.cos(angle), yb - 5 * math.sin(angle))]
+        if both:
+            first = math.atan2(points[0][1] - points[1][1], points[0][0] - points[1][0])
+            body[0] = (points[0][0] - 5 * math.cos(first), points[0][1] - 5 * math.sin(first))
+            self.head(*points[0], first, fill=stroke)
+        extra = ' stroke-dasharray="4 3"' if dash else ""
+        self.parts.append(f'<path d="M{"L".join(f"{n(x)} {n(y)}" for x, y in body)}" fill="none" stroke="{stroke}" '
+                          f'stroke-width="1.25"{extra}/>')
+        self.head(xb, yb, angle, fill=stroke)
+        if label:
+            rows = label.split("\n")
+            color = stroke if stroke == ACCENT else GREY
+            if at:
+                self.lines(*at, rows, size=12, fill=color, leading=14.5)
+                return
+            (xa, ya), (xb, yb) = max(zip(points, points[1:]), key=lambda s: abs(s[0][0] - s[1][0]) + abs(s[0][1] - s[1][1]))
+            if abs(ya - yb) < 0.5:
+                y = ya - 6 - 14.5 * (len(rows) - 1) if side == "above" else ya + 15
+                self.lines((xa + xb) / 2, y, rows, size=12, fill=color, anchor="middle", leading=14.5)
+            else:
+                self.lines(xa + 7 if side == "above" else xa - 7, (ya + yb) / 2 + 4 - 7.25 * (len(rows) - 1), rows, size=12,
+                           fill=color, leading=14.5, anchor="start" if side == "above" else "end")
+
+    def zone(self, x, y, w, h, label, *, note=None, accent=False) -> None:
+        """A boundary drawn around several nodes: one system, one network, one path."""
+        color = ACCENT if accent else RULE
+        self.parts.append(f'<rect x="{n(x)}" y="{n(y)}" width="{n(w)}" height="{n(h)}" fill="none" stroke="{color}" '
+                          f'stroke-width="1" stroke-dasharray="2 3"/>')
+        wide = self.text(x + 10, y + 17, label, size=12, weight=600, fill=ACCENT if accent else GREY)
+        if note:
+            self.text(x + 18 + wide, y + 17, note, size=12, fill=ACCENT if accent else GREY)
+
+    def diamond(self, cx, cy, w, h, *rows, accent=False) -> Node:
+        """A question with more than one way out."""
+        ink = ACCENT if accent else INK
+        self.parts.append(f'<path d="M{n(cx)} {n(cy - h / 2)}L{n(cx + w / 2)} {n(cy)}L{n(cx)} {n(cy + h / 2)}'
+                          f'L{n(cx - w / 2)} {n(cy)}Z" fill="{WHITE}" stroke="{ink}" stroke-width="1.5"/>')
+        for i, row in enumerate(rows):
+            self.text(cx, cy + 4.5 + (i - (len(rows) - 1) / 2) * 15.5, row, size=12.5, weight=600, fill=ink, anchor="middle")
+        return Node(cx - w / 2, cy - h / 2, w, h, cy)
+
+    def table(self, x, y, w, name, rows, *, accent=(), planned=False) -> Node:
+        """A database table: its name, then a column name and a note on each line."""
+        h = 26 + 18 * len(rows) + 6
+        self.rect(x, y, w, h, fill=WHITE, dash="5 4" if planned else None)
+        self.rect(x, y, w, 24, fill=FILL if planned else INK, dash="5 4" if planned else None)
+        self.text(x + 9, y + 16.5, name, size=12.5, weight=600, fill=INK if planned else WHITE)
+        for i, (column, note) in enumerate(rows):
+            color = ACCENT if column in accent else INK
+            wide = self.text(x + 9, y + 40 + 18 * i, column, size=11.5, fill=color, mono=True)
+            if wide + text_width(note, 11.5) + 24 > w:
+                raise ValueError(f"{name}.{column}: the note {note!r} does not fit")
+            self.text(x + w - 9, y + 40 + 18 * i, note, size=11.5, fill=color if color == ACCENT else GREY, anchor="end")
+        return Node(x, y, w, h, y + h / 2)
+
+    def lanes(self, y, actors, steps, *, gap=33) -> float:
+        """A sequence diagram. Actors are (x, name, kind). Steps are (from, to, text, options), or
+        ("note", actor, text) for work done in place. Returns the y where it ends."""
+        width = {}
+        for x, name, kind in actors:
+            rows = name.split("\n")
+            width[x] = max(text_width(row, 12.5, 600) for row in rows) + 18
+            dark = kind == "model"
+            self.rect(x - width[x] / 2, y, width[x], 36, fill=INK if dark else FILL if kind == "service" else WHITE,
+                      stroke=GREY if kind == "outside" else INK, dash="5 4" if kind == "planned" else None)
+            for i, row in enumerate(rows):
+                self.text(x, y + (22.5 if len(rows) == 1 else 15.5 + 14 * i), row, size=12.5, weight=600,
+                          fill=WHITE if dark else INK, anchor="middle")
+        end = y + 36 + 14 + gap * len(steps)
+        for x, _, _ in actors:
+            self.parts.append(f'<line x1="{n(x)}" y1="{n(y + 36)}" x2="{n(x)}" y2="{n(end)}" stroke="{RULE}" stroke-width="1"/>')
+        at = y + 36 + 26
+        for step in steps:
+            options = step[3] if len(step) > 3 else {}
+            color = ACCENT if options.get("accent") else INK
+            if step[0] == "note":
+                x = actors[step[1]][0]
+                w = text_width(step[2], 12) + 14
+                left = x - w / 2 if options.get("center", True) else x - 8
+                self.rect(left, at - 15, w, 21, fill=WHITE, stroke=color, sw=1)
+                self.text(left + 7, at, step[2], size=12, fill=color)
+            else:
+                x1, x2 = actors[step[0]][0], actors[step[1]][0]
+                self.wire([(x1, at), (x2, at)], dash=options.get("dash", False), stroke=color)
+                left = min(x1, x2)
+                w = text_width(step[2], 12)
+                tx = left + 7 if w + 12 > abs(x2 - x1) or options.get("left") else (x1 + x2) / 2 - w / 2
+                self.rect(tx - 2, at - 17, w + 4, 13, fill=WHITE, stroke=None)
+                self.text(tx, at - 6, step[2], size=12, fill=color if color == ACCENT else INK)
+            if options.get("time"):
+                self.text(self.width - 2, at, options["time"], size=12, fill=color if color == ACCENT else GREY, anchor="end")
+            at += gap
+        return end
+
+    def key(self, y, *items) -> None:
+        """A legend: small samples of the kinds used in this figure."""
+        x = 1
+        looks = {"our code": (FILL, INK, None), "model call": (INK, INK, None), "store": (WHITE, INK, None),
+                 "outside system": (WHITE, GREY, None), "not built here": (WHITE, INK, "4 3"), "new in this step": (WHITE, ACCENT, None)}
+        for item in items:
+            fill, stroke, dash = looks[item]
+            if item == "store":
+                self.parts.append(f'<path d="M{n(x)} {n(y + 3)}V{n(y + 10)}A8 3 0 0 0 {n(x + 16)} {n(y + 10)}V{n(y + 3)}" fill="{WHITE}" '
+                                  f'stroke="{INK}"/><ellipse cx="{n(x + 8)}" cy="{n(y + 3)}" rx="8" ry="3" fill="{WHITE}" stroke="{INK}"/>')
+            else:
+                self.rect(x, y, 16, 12, fill=fill, stroke=stroke, sw=1.25, dash=dash)
+            x += 22 + self.text(x + 22, y + 10.5, item, size=12, fill=GREY) + 20
 
     # --- output -------------------------------------------------------------
 
@@ -1003,79 +1223,226 @@ def ch6_steps() -> None:
 # =============================================================================
 
 
-def ch7_pipeline() -> None:
-    fig = Figure(640, 244, "The pipeline of this chapter in two rows. Top row, the search of chapter 6: the "
-                           "question as asked, three variants of it written by a language model in about 1.4 "
-                           "seconds, two searches for each, fused into one list, and the first 20 chunks kept. "
-                           "Bottom row, the new part: a prompt made of rules, the 20 numbered excerpts and the "
-                           "question; one call to a language model, about 1.1 seconds; an answer with the number "
-                           "of an excerpt after each sentence; and checks on the answer, which this chapter tries one at a time")
-
-    def row(cy, title, about, steps, hot=()):
-        fig.text(0, cy - 44, title, weight=600)
-        fig.text(0, cy - 27, about, size=SMALL, fill=GREY)
-        x = 0
-        for i, (label, note) in enumerate(steps):
-            w = max(text_width(label, SIZE, 600), text_width(note, SMALL)) + 22
-            fig.rect(x + 0.75, cy - 14, w, 44, fill=WHITE if i in hot else FILL, stroke=ACCENT if i in hot else INK)
-            fig.text(x + w / 2, cy + 5, label, weight=600, anchor="middle", fill=ACCENT if i in hot else INK)
-            fig.text(x + w / 2, cy + 22, note, size=SMALL, fill=GREY, anchor="middle")
-            x += w
-            if i < len(steps) - 1:
-                fig.arrow(x + 3, cy + 8, x + 15, cy + 8, stroke=GREY, sw=1)
-                x += 18
-
-    row(62, "Retrieve", "chapter 6, unchanged, without the re-ranker",
-        [("a question", "as asked"), ("3 variants", "1.4 s"), ("2 searches each", "a few ms"),
-         ("fuse", "to one list"), ("first 20", "chunks")])
-    row(180, "Generate", "this chapter: the prompt decides what the model may say",
-        [("prompt", "rules, excerpts, question"), ("language model", "1.1 s"),
-         ("answer", "cites its excerpts"), ("checks", "tried one by one")], hot=(0,))
-    fig.save(CH7 / "pipeline.svg")
+def row(fig: Figure, y, items, *, x=1, gap=24, h=48, right=None) -> list[Node]:
+    """Nodes in a line, joined by arrows. An item is (title, notes, options). With `right`, the gap stretches to fit."""
+    widths = []
+    for title, notes, options in items:
+        need = max([text_width(t, 13.5, 600) for t in title.split("\n")] + [text_width(t, 12) for t in notes]) + 18
+        widths.append(options.get("w") or need + (18 if options.get("kind") == "queue" else 0))
+    if right:
+        gap = (right - x - sum(widths)) / (len(items) - 1)
+        if gap < 14:
+            raise ValueError(f"{fig.title[:40]!r}: the row is too tight, gap {gap:.0f}")
+    nodes = []
+    for (title, notes, options), w in zip(items, widths):
+        nodes.append(fig.node(x, y, w, h, title, *notes, **{k: v for k, v in options.items() if k != "w"}))
+        x += w + gap
+    for a, b in zip(nodes, nodes[1:]):
+        fig.link(a, b)
+    return nodes
 
 
-def ch7_missing() -> None:
-    fig = Figure(640, 258, "Two charts on the 76 tuning questions. When the answer is among the five excerpts, "
-                           "the answer is correct 98% of the time with a plain prompt and 97% with a grounded "
-                           "prompt. When the page that holds the answer is hidden from the search, the answer is "
-                           "wrong 11% of the time with no excerpts at all, 43% with a plain prompt and 14% with "
-                           "a grounded prompt")
-    bar_chart(fig, "Correct answers when the answer is among the five excerpts (60 questions)",
-              [("plain prompt", 98), ("grounded prompt", 97)], left=140)
-    ys = bar_chart(fig, "Wrong answers when the page that holds the answer is hidden (76 questions)",
-                   [("no excerpts at all", 11), ("plain prompt", 43), ("grounded prompt", 14)], left=140, top=150)
-    y = ys["plain prompt"]
-    fig.rect(140, y, 43 * 4.2, 16, fill=ACCENT, stroke=None)
-    fig.text(140 + 43 * 4.2 + 12, y + 12.5, "the excerpts did not hold the answer", size=SMALL, fill=ACCENT, weight=600)
-    fig.save(CH7 / "missing.svg")
+MODEL, STORE, PAGE, NEW = {"kind": "model"}, {"kind": "store"}, {"kind": "page"}, {"accent": True}
 
 
-def ch7_accounting() -> None:
-    fig = Figure(640, 236, "Where the answers to the 74 held-back questions went. The search put the answer "
-                           "among the 20 excerpts for 69 questions: 63 answers were graded correct, 5 wrong and "
-                           "1 was a refusal. The search missed the answer for 5 questions: 1 answer was correct "
-                           "and 4 were refusals, with no wrong answer")
-    fig.text(0, 14, "74 held-back questions", weight=600)
-    fig.text(0, 32, "each answer graded against the handbook's own passage", size=SMALL, fill=GREY)
-    unit = 640 / 74
+def ch7_basic() -> None:
+    fig = Figure(700, 300, "Basic RAG has two paths. Ahead of time: documents are cut into chunks, an embedding model turns "
+                           "each chunk into a vector, and chunks and vectors go into an index. For each question: the same "
+                           "embedding model turns the question into a vector, the search takes the nearest chunks from the "
+                           "index, a prompt is built from rules, chunks and question, and a language model writes the answer")
+    fig.zone(1, 1, 698, 112, "Ahead of time", note="run when the documents change")
+    top = row(fig, 40, [("Documents", ["Markdown pages"], PAGE), ("Chunk", ["cut at headings"], {}),
+                        ("Embed", ["text to vector"], MODEL), ("Index", ["chunks + vectors"], STORE)], x=16, gap=44, h=54)
+    fig.zone(1, 142, 698, 128, "For each question", note="run while the user waits")
+    low = row(fig, 190, [("Question", ["plain text"], PAGE), ("Embed", ["same model"], MODEL), ("Search", ["nearest 5"], {}),
+                         ("Build prompt", ["rules, chunks,", "question"], {}), ("Language\nmodel", ["writes"], MODEL),
+                         ("Answer", ["plain text"], PAGE)], x=16, right=684, h=62)
+    fig.link(top[3], low[2], "chunks", out="b", into="t", mid=127, at=(low[2].x + low[2].w / 2 + 8, 170))
+    fig.key(282, "our code", "model call", "store")
+    fig.save(CH7 / "basic.svg")
 
-    def strip(y, parts):
-        x = 0
-        for count, label, fill, color in parts:
-            w = count * unit
-            fig.rect(x + 0.75, y, w - 1.5, 30, fill=fill, stroke=color)
-            if label:
-                fig.text(x + w / 2, y + 20, label, weight=600, anchor="middle", fill=color)
-            x += w
 
-    fig.text(0, 70, "The search put the answer among the 20 excerpts: 69 questions", size=SMALL, fill=GREY)
-    fig.text(640, 70, "1 refusal", size=SMALL, fill=GREY, anchor="end")
-    strip(78, [(63, "63 correct", FILL, INK), (5, "", WHITE, ACCENT), (1, "", WHITE, INK)])
-    fig.text(65.5 * unit, 126, "5 wrong", size=SMALL, fill=ACCENT, weight=600, anchor="middle")
-    fig.text(0, 170, "The search missed it: 5 questions", size=SMALL, fill=GREY)
-    strip(178, [(1, "", FILL, INK), (4, "", WHITE, INK)])
-    fig.text(5 * unit + 12, 198, "1 correct, 4 refusals, no wrong answer", size=SMALL)
-    fig.save(CH7 / "accounting.svg")
+def ch7_prompt() -> None:
+    fig = Figure(700, 322, "What the model receives in one request. The system prompt holds the rules. The user message holds "
+                           "numbered excerpts, each with the heading it came from, and the question comes last")
+    def part(y, h, name, about, rows, accent=False):
+        fig.rect(1, y, 470, h, fill=WHITE if accent else FILL, stroke=ACCENT if accent else INK)
+        fig.lines(14, y + 21, rows, size=12, leading=17, mono=True, fill=ACCENT if accent else INK)
+        fig.path(f"M480 {y + 2}H487V{y + h - 2}H480", stroke=ACCENT if accent else GREY, sw=1)
+        fig.text(498, y + 18, name, size=13.5, weight=600, fill=ACCENT if accent else INK)
+        fig.lines(498, y + 35, about, size=12, leading=15, fill=ACCENT if accent else GREY)
+    fig.text(1, 13, "system", size=12, fill=GREY)
+    part(20, 68, "Rules", ["the same for every question", "written by us, kept in git"],
+         ["You help support engineers at GitLab...", "Use the excerpts from the internal support", "handbook to answer the question."])
+    fig.text(1, 108, "user", size=12, fill=GREY)
+    part(115, 134, "Excerpts", ["different for every question", "chosen by the search", "the only part that can be", "wrong without an error"],
+         ['<excerpt number="1" from="Refunds > Who decides">', "...", "</excerpt>",
+          '<excerpt number="2" from="Incorrect purchase">', "Do not:", "- Promise a refund or cancellation.", "</excerpt>"], accent=True)
+    part(258, 34, "Question", ["last, after the excerpts"], ["Question: Can I promise a customer a refund?"])
+    fig.save(CH7 / "prompt.svg")
+
+
+def ch7_hybrid() -> None:
+    fig = Figure(700, 150, "Step 1, hybrid search. The question goes to the vector search and, new, to a keyword search. "
+                           "Their two lists are fused into one before the prompt is built")
+    q = fig.node(1, 44, 78, 48, "Question", kind="page")
+    v = fig.node(118, 8, 136, 50, "Vector search", "finds same meaning")
+    k = fig.node(118, 82, 136, 50, "Keyword search", "finds exact strings", accent=True)
+    f = fig.node(296, 44, 92, 48, "Fuse", "by rank", accent=True)
+    p = fig.node(424, 44, 74, 48, "Prompt")
+    m = fig.node(534, 44, 66, 48, "Model", kind="model")
+    a = fig.node(632, 44, 67, 48, "Answer", kind="page")
+    fig.link(q, v), fig.link(q, k, accent=True), fig.link(v, f, shift=-10), fig.link(k, f, shift=10, accent=True)
+    fig.link(f, p), fig.link(p, m), fig.link(m, a)
+    fig.save(CH7 / "step-hybrid.svg")
+
+
+def ch7_rewrite() -> None:
+    fig = Figure(700, 122, "Step 2, query rewriting. A small model writes three other wordings of the question. The original and "
+                           "the three variants are each searched, and all the lists are fused")
+    q, r, s, f, p, m, a = row(fig, 44, [("Question", [], PAGE), ("Rewrite", ["small model"], {"kind": "model", "accent": True}),
+                                     ("Hybrid search", ["4 queries, side by side"], {}), ("Fuse", ["by rank"], {}), ("Prompt", [], {}),
+                                     ("Model", [], MODEL), ("Answer", [], PAGE)], right=699, h=50)
+    fig.wire([(q.x + q.w / 2, 42), (q.x + q.w / 2, 18), (s.x + s.w / 2, 18), (s.x + s.w / 2, 42)], "the original always goes along")
+    fig.text(r.x + r.w / 2, 112, "+3 wordings", size=12, fill=ACCENT, anchor="middle")
+    fig.save(CH7 / "step-rewrite.svg")
+
+
+def ch7_rerank() -> None:
+    fig = Figure(700, 92, "Step 3, re-ranking. The search returns 50 candidates. A re-ranking model reads each one together with "
+                          "the question and puts them in a new order. Only the first few go into the prompt")
+    q, s, r, p, m, a = row(fig, 20, [("Question", [], PAGE), ("Hybrid search", ["fused"], {}),
+                                     ("Re-rank", ["reads question", "+ chunk together"], {"kind": "model", "accent": True}), ("Prompt", [], {}),
+                                     ("Model", [], MODEL), ("Answer", [], PAGE)], right=699, h=62)
+    fig.text((s.x + s.w + r.x) / 2, 40, "50", size=12, fill=GREY, anchor="middle")
+    fig.text((r.x + r.w + p.x) / 2, 40, "5", size=12, fill=ACCENT, anchor="middle")
+    fig.save(CH7 / "step-rerank.svg")
+
+
+def ch7_grounded() -> None:
+    fig = Figure(700, 178, "Step 4, a grounded prompt with a found field. The prompt says the excerpts may not hold the answer. The "
+                           "model replies with a record. If found is false, our code says so and offers the search results instead")
+    q, s, p, m = row(fig, 34, [("Question", [], PAGE), ("Search", [], {}), ("Grounded prompt", ["only from excerpts,", "may say no"], NEW),
+                               ("Model", ["held to a schema"], MODEL)], gap=26, h=58)
+    d = fig.diamond(520, 63, 104, 58, "found?", accent=True)
+    fig.link(m, d)
+    a = fig.node(612, 34, 87, 58, "Answer", kind="page")
+    fig.link(d, a, "true")
+    no = fig.node(408, 124, 224, 46, "\u201cThe handbook does not say\u201d", "and show the search results", accent=True)
+    fig.link(d, no, "false", out="b", into="t", accent=True)
+    fig.save(CH7 / "step-grounded.svg")
+
+
+def ch7_cite() -> None:
+    fig = Figure(700, 206, "Step 5, checked citations. The model returns the number of an excerpt and a quote copied from it. Plain "
+                           "code looks for the quote in that excerpt. If it is there, the user sees the answer with the quoted "
+                           "sentence and a link. If it is not, the user sees that no answer was found")
+    p = fig.node(1, 40, 84, 78, "Prompt", "excerpts", "1 to 20")
+    m = fig.node(112, 40, 70, 78, "Model", kind="model")
+    r = fig.node(210, 27, 168, 104, "Reply", "found: true", "source: 4", "quote: \u201cPromise a refund\u2026\u201d", "answer: \u201cNo\u2026\u201d", kind="page")
+    d = fig.diamond(468, 79, 128, 86, "quote in", "excerpt 4?", accent=True)
+    a = fig.node(570, 40, 129, 78, "Answer", "+ the sentence", "+ a link to its page", kind="page")
+    fig.link(p, m), fig.link(m, r), fig.link(r, d), fig.link(d, a, "yes", at=(541, 72))
+    no = fig.node(388, 156, 160, 34, "\u201cNo answer found\u201d", accent=True)
+    fig.link(d, no, "no", out="b", into="t", accent=True)
+    fig.wire([(43, 120), (43, 146), (416, 146), (416, 106)], "the excerpts we sent, so the check needs no model", dash=True, side="below", at=(58, 162))
+    fig.save(CH7 / "step-cite.svg")
+
+
+def ch7_filter() -> None:
+    fig = Figure(700, 176, "Step 6, filters before the search. The user's identity comes from the login, not from the question. It "
+                           "decides which documents may be searched, and only current versions are included. The search runs "
+                           "inside what is left")
+    q = fig.node(1, 96, 84, 50, "Question", kind="page")
+    u = fig.node(1, 22, 84, 38, "User", kind="person")
+    f = fig.node(134, 14, 178, 54, "Filter", "may read it, and in force", accent=True)
+    s = fig.node(180, 96, 132, 50, "Search", "inside the filter")
+    i = fig.node(376, 14, 120, 54, "Index", "+ owner, version", kind="store")
+    p, m, a = fig.node(376, 96, 74, 50, "Prompt"), fig.node(500, 96, 74, 50, "Model", kind="model"), fig.node(622, 96, 77, 50, "Answer", kind="page")
+    fig.link(u, f, "login", accent=True), fig.link(q, s), fig.link(i, f, out="l", into="r")
+    fig.link(f, s, "allowed chunks only", out="b", into="t", accent=True, ashift=23, at=(254, 86))
+    fig.link(s, p), fig.link(p, m), fig.link(m, a)
+    fig.text(s.x + 66, 166, "nothing else can reach the prompt", size=12, fill=ACCENT, anchor="middle")
+    fig.save(CH7 / "step-filter.svg")
+
+
+def ch7_choose() -> None:
+    fig = Figure(700, 366, "Which technique for which symptom. Exact names and codes are missed: hybrid search, a few milliseconds. "
+                           "Users word it differently from the documents: query rewriting, 1.4 seconds. The right chunk is found "
+                           "but low in the list: send more chunks, or re-rank. It answers when it should not: a grounded prompt with a "
+                           "found field, no extra call. Nobody can check the answer: a quote checked by code. The wrong person or an "
+                           "old version: filter before the search")
+    fig.text(1, 14, "What you see", weight=600), fig.text(292, 14, "What to add", weight=600), fig.text(520, 14, "What it costs", weight=600)
+    rows = [("Misses error codes, tags, names", "Hybrid search", "a few ms, no model call", "the search"),
+            ("Misses when users word it differently", "Query rewriting", "1 small call, about 1.4 s", ""),
+            ("Right chunk found, but low in the list", "More chunks, or re-rank", "tokens, or about 1 s", ""),
+            ("Answers when it should refuse", "Grounded prompt + found", "no extra call", "the answer"),
+            ("Nobody can check the answer", "Quote, checked by code", "a few more output tokens", ""),
+            ("Wrong person, or an old version", "Filter before the search", "metadata on every chunk", "the data")]
+    y = 28
+    for symptom, technique, cost, _ in rows:
+        a = fig.node(1, y, 252, 38, symptom)
+        b = fig.node(292, y, 200, 38, technique, accent=True)
+        fig.link(a, b)
+        fig.text(520, y + 23.5, cost, size=12.5, fill=GREY)
+        y += 56
+    fig.save(CH7 / "choose.svg")
+
+
+def ch7_debug() -> None:
+    fig = Figure(700, 420, "Debugging a wrong answer. First: does any document hold the answer? If not, the document is missing. Then: "
+                           "is that passage in one piece in the index? If not, fix the chunking. Is that chunk in the prompt we "
+                           "logged? If not, it is a retrieval miss: look at its rank. If it is in the prompt, the generation step went "
+                           "wrong: fix the prompt or the documents that disagree")
+    asks = [("Is the answer in any document?", "read the source", "No document", "write it, or make sure the system refuses"),
+            ("Is it whole, in one chunk?", "look in the index", "Ingestion", "fix the loader or where chunks are cut"),
+            ("Was that chunk in the prompt?", "look in the log", "Retrieval miss", "check its rank: not in the first 50, add hybrid or\nrewriting. In the 50: send more, or re-rank"),
+            ("Do the excerpts agree?", "read them", "Conflict", "filter out old versions")]
+    y = 1
+    last = None
+    for i, (ask, how, name, fix) in enumerate(asks):
+        a = fig.node(1, y, 232, 50, ask, how, accent=i == 2)
+        b = fig.node(300, y + 7, 116, 36, name)
+        fig.link(a, b, "no", accent=i == 2)
+        rows = fix.split("\n")
+        fig.lines(430, y + 29.5 - 7.5 * (len(rows) - 1), rows, size=12, fill=GREY, leading=15)
+        if last:
+            fig.link(last, a, "yes", out="b", into="t")
+        last, y = a, y + 88
+    b = fig.node(1, y, 232, 50, "Generation error", "the right text was there")
+    fig.link(last, b, "yes", out="b", into="t")
+    fig.text(300, y + 29.5, "tighten the prompt, and check the quote against the answer", size=12, fill=GREY)
+    fig.save(CH7 / "debug.svg")
+
+
+def ch7_production() -> None:
+    fig = Figure(700, 508, "A production RAG system. Ingestion: a change in the document source puts a job on a queue, a worker cuts "
+                           "and embeds the changed page, and replaces its rows in the index. Answering: the app calls the RAG service "
+                           "with the user's identity, the service rewrites the question, searches the index with a filter, builds the "
+                           "prompt, calls the model, checks the reply and returns it. Every step is written to a log, and bad answers "
+                           "from the log become test questions")
+    fig.zone(1, 1, 698, 128, "Ingestion", note="on every change to a document")
+    top = row(fig, 44, [("Document\nsource", ["wiki, git, drive"], {"kind": "outside"}), ("Job queue", ["changed pages"], {"kind": "queue", "planned": True}),
+                        ("Chunk", ["at headings"], {}), ("Embed", ["model"], MODEL), ("Index", ["text, vector, keywords,", "page, version, readers"], STORE)],
+              x=14, right=686, h=68)
+    fig.zone(1, 156, 698, 230, "Answering", note="while the user waits, about 2.5 s")
+    app = fig.node(14, 238, 74, 52, "App", "user + text", kind="outside")
+    guard = fig.node(122, 192, 112, 50, "Identity", "what may I read?", planned=True)
+    rw = fig.node(122, 286, 112, 50, "Rewrite", "3 variants, 1.4 s", kind="model")
+    se = fig.node(276, 238, 122, 52, "Hybrid search", "filtered, first 20")
+    pr = fig.node(434, 238, 100, 52, "Prompt", "rules + excerpts")
+    mo = fig.node(572, 238, 112, 52, "Model", "1.1 s", kind="model")
+    ch = fig.node(572, 324, 112, 48, "Checks", "found? quoted?")
+    fig.link(app, guard), fig.link(app, rw), fig.link(guard, se, shift=-10), fig.link(rw, se, shift=10), fig.link(se, pr), fig.link(pr, mo)
+    fig.link(mo, ch, out="b", into="t")
+    fig.link(top[4], se, "chunks", out="b", into="t", mid=142, at=(345, 226))
+    fig.wire([(570, 356), (51, 356), (51, 292)], "answer + quote + link, or \u201cnot in the handbook\u201d", at=(262, 350))
+    log = fig.node(434, 424, 250, 56, "Trace log", "question, chunk ids, prompt, reply", planned=True, kind="store")
+    test = fig.node(122, 424, 190, 56, "Test set", "run before every change", kind="store")
+    fig.link(ch, log, out="b", into="t", ashift=0, mid=398, dash=True)
+    fig.link(log, test, "bad answers", out="l", into="r", dash=True)
+    fig.key(494, "our code", "model call", "store", "outside system", "not built here")
+    fig.save(CH7 / "production.svg")
 
 
 # =============================================================================
@@ -1163,13 +1530,15 @@ def ch8_results() -> None:
     fig.save(CH8 / "results.svg")
 
 
-FIGURES = [book_parts, ch1_journey, ch1_training, ch1_attention, ch1_resend, ch1_window,
+FIGURES = [book_parts,
+           ch1_journey, ch1_training, ch1_attention, ch1_resend, ch1_window,
            ch2_prompt, ch2_loop, ch2_small_model,
            ch3_questions, ch3_parses, ch3_constrained, ch3_repair,
            ch4_architecture, ch4_cost,
            ch5_scores, ch5_pipeline, ch5_chunks, ch5_kinds,
            ch6_fusion, ch6_pipeline, ch6_steps,
-           ch7_pipeline, ch7_missing, ch7_accounting,
+           ch7_basic, ch7_prompt, ch7_hybrid, ch7_rewrite, ch7_rerank, ch7_grounded, ch7_cite, ch7_filter,
+           ch7_choose, ch7_debug, ch7_production,
            ch8_architecture, ch8_results]
 
 
