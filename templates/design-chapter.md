@@ -1,69 +1,72 @@
 # Design: system name
 
-One or two sentences: what the system does and which concepts from this part it uses.
+One short paragraph: what the system does and for whom. Then the system and what surrounds it:
 
-> [!NOTE]
-> **Built or reasoned**
-> Say plainly which parts of this design I built and measured, and which parts I reasoned out on paper.
+<!-- Draw figures in tools/figures.py, run `uv run tools/figures.py`, and they land in this chapter's images/ folder.
+     A part of the design that this book does not build gets a dashed outline (planned=True).
+     Label measured and estimated times apart. No bar charts, and no tables of results. -->
 
-## A story that shows why it matters
+![Context: the users, our service and the outside systems it talks to](images/context.svg)
 
-A real incident, with sources, that this design has to prevent.
+One sentence on what is built in `code/` and what is only designed.
 
-## Scenario and requirements
+## What it has to do
 
-Who uses it, what it must do, and the scale numbers, each as a number and not a word like "fast": requests per day and at peak, data size (typical and largest input), latency target (p95, for each path that has its own), and monthly budget.
+Half a page: who uses it, what it must do and must never do, and the scale as numbers, not words like "fast": requests a day and at peak, input size, latency target, monthly budget.
 
-## Estimates
+## The components
 
-Back-of-envelope numbers for tokens, cost and latency. Show the arithmetic.
+![Components: services, queues, stores and model calls, with the paths between them and the trust boundaries](images/components.svg)
 
-## Architecture
+One paragraph for each box: what goes in, what comes out, what it is built with, what happens when it fails. Name real technology where the reader has to choose, as an example.
 
-<!-- Draw the figure in tools/figures.py, run `uv run tools/figures.py`, and it lands in this chapter's images/ folder.
-     Show the chapter's own example, not boxes that repeat the text. Use the accent once, on the thing the figure is about. -->
+## One request, start to finish
 
-![The architecture: one sentence that names the parts and how a request moves through them](images/architecture.svg)
+![Sequence: each step from the request to the reply, with its time](images/sequence.svg)
 
-## The trade-offs
+Then the code that runs it:
 
-What I chose, what I rejected, and why.
+```python
+# code/service.py
+```
 
-## How it fails
+If data is written on another path (ingestion, indexing), give that path its own diagram.
 
-The failure modes, and what the system does when each one happens.
+## The data
+
+![Data model: the tables, their keys and what each column is for](images/data-model.svg)
+
+## Decisions
+
+### A decision, named as a question
+
+The options, the choice, the reason, and what would change it. A few sentences each.
+
+## When something fails
+
+![Failure paths: each thing that can go wrong, and where the work ends up](images/failures.svg)
 
 > [!WARNING]
 > **Gotcha**
 > The failure that is easiest to miss.
 
-## The runnable slice
+## Scaling it
 
-A small working piece of the design, in this chapter's `code/` folder, and what running it measured.
+![What changes at each size, from the first users to the full load](images/scaling.svg)
 
-```python
-# code/slice.py
-```
-
-## The scoreboard
-
-Every claim the chapter makes, each marked "Measured" or "Reasoned".
-
-## What this design leaves open
-
-What later parts of the book must deliver for this design to be finished. Name the part.
+The arithmetic for tokens, cost and workers, in one compact block.
 
 > [!TIP]
 > **Quick takeaway**
-> The one or two sentences to remember.
+> The few sentences to remember.
 
 ## Chapter test
 
-Try these without looking back. Include redoing one estimate by hand and turning one "Reasoned" row of the scoreboard into an experiment.
+Five or six tasks: change a requirement and redraw, add a component, redo one estimate by hand.
 
 ## Running the code
 
-Which scripts need an API key, roughly what one full run costs, and the commands.
+Only the commands the chapter uses, which of them need an API key, and roughly what they cost.
 
 ## Sources
 

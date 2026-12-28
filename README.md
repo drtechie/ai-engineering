@@ -12,18 +12,16 @@ Engineers who know software but are new to building with LLMs. If you already bu
 
 ## How a chapter works
 
-Every concept chapter has the same parts:
+A concept chapter builds one thing:
 
-- **Simple explanation** of the concept
-- **Diagram**
-- **Real-world example**
-- **Working Python** you can run
-- **Gotchas**, marked so they stand out
-- **Quick takeaway** box
-- **Chapter test**: explain it in five sentences, then rebuild it from an empty file
-- **What changed**: dated revisions
+- **The system first.** A diagram of what you will build, before anything else.
+- **The smallest version** that works, in Python you can run.
+- **One problem at a time:** what you see going wrong, why, the technique that fixes it, the same diagram with the new part marked, the code, and when to skip it.
+- **Putting it together**, then **what breaks in production**.
+- **Quick takeaway**, and a **chapter test** made of things to build.
+- **What changed**: dated revisions.
 
-Each part ends with a **design chapter** that uses the part's concepts on one production-scale system. It gives the requirements and scale, rough estimates for cost and latency, an architecture diagram, the trade-offs, how the system fails, and a small runnable slice of the design. I label what I built and measured, and what I only reasoned out on paper.
+Each part ends with a **design chapter** that uses the part's concepts on one production-scale system. It is told in diagrams: the system and its surroundings, the components, one request from start to finish, the data model, the failure paths and how it scales. Around them come the requirements, the decisions and a runnable slice in Python. Parts that I designed and did not build have a dashed outline.
 
 ## Contents
 
@@ -130,4 +128,4 @@ A deck is written separately from its chapter. When a chapter changes, its deck 
 | `tools/figures.py` | Draws the figures as SVG files into each chapter's `images/` folder. Run it with `uv run tools/figures.py`. |
 | `theme.scss` | The website's fonts, colours and spacing. |
 
-Chapters are plain GitHub Markdown. Boxes are GitHub alerts (`> [!TIP]`, `> [!WARNING]`). Figures are SVG images drawn by `tools/figures.py`, which holds the rules they all follow: one ink colour, one accent used once per figure, and text in the same typeface as the page.
+Chapters are plain GitHub Markdown. Boxes are GitHub alerts (`> [!TIP]`, `> [!WARNING]`). Figures are SVG images drawn by `tools/figures.py`, which holds the rules they all follow. In a system diagram, our code is a light box, a model call is black, a store is a cylinder, an outside system has a grey outline, and a dashed outline means not built in this book. The one accent colour marks what changed, or what the figure is about.

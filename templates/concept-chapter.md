@@ -1,58 +1,73 @@
 # Chapter title
 
-One or two paragraphs: what this concept is, why an engineer needs it, and what this chapter will measure.
+One paragraph: what this is, in plain words, and when a developer needs it. Then the whole system, in the first screen:
 
-## A story that shows why it matters
+<!-- Draw figures in tools/figures.py, run `uv run tools/figures.py`, and they land in this chapter's images/ folder.
+     Rules for the whole chapter:
+     - Every box in a diagram is explained: what goes in, what comes out, what it is built with, what happens when it fails.
+     - Working code follows each diagram. Show the real function from code/, not its printed scores.
+     - A measured number appears only when it changes a decision, in one sentence. No result tables, no bar charts.
+     - At most one table, and only for a real choice between options.
+     - 3,000 to 4,000 words. An incident gets one short paragraph, and only if it explains a design choice. -->
 
-A real incident, with sources, that the rest of the chapter has to prevent or explain. Say plainly what the source does and does not establish.
+![The system: one sentence that names the parts and how data moves through them](images/overview.svg)
 
-<!-- The body of the chapter is a sequence of sections named for what they show, not for template slots
-     ("Measuring a prompt, from scratch", "When the answer is not in the excerpts"). Each concept chapter
-     still covers every element below; put each where the argument needs it. -->
+Say what the reader will have built by the end.
 
-## A section named for what it shows
+## The smallest version
 
-Explain the idea simply, to someone who knows software but not this concept. No jargon that has not been introduced.
-
-<!-- Draw the figure in tools/figures.py, run `uv run tools/figures.py`, and it lands in this chapter's images/ folder.
-     Show the chapter's own example, not boxes that repeat the text. Use the accent once, on the thing the figure is about. -->
-
-![One sentence that says what the figure shows, for readers who cannot see it](images/figure-name.svg)
-
-The runnable version lives in this chapter's `code/` folder. Show the important part here, and the output it printed.
+The whole thing in 10 to 40 lines that run. Show the code, then one input and its output.
 
 ```python
-# code/example.py
+# code/smallest.py
 ```
+
+Say when this is all you need.
+
+## Problems, one at a time
+
+### 1. Named for what the reader sees going wrong
+
+**You see:** the symptom, as a user or a log would show it.
+
+**Why:** the cause, in two or three sentences.
+
+**Do:** the technique, by its usual name.
+
+![The same system, with the part that changed in the accent color](images/step-one.svg)
+
+```python
+# the function that does it
+```
+
+**Skip it when:** the case where the technique costs more than it gives.
 
 > [!WARNING]
 > **Gotcha**
 > What looks right and fails in practice, and how to notice it. Put each gotcha next to the section it belongs to.
 
-## What confused me (optional)
+## Putting it together
 
-Include this only when there is a real story to tell: the wrong picture I had before, and what corrected it. Otherwise delete the section.
+The full diagram or sequence, and the code with every part in place.
 
-## A real-world example
+## What breaks in production
 
-Where this shows up in a real system, and what it changes.
+- **The failure.** What causes it and what to do.
 
 > [!TIP]
 > **Quick takeaway**
-> The one or two sentences to remember. One per chapter, at the end. A mid-chapter summary gets another title, such as "Rule of thumb".
+> The few sentences to remember. One per chapter, at the end.
 
 ## Chapter test
 
-Try these without looking back.
+Five or six things to build, change or break. Not questions to recite.
 
-- Explain the concept in about five sentences.
-- Questions that check each measured result and each gotcha.
-- Rebuild the core piece from an empty file.
-- Extend the test set with cases of your own, and predict the result before running it.
+1. Draw the first diagram from memory.
+2. Change one part, and say what else has to change.
 
 ## Running the code
 
-Which scripts need an API key, roughly what one full run costs, and the commands:
+Only the commands the chapter uses, which of them need an API key, and roughly what they cost.
 
 ```bash
 uv run book/part-N-name/NN-chapter-slug/code/example.py

@@ -306,3 +306,15 @@ div.callout-warning, div.callout-caution, div.callout-important {
 ::selection {
   background: rgba($accent, 0.18);
 }
+
+// On a phone, a diagram keeps a readable size and scrolls sideways.
+@media (max-width: 640px) {
+  main .quarto-figure {
+    overflow-x: auto;
+
+    img {
+      width: 640px;
+      max-width: none;
+    }
+  }
+}
