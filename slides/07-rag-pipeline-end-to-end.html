@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A RAG pipeline end to end · slides</title>
+<link rel="stylesheet" href="deck.css">
+<style>
+.hint { position: absolute; left: 110px; bottom: 60px; font-family: var(--mono); font-size: 22px; color: #8f9087; }
+.mode { font-family: var(--mono); font-size: 24px; color: var(--accent); font-weight: 600; letter-spacing: 0.04em; margin-bottom: 14px; }
+
+/* Under a pipeline: the code, the cost, when to skip it. */
+.under { display: grid; gap: 24px; margin-top: 30px; align-items: stretch; }
+.under .code { font-size: 22px; line-height: 1.45; padding: 18px 28px; align-content: center; }
+.under .card { padding: 16px 26px 18px; font-size: 27px; line-height: 1.32; }
+.under .card b:first-child, .part b { display: block; font-family: var(--mono); font-size: 21px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--grey); margin-bottom: 4px; }
+.under .card.do { border-color: var(--accent); background: var(--accent-soft); }
+.under .card.do b:first-child { color: var(--accent); }
+
+/* The prompt, as the model gets it. */
+.part { display: grid; grid-template-columns: 1080px 1fr; gap: 50px; align-items: center; margin-bottom: 18px; }
+.part pre { font-size: 22px; line-height: 1.42; padding: 18px 28px; }
+.part p { font-size: 29px; line-height: 1.32; }
+.part.ex pre { background: var(--accent-soft); border: 2px solid var(--accent); }
+.part.ex b { color: var(--accent); }
+
+/* A result list as a row of places. */
+.places { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 8px; }
+.places i { height: 74px; border-radius: 8px; border: 2px solid var(--rule); background: #fff; font-style: normal; font-family: var(--mono); font-size: 22px; color: var(--grey); display: flex; align-items: center; justify-content: center; transition: all 0.5s var(--ease); }
+.places i.right { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.s2 .grow i:not(.right), .grow i.sent { background: var(--fill); border-color: var(--ink); color: var(--ink); }
+.grow i.right { background: #fff; border-color: var(--rule); color: var(--grey); font-weight: 400; }
+.s1 .grow i.right { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.s2 .grow i.right { background: var(--accent); color: #fff; }
+.sent-bar { height: 26px; margin-top: 14px; border: 4px solid var(--ink); border-top: none; width: 24.6%; transition: width 0.9s var(--ease); }
+.s2 .sent-bar { width: 100%; }
+
+/* The wait. */
+.wait { display: flex; gap: 6px; height: 130px; }
+.wait > div { border-radius: 10px; color: #fff; font-size: 30px; display: flex; align-items: center; justify-content: center; }
+.wait .m { background: var(--ink); }
+.wait .s { background: var(--accent); }
+
+.claim { border-radius: 14px; border: 2px solid var(--rule); background: #fff; padding: 20px 30px 22px; font-size: 31px; line-height: 1.35; }
+.claim.ok { border-color: var(--green); background: var(--green-soft); }
+.claim.no { border-color: var(--accent); background: var(--accent-soft); }
+</style>
+</head>
+<body>
+<main class="deck">
+
+<!-- 1 ---------------------------------------------------------------------->
+<section class="scene dark" id="title" data-title="Start">
+  <div class="middle">
+    <p class="kicker">Part 2: Retrieval · Chapter 7</p>
+    <h1>A RAG pipeline<br>end to end</h1>
+    <p class="lead mute" style="margin-top: 36px; max-width: 1000px">What is basic RAG, and which technique do you add when it goes wrong?</p>
+  </div>
+  <p class="hint">→ next &nbsp; ← back &nbsp; N notes &nbsp; D pen &nbsp; F full screen &nbsp; ? keys</p>
+  <aside class="notes"><p data-n="0">RAG is retrieval-augmented generation. Find a few pieces of text that may answer the question, put them in the prompt, and let the model write the answer from them. First we build the basic version. Then we add one part at a time, and only when we see the problem it fixes.</p></aside>
+</section>
+
+<!-- 2 ---------------------------------------------------------------------->
+<section class="scene" id="basic" data-title="Basic RAG">
+  <h2>Basic RAG: the whole system</h2>
+  <div class="diagram" id="basic-map"></div>
+  <aside class="notes">
+    <p data-n="0">Two paths. They run at different times. The top one runs when the documents change. The bottom one runs while a user waits.</p>
+    <p data-n="1">Ahead of time: we load the documents. Ours are 311 pages of GitLab's public support handbook. We cut them into chunks at their headings.</p>
+    <p data-n="2">An embedding model turns each chunk into a vector.</p>
+    <p data-n="3">Chunks and vectors go into an index. That path is done. Nobody was waiting for it.</p>
+    <p data-n="4">Now a support engineer asks a question. We turn the question into a vector too.</p>
+    <p data-n="5">The search compares that vector with every row of the index, and takes the five nearest chunks.</p>
+    <p data-n="6">Our code builds a prompt: the rules, the five chunks, and the question.</p>
+    <p data-n="7">A language model writes the answer. That is all of basic RAG.</p>
+    <p data-n="8">One detail to remember: both paths must use the same embedding model. Vectors from two different models cannot be compared. Ask the room to name every arrow before you go on.</p>
+  </aside>
+</section>
+
+<!-- 3 ---------------------------------------------------------------------->
+<section class="scene codewalk" id="code-search" data-title="The code: index and search">
+  <h2>In code: index, then search</h2>
+  <div class="cols" style="grid-template-columns: 1140px 1fr; gap: 50px">
+    <pre class="code" style="font-size: 23px"><span class="dim"># Ahead of time</span>
+def build_index() -> tuple[list[Chunk], np.ndarray]:
+<u class="w1">    chunks = chunk_all(load_pages(), by_heading,</u>
+<u class="w1">                       size=256, lead_ins=True)</u>
+<u class="w2">    vectors = embed([chunk.to_embed(with_heading=True)</u>
+<u class="w2">                     for chunk in chunks])</u>
+    return chunks, vectors
+
+
+<span class="dim"># For each question</span>
+def search(question: str, chunks: list[Chunk],
+           vectors: np.ndarray, k: int = 5) -> list[Chunk]:
+<u class="w3">    scores = vectors @ embed([question])[0]</u>
+<u class="w4">    return [chunks[i] for i in np.argsort(-scores)[:k]]</u></pre>
+    <div class="swap" style="align-self: center">
+      <p data-until="1" class="lead">Two paths in the picture, two functions in the code.</p>
+      <p data-step="1" data-until="2" class="lead">Load the pages and cut them at their headings.</p>
+      <p data-step="2" data-until="3" class="lead">One vector per chunk. The heading is embedded with the text.</p>
+      <p data-step="3" data-until="4" class="lead">The question gets a vector too. Then one similarity score per chunk.</p>
+      <p data-step="4" class="lead">Sort, and keep the best <b>five</b>.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The file is basic_rag.py. We keep the two paths apart in the code too.</p>
+    <p data-n="1">Loading and cutting. This is chapter 5.</p>
+    <p data-n="2">The embedding step. The result is a matrix with one row per chunk.</p>
+    <p data-n="3">For each question: embed it, and multiply. That gives one score for every chunk.</p>
+    <p data-n="4">Sort by score, and take the first five. That is the whole search.</p>
+  </aside>
+</section>
+
+<!-- 4 ---------------------------------------------------------------------->
+<section class="scene codewalk" id="code-answer" data-title="The code: prompt and answer">
+  <h2>In code: prompt, then answer</h2>
+  <div class="cols" style="grid-template-columns: 1200px 1fr; gap: 50px">
+    <pre class="code" style="font-size: 22px">def build_prompt(question: str, found: list[Chunk]) -> str:
+<u class="w1">    excerpts = "\n\n".join(</u>
+<u class="w1">        f'&lt;excerpt number="{n}" from="{chunk.heading}">\n'</u>
+<u class="w1">        f'{chunk.text}\n&lt;/excerpt>'</u>
+<u class="w1">        for n, chunk in enumerate(found, 1))</u>
+<u class="w2">    return f"{excerpts}\n\nQuestion: {question}"</u>
+
+
+def answer(question: str, found: list[Chunk]) -> str:
+<u class="w3">    response = anthropic.Anthropic().messages.create(</u>
+<u class="w3">        model=MODEL, max_tokens=1000,</u>
+<u class="w3">        thinking={"type": "disabled"}, system=RULES,</u>
+<u class="w3">        messages=[{"role": "user",</u>
+<u class="w3">                   "content": build_prompt(question, found)}])</u>
+<u class="w4">    return "".join(block.text for block in response.content</u>
+<u class="w4">                   if block.type == "text")</u></pre>
+    <div class="swap" style="align-self: center">
+      <p data-until="1" class="lead">The last two boxes: build the prompt, call the model.</p>
+      <p data-step="1" data-until="2" class="lead">Each chunk becomes a numbered <b>excerpt</b>, with its heading.</p>
+      <p data-step="2" data-until="3" class="lead">The question goes last.</p>
+      <p data-step="3" data-until="4" class="lead"><b>One</b> call to a language model.</p>
+      <p data-step="4" class="lead">Keep the text blocks. That is the answer.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Now the right half of the bottom path.</p>
+    <p data-n="1">Every chunk is wrapped in a tag, with a number and the heading it came from.</p>
+    <p data-n="2">Then the question, after the excerpts.</p>
+    <p data-n="3">One ordinary model call. The rules go in the system prompt.</p>
+    <p data-n="4">And we return the text. There is nothing else in basic RAG. No framework is needed.</p>
+  </aside>
+</section>
+
+<!-- 5 ---------------------------------------------------------------------->
+<section class="scene" id="run" data-title="Run it">
+  <h2>Run it</h2>
+  <div class="stack" style="gap: 24px">
+    <pre class="code" style="font-size: 25px">$ basic_rag.py "Can I promise a customer a refund?"</pre>
+    <pre class="code light" style="font-size: 24px" data-step="1">[1] Feedback and Complaints > Refunds
+[2] Billing, invoice and payments requests > [...] > Refunds
+[3] Billing, invoice and payments requests > [...] > Cancellations
+[4] Billing, invoice and payments requests > [...] > Refunds
+[5] Incorrect SaaS or Self-Managed purchase > [...] > Recent purchase or mid-term subscription</pre>
+    <pre class="code light" style="font-size: 24px" data-step="2">No, you shouldn't promise a refund. Refund requests go to the Billing/Accounts Receivable
+team, which decides whether a refund is appropriate, so tell the customer that Billing will
+review the request and advise them. [...]</pre>
+    <p class="lead" data-step="3">Correct, in under two seconds. For an internal tool this may be enough. <b class="hot">Ship it, and log what people ask.</b></p>
+  </div>
+  <aside class="notes">
+    <p data-n="0">A support engineer asks this. What do you expect the handbook to say?</p>
+    <p data-n="1">First, what the search found. Five headings. They all look related to refunds and billing.</p>
+    <p data-n="2">And the answer. It is correct.</p>
+    <p data-n="3">It cost a small fraction of a cent. If your users are forgiving, you can stop here. Everything after this slide is for when something goes wrong.</p>
+  </aside>
+</section>
+
+<!-- 6 ---------------------------------------------------------------------->
+<section class="scene" id="prompt" data-title="What the model receives">
+  <h2>What the model actually receives</h2>
+  <div>
+    <div class="part" data-step="1">
+      <pre class="code light">You help support engineers at GitLab...
+Use the excerpts from the internal support
+handbook to answer the question.</pre>
+      <p><b>Rules</b>The same every time. In a file, under version control.</p>
+    </div>
+    <div class="part ex" data-step="2">
+      <pre class="code light">&lt;excerpt number="1" from="Feedback and Complaints > Refunds">
+...
+&lt;/excerpt>
+&lt;excerpt number="5" from="[...] > Recent purchase or [...]">
+[...] Do not promise that a refund will be
+approved. [...]
+&lt;/excerpt></pre>
+      <p><b>Excerpts</b>Different every time. Chosen by the search. The only part that can be wrong without an error.</p>
+    </div>
+    <div class="part" data-step="3">
+      <pre class="code light">Question: Can I promise a customer a refund?</pre>
+      <p><b>Question</b>Last, after the excerpts.</p>
+    </div>
+    <div class="gotcha" data-step="4" style="font-size: 28px; padding: 16px 30px 18px; margin-top: 30px">Excerpts are text from outside. A page that contains <span class="mono">&lt;/excerpt></span> can end its own excerpt, and what follows looks like yours. Escape it, and quotes in headings too.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Most RAG bugs become obvious when you look at the real prompt. So let us look at one.</p>
+    <p data-n="1">The system prompt holds our rules.</p>
+    <p data-n="2">Then the excerpts, all five. The slide shows the first and the last, shortened. A chunk that is placed in a prompt is called an excerpt. The number lets the answer point at it. The heading tells the model what the text is about.</p>
+    <p data-n="3">The question goes last. Anthropic's prompting guide recommends this order for long inputs.</p>
+    <p data-n="4">We paste text from outside into our own markup. Escape it before production. A page can also hold instructions aimed at the model. Part 4 covers that.</p>
+  </aside>
+</section>
+
+<!-- 7 ---------------------------------------------------------------------->
+<section class="scene" id="blind" data-title="The model cannot see the search">
+  <h2>The model cannot see what the search missed</h2>
+  <div class="diagram" id="blind-map"></div>
+  <aside class="notes">
+    <p data-n="0">The model has no access to the index. Think about what that means.</p>
+    <p data-n="1">Case one. The search found the right chunk. The model gets five excerpts.</p>
+    <p data-n="2">Case two. The right chunk exists, but it was too far down the list. The model gets five excerpts.</p>
+    <p data-n="3">Case three. No page has the answer. What does the model get? Again, five excerpts.</p>
+    <p data-n="4">From the model's side these three look the same: a normal prompt. A search problem arrives here without any error. Keep this picture. It explains most of what goes wrong next.</p>
+  </aside>
+</section>
+
+<!-- 8 ---------------------------------------------------------------------->
+<section class="scene" id="choose" data-title="What are you seeing?">
+  <h2>What are you seeing?</h2>
+  <div class="diagram" id="choose-map"></div>
+  <aside class="notes">
+    <p data-n="0">This is the main slide of the chapter. Start from what you see, on the left. Before each click, ask the room what they would add.</p>
+    <p data-n="1">It misses codes, tags and names. Add hybrid search. It costs a few milliseconds.</p>
+    <p data-n="2">Users use other words than the documents. Add query rewriting. That is one small model call, about 1.4 seconds.</p>
+    <p data-n="3">The right chunk is found, but too low in the list. Send more chunks first. Re-rank only after that.</p>
+    <p data-n="4">It answers when it should refuse. Use a grounded prompt, and a field called found.</p>
+    <p data-n="5">Nobody can check the answer. Ask for a quote, and check it in code.</p>
+    <p data-n="6">It shows a page this person may not see, or an old one. Filter before the search. The first three change the search, the next two change the answer step, the last one changes the data. Now we add them one by one.</p>
+  </aside>
+</section>
+
+<!-- 9 ---------------------------------------------------------------------->
+<section class="scene" id="exact" data-title="1. Exact strings are missed">
+  <p class="kicker">1 · It misses error codes, tags and names</p>
+  <h2>An exact string is lost in the meaning</h2>
+  <div class="stack" style="gap: 32px">
+    <p class="lead">Someone asks when to tag the manager in <span class="mono hot" style="font-size: 38px">#support_assigned-support-eng</span></p>
+    <div data-step="1"><p class="mode">VECTOR SEARCH: THE RIGHT CHUNK IS RESULT 28</p><div class="places" data-places="30" data-right="28"></div></div>
+    <div data-step="2"><p class="mode">KEYWORD SEARCH: IT IS RESULT 1</p><div class="places" data-places="30" data-right="1"></div></div>
+    <div class="why-row" style="grid-template-columns: 1fr 1fr">
+      <div data-step="3"><b>Why</b>An embedding captures what a text is about. An exact string is a few odd characters to it.</div>
+      <div data-step="4" class="do"><b>Add</b>A keyword search beside the vector search. Merge the two lists. This is <b>hybrid search</b>.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">First symptom. The question contains the exact name of a channel. The answer comes back about something else.</p>
+    <p data-n="1">The vector search did find the right chunk. At place 28. We send five.</p>
+    <p data-n="2">A plain keyword search has it at place 1.</p>
+    <p data-n="3">Why? An embedding is about meaning. A channel name has very little meaning. It is only a string.</p>
+    <p data-n="4">So we do not replace the vector search. We put a keyword search beside it.</p>
+  </aside>
+</section>
+
+<!-- 10 --------------------------------------------------------------------->
+<section class="scene" id="hybrid" data-title="1. Hybrid search">
+  <p class="kicker">1 · It misses error codes, tags and names</p>
+  <h2>Add hybrid search</h2>
+  <div class="diagram" id="hybrid-map"></div>
+  <div class="under" style="grid-template-columns: 870px 1fr 1fr">
+    <pre class="code" data-step="2">def both(question: str) -> list[int]:
+    return fuse(by_meaning(question), by_words(question))</pre>
+    <div class="card" data-step="3"><b>Costs</b>A few milliseconds. No model call. Add it first.</div>
+    <div class="card" data-step="4"><b>Skip it if</b>Your documents hold no codes, names or identifiers.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">This is basic RAG again, drawn so that new parts have a place to go. Question, search, prompt, model, answer.</p>
+    <p data-n="1">New: a keyword search beside the vector search, and a step that merges the two lists by rank. It is called fusion. Nothing after it changes.</p>
+    <p data-n="2">In code it is one line. Both searches and fuse are in hybrid.py. Chapter 6 built them.</p>
+    <p data-n="3">It is cheap, so add this one first.</p>
+    <p data-n="4">You can skip it only when there are no exact strings in your documents. That is rare in a company.</p>
+  </aside>
+</section>
+
+<!-- 11 --------------------------------------------------------------------->
+<section class="scene" id="words" data-title="2. Other words">
+  <p class="kicker">2 · It misses when users use other words</p>
+  <h2>Two names for the same thing</h2>
+  <div class="diagram" id="words-map"></div>
+  <aside class="notes">
+    <p data-n="0">Second symptom. The user writes "Amazon's store". The page says "AWS Marketplace". Same thing, no shared word.</p>
+    <p data-n="1">The keyword search looks for the user's words. They are not on the page.</p>
+    <p data-n="2">The vector search does not know that these two names mean the same thing.</p>
+    <p data-n="3">Who does know? A language model. It has read a lot of text about both.</p>
+    <p data-n="4">So we ask a small model to write the question again in three other wordings, before we search.</p>
+  </aside>
+</section>
+
+<!-- 12 --------------------------------------------------------------------->
+<section class="scene" id="rewrite" data-title="2. Query rewriting">
+  <p class="kicker">2 · It misses when users use other words</p>
+  <h2>Add query rewriting</h2>
+  <div class="diagram" id="rewrite-map"></div>
+  <div class="under" style="grid-template-columns: 1070px 1fr 1fr">
+    <pre class="code" data-step="3">queries = [question] + [line.strip() for line in
+           ask("variants", question).splitlines() if line.strip()][:3]
+return fuse(*[search(query) for query in queries])</pre>
+    <div class="card" data-step="4"><b>Costs</b>About 1.4 s before every answer.</div>
+    <div class="card" data-step="5"><b>Skip it if</b>Users and documents share words.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Our pipeline so far, with hybrid search in it.</p>
+    <p data-n="1">New: a small model in front of the search. It writes three other wordings.</p>
+    <p data-n="2">The original question always goes along. A rewrite can drift away from what the user meant. The original is the safety net.</p>
+    <p data-n="3">Four queries, each one searched, and all the lists are fused. The fusion step is the same one we already have.</p>
+    <p data-n="4">The price is time. This is a model call that finishes before the search can start.</p>
+    <p data-n="5">Skip it when your users speak like your documents, or when the wait is worse than the misses.</p>
+  </aside>
+</section>
+
+<!-- 13 --------------------------------------------------------------------->
+<section class="scene" id="low" data-title="3. Too low in the list">
+  <p class="kicker">3 · The right chunk is found, but too low in the list</p>
+  <h2>First, send more chunks</h2>
+  <div class="stack" style="gap: 44px">
+    <div>
+      <div class="places grow" data-places="20" data-right="12" data-sent="5"></div>
+      <div class="sent-bar"></div>
+      <div class="swap" style="margin-top: 14px"><p data-until="1">We send the first <b>5</b> to the model.</p><p data-step="1" data-until="2">The answer is at place <b class="hot">12</b>. The model never sees it.</p><p data-step="2">We send all <b class="hot">20</b>. The answer is in the prompt.</p></div>
+    </div>
+    <div class="why-row">
+      <div data-step="3"><b>We tried 1 to 20</b>At 20, the most answers were correct and the fewest were wrong.</div>
+      <div data-step="4"><b>What it costs</b>About 5,500 tokens. Still less than a tenth of a cent per answer with a small model.</div>
+      <div data-step="5" class="do"><b>Careful</b>This holds for 20. I would not assume the same for 200. Test it.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Third symptom. Here is a result list, and the five chunks that we send.</p>
+    <p data-n="1">The chunk with the answer came back at place 12, say. The search did find it. The model never saw it. What would you do?</p>
+    <p data-n="2">The easy fix first: send more. One number changes in the code.</p>
+    <p data-n="3">We tested this on the handbook, from 1 excerpt to 20. Twenty was best.</p>
+    <p data-n="4">It is cheap with a small model.</p>
+    <p data-n="5">But do not take this as a rule for any number. We tested up to 20.</p>
+  </aside>
+</section>
+
+<!-- 14 --------------------------------------------------------------------->
+<section class="scene" id="rerank" data-title="3. Re-ranking">
+  <p class="kicker">3 · The right chunk is found, but too low in the list</p>
+  <h2>Then, perhaps, add a re-ranker</h2>
+  <div class="diagram" id="rerank-map"></div>
+  <div class="under" style="grid-template-columns: 1fr 1fr 1fr">
+    <div class="card" data-step="1"><b>What it is</b>A model that reads the question and one chunk together, and scores the pair.</div>
+    <div class="card" data-step="2"><b>Costs</b>Too slow for the whole index. It only reorders the first 50.</div>
+    <div class="card do" data-step="3"><b>Skip it if</b>You can send 20 chunks. That is why our pipeline has none.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The pipeline with hybrid search and rewriting. There is a gap between fuse and prompt.</p>
+    <p data-n="1">A re-ranker goes there. It reads the question and a chunk together, so it judges better than two separate vectors can.</p>
+    <p data-n="2">But it must read every pair while the user waits. So it gets 50 candidates, and passes on the best few.</p>
+    <p data-n="3">Who reads the results? A person reads only the first one, so order matters a lot. A model reads all twenty, so order matters much less. We take the re-ranker out again and send 20.</p>
+  </aside>
+</section>
+
+<!-- 15 --------------------------------------------------------------------->
+<section class="scene" id="hidden" data-title="4. It answers when it should refuse">
+  <p class="kicker">4 · It answers when it should refuse</p>
+  <h2>We hid the right page, and asked anyway</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1.25fr; gap: 80px">
+    <div class="stack" style="gap: 34px">
+      <div data-step="1"><p class="mode">THE PLAIN PROMPT</p><div class="stat">43%</div><p>of the answers were wrong or misleading.</p></div>
+      <p data-step="2">The excerpts were about the right subject. The prompt said to use them. So the model did.</p>
+    </div>
+    <div class="stack" style="gap: 34px">
+      <div data-step="3"><p class="mode">THE GROUNDED PROMPT</p>
+      <pre class="code light" style="font-size: 23px">Answer only from the excerpts. Do not use anything
+you know from elsewhere, even if you are sure of it.
+<b>The excerpts were found by a search, and some or all
+of them may have nothing to do with the question.</b></pre></div>
+      <div data-step="4"><div class="stat">14%</div><p>A few lines of text. No extra call.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The most dangerous one, because nothing looks broken. We hid the page with the answer, so the only right reply was "I don't know". How often did the model make something up? Take a few guesses.</p>
+    <p data-n="1">43 percent. A model graded the replies, so read it as a rough number.</p>
+    <p data-n="2">Why? Remember the three cases that look the same. The model cannot tell that the right page is missing.</p>
+    <p data-n="3">So we tell it. This is a grounded prompt. It says where the excerpts came from, and it gives the model a way out.</p>
+    <p data-n="4">Same test, now 14 percent. Better, but not zero. We need two more things: a refusal that our code can read, and a way to check the answer.</p>
+  </aside>
+</section>
+
+<!-- 16 --------------------------------------------------------------------->
+<section class="scene" id="grounded" data-title="4. Grounded prompt + found">
+  <p class="kicker">4 · It answers when it should refuse</p>
+  <h2>Make the refusal a field</h2>
+  <div class="diagram" id="grounded-map"></div>
+  <div class="under" style="grid-template-columns: 960px 1fr 300px">
+    <pre class="code" data-step="2">"properties": {<span class="hot">"found": {"type": "boolean"}</span>,
+               "source": {"type": "integer"},
+               "quote": {"type": "string"},
+               "answer": {"type": "string"}}</pre>
+    <div class="card" data-step="4"><b>Not an empty screen</b>Say the handbook does not cover it, and list the pages the search found.</div>
+    <div class="card do" data-step="5"><b>Skip it</b>Never.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The pipeline we have now. It sends 20 chunks. The search half is done. Now we change the answer half.</p>
+    <p data-n="1">New: the grounded prompt.</p>
+    <p data-n="2">And the model fills in a record instead of free text. These are chapter 3's structured outputs. Why not ask for a fixed sentence? Because the model will often say it in its own words, and a string match will miss it.</p>
+    <p data-n="3">Our code reads the field. Found is true: show the answer.</p>
+    <p data-n="4">Found is false: say so, and list the pages. A person can often finish the job from there.</p>
+    <p data-n="5">When can you skip this one? Never. It costs no extra call.</p>
+  </aside>
+</section>
+
+<!-- 17 --------------------------------------------------------------------->
+<section class="scene" id="cite" data-title="5. Checked citations">
+  <p class="kicker">5 · Nobody can check the answer</p>
+  <h2>"Where does it say that?"</h2>
+  <div class="diagram" id="cite-map"></div>
+  <div class="under" style="grid-template-columns: 800px 1fr 1fr">
+    <pre class="code light" data-step="1">found:  true
+<span class="hot">source: 5</span>
+<span class="hot">quote:  "Do not promise that a refund..."</span>
+answer: "No..."</pre>
+    <div class="card" data-step="2"><b>The check</b>Is this quote really in excerpt 5? Plain code, no model.</div>
+    <div class="card" data-step="3"><b>The user sees</b>The answer, the quoted sentence and a link to its page.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Fifth symptom. Users ask "where does it say that?". Or they stop trusting the tool after one bad answer.</p>
+    <p data-n="1">The other two fields in the record are for this. Source is the number of an excerpt. Quote is a sentence copied from it.</p>
+    <p data-n="2">New: a check in our own code. We still have the excerpts that we sent, so we can look for the quote in number 5.</p>
+    <p data-n="3">It is there: show the answer with its sentence and a link.</p>
+    <p data-n="4">It is not there. We hold the answer back, and say that no answer was found.</p>
+  </aside>
+</section>
+
+<!-- 18 --------------------------------------------------------------------->
+<section class="scene codewalk" id="quoted" data-title="5. The check in code">
+  <p class="kicker">5 · Nobody can check the answer</p>
+  <h2>The check is a string match</h2>
+  <div class="stack" style="gap: 40px">
+    <pre class="code" style="font-size: 25px">def quoted(reply: dict, found: list[Chunk]) -> bool:
+<u class="w1">    chunk = cited(reply, found)</u>
+    return (<u class="w1">chunk is not None</u>
+            and <u class="w2">bool(reply["data"]["quote"].strip())</u>
+            and <u class="w3">squeeze(reply["data"]["quote"]) in squeeze(chunk.text)</u>)</pre>
+    <div class="swap">
+      <p data-until="1" class="lead">Is the quote really in the excerpt it names?</p>
+      <p data-step="1" data-until="2" class="lead">Does the excerpt number exist?</p>
+      <p data-step="2" data-until="3" class="lead">An empty quote is not a quote.</p>
+      <p data-step="3" class="lead"><b class="mono">squeeze</b> ignores line breaks and runs of spaces.</p>
+    </div>
+    <div class="card" data-step="4">The Claude API can also attach citations for you. But not in the same request as structured outputs. <b>Choose: the API's citations, or your own <span class="mono">found</span> field.</b></div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">This is the version from chapter 8's service. Three conditions.</p>
+    <p data-n="1">The model named an excerpt. Does that number exist?</p>
+    <p data-n="2">Is there a quote at all? An empty string is found in every text, so test for it.</p>
+    <p data-n="3">And is the quote in the text? We ignore spacing, because the model may join two lines.</p>
+    <p data-n="4">There is a built-in way as well. You cannot combine it with structured outputs in one request, so you must choose. The file cite.py has both.</p>
+  </aside>
+</section>
+
+<!-- 19 --------------------------------------------------------------------->
+<section class="scene" id="passed" data-title="A true quote, a wrong answer">
+  <p class="kicker">5 · Nobody can check the answer</p>
+  <h2>A true quote can support a wrong answer</h2>
+  <div class="cols" style="gap: 70px">
+    <div class="stack" style="gap: 22px">
+      <p>With the right page hidden, we asked how long a <b>U.S. Government</b> case stays pending.</p>
+      <div class="claim" data-step="1">"If the user does not respond for 20 days"</div>
+      <div class="claim ok" data-step="2">The quote is in the excerpt. <b>Check passed.</b></div>
+      <div class="claim no" data-step="3">It is about ordinary cases. The right answer is <b>14 days</b>.</div>
+    </div>
+    <div class="stack" style="gap: 34px">
+      <div class="gotcha" data-step="4">A checked quote proves that the source exists. It does not prove that the answer is right. It lets the user see the mistake in five seconds.</div>
+      <div data-step="5"><p class="mode">AIR CANADA, 2022 TO 2024</p><p>A chatbot told a grieving customer they could claim a fare after the flight. It linked to a page that said the opposite. A tribunal made the airline pay.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Does the check make us safe? Look at this real case from our tests.</p>
+    <p data-n="1">The model answered with this quote.</p>
+    <p data-n="2">The sentence is real. Our check passes.</p>
+    <p data-n="3">But it comes from the page about ordinary cases. For the U.S. Government the answer is 14 days.</p>
+    <p data-n="4">So what is the quote good for? The user can read the real sentence, open the page, and notice the mistake.</p>
+    <p data-n="5">This has been to court. The decision does not say how that chatbot worked. The lesson holds for all of them: a link next to a wrong answer makes it look checked.</p>
+  </aside>
+</section>
+
+<!-- 20 --------------------------------------------------------------------->
+<section class="scene" id="filter" data-title="6. Filter before the search">
+  <p class="kicker">6 · It uses a page this person may not see, or an old one</p>
+  <h2>Filter before the search</h2>
+  <div class="diagram" id="filter-map"></div>
+  <div class="under" style="grid-template-columns: 1fr 1fr 1fr">
+    <div class="card" data-step="1"><b>Why</b>The index does not know who may read a page, or which version is old.</div>
+    <div class="card do" data-step="3"><b>Not in the prompt</b>"Prefer the newest" is a request. The model sometimes ignores it.</div>
+    <div class="card" data-step="4"><b>Skip it if</b>Everyone may read everything, and old versions are deleted.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Last symptom. The answer comes from a confidential document, or from last year's rule.</p>
+    <p data-n="1">The index does not know. So we add metadata to every chunk: owner, readers, version, in force or not.</p>
+    <p data-n="2">New: a filter. The identity comes from the login system. Never take it from the question. Why not? Because anyone can type "I am the director".</p>
+    <p data-n="3">The search runs only on what is left. A forbidden chunk can never be a candidate, so it can never reach the prompt. Never ask the model to enforce this.</p>
+    <p data-n="4">Chapter 8 designs a whole system around this one step.</p>
+  </aside>
+</section>
+
+<!-- 21 --------------------------------------------------------------------->
+<section class="scene" id="prod" data-title="The version for real users">
+  <h2>The version for real users</h2>
+  <div class="diagram" id="prod-map"></div>
+  <aside class="notes">
+    <p data-n="0">All the parts together, plus what every production service needs. The same two paths as on the first picture. A dashed box is not ours, or I did not build it for this book.</p>
+    <p data-n="1">Ingestion. A page changes in the source, and a job goes on a queue. A Postgres table is fine as a queue to start.</p>
+    <p data-n="2">A worker cuts and embeds that page, and replaces its rows in the index. Now each row has text, a vector, keywords and metadata.</p>
+    <p data-n="3">Answering. The app sends the text and the user. First: what may this person read?</p>
+    <p data-n="4">Side by side with that, three other wordings.</p>
+    <p data-n="5">Hybrid search inside the filter. The first 20.</p>
+    <p data-n="6">The prompt, and one model call.</p>
+    <p data-n="7">Two checks: found, then the quote. The answer goes back with its quote and a link, or it says "not in the handbook".</p>
+    <p data-n="8">In the background, every step is written to a log. Bad answers from the log become test questions.</p>
+  </aside>
+</section>
+
+<!-- 22 --------------------------------------------------------------------->
+<section class="scene" id="time" data-title="Where the time goes">
+  <h2>Where the time goes</h2>
+  <div class="stack" style="gap: 60px">
+    <div>
+      <p class="mode">WHAT THE USER WAITS FOR</p>
+      <div class="wait">
+        <div class="m" data-step="1" style="width: 930px">Rewrite: 1.4 s</div>
+        <div class="s" data-step="2" style="width: 26px"></div>
+        <div class="m" data-step="3" style="width: 732px">Answer: 1.1 s</div>
+      </div>
+      <p data-step="2" style="margin-left: 936px; margin-top: 12px" class="hot small">↑ search: a few hundredths of a second</p>
+    </div>
+    <div data-step="4">
+      <p class="mode">WITHOUT THE REWRITE</p>
+      <div class="wait"><div class="s" style="width: 26px"></div><div class="m" style="width: 732px">Answer: 1.1 s</div><p class="lead" style="margin: auto 0 auto 40px">More than half of the wait is gone.</p></div>
+    </div>
+    <p class="big" data-step="5">Too slow? Look at the <span class="hot">model calls</span> first.</p>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The user waits about two and a half seconds. Which part takes the longest? Ask for guesses. Many people say the search.</p>
+    <p data-n="1">The rewrite is the longest part.</p>
+    <p data-n="2">The search is the thin line. A few hundredths of a second, even with several queries.</p>
+    <p data-n="3">Then the answer.</p>
+    <p data-n="4">If you drop the rewrite, you remove more than half of the wait. So ask if your users really need it.</p>
+    <p data-n="5">A faster vector database would change almost nothing here.</p>
+  </aside>
+</section>
+
+<!-- 23 --------------------------------------------------------------------->
+<section class="scene" id="breaks" data-title="What breaks in production">
+  <h2>What breaks in production</h2>
+  <div class="facts">
+    <div data-step="1"><h3>The rewrite is slow</h3><p>Give it a short timeout. Then search with the original question alone.</p></div>
+    <div data-step="2"><h3>The model is down</h3><p>Retry once. Then show the search results. You still have a search engine.</p></div>
+    <div data-step="3"><h3>The index is down</h3><p>No search, so no answer. Say so. Do not let the model answer from memory.</p></div>
+    <div data-step="4" style="grid-column: span 2"><h3>A check fails</h3><p>Treat it as "not in the handbook".</p></div>
+    <div data-step="5" style="grid-column: span 2"><h3>The queue stops</h3><p>Answers go stale, and nobody sees an error. Alert on the age of the oldest job.</p></div>
+    <div data-step="6" style="grid-column: span 2"><h3>The log is down</h3><p>Keep answering, and send an alert.</p></div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Every box in that picture can fail. For each one, decide now what the user sees. Ask the room before each click.</p>
+    <p data-n="1">Without the rewrite, the search is slightly worse. Nobody needs to see an error.</p>
+    <p data-n="2">Without the answering model, we can still show the pages.</p>
+    <p data-n="3">The index is different. Without it, the only answer is from the model's memory, and that is exactly what we do not want.</p>
+    <p data-n="4">A reply that fails a check is not shown as an answer.</p>
+    <p data-n="5">This one is quiet. Everything works, but the answers get old.</p>
+    <p data-n="6">And a broken log should not stop the service. RAG degrades well, if you plan for it.</p>
+  </aside>
+</section>
+
+<!-- 24 --------------------------------------------------------------------->
+<section class="scene" id="fresh" data-title="Keeping the index fresh">
+  <h2>Keeping the index fresh</h2>
+  <div class="diagram" id="fresh-map"></div>
+  <aside class="notes">
+    <p data-n="0">Demos leave this part out. The documents change, and the index does not know.</p>
+    <p data-n="1">Chapter 5's sync cuts the page again. Then it compares fingerprints. A fingerprint is a short code computed from the text of a chunk.</p>
+    <p data-n="2">Same fingerprint: the text did not change. Keep the row, and pay nothing.</p>
+    <p data-n="3">A new fingerprint: new text. Embed it, and write a row.</p>
+    <p data-n="4">And text that is no longer in the source: delete its row. What happens if we forget that? The index holds two versions of the same rule, or the system keeps answering from a page that no longer exists.</p>
+  </aside>
+</section>
+
+<!-- 25 --------------------------------------------------------------------->
+<section class="scene" id="debug" data-title="When an answer is wrong">
+  <h2>When an answer is wrong</h2>
+  <div class="diagram" id="debug-map"></div>
+  <aside class="notes">
+    <p data-n="0">A user reports a bad answer. Do not touch the prompt yet. First find out which half failed. Question one: is the answer in any document?</p>
+    <p data-n="1">No: then no pipeline can find it. Write the page, or make sure the system refuses.</p>
+    <p data-n="2">Yes: is that passage whole, in one chunk? If it was cut in two, fix the chunking.</p>
+    <p data-n="3">Yes: was that chunk in the prompt? This is the question that splits the system in two. You can only answer it if you logged the prompt, or the ids of its chunks. If not, it is a retrieval miss. Look at its rank, and you know which technique to add.</p>
+    <p data-n="4">Yes: do the excerpts agree with each other? An old version may say something else. Fix it with a filter.</p>
+    <p data-n="5">Only now is it a generation error. The right text was there, and the model still got it wrong. Now you may touch the prompt.</p>
+  </aside>
+</section>
+
+<!-- 26 --------------------------------------------------------------------->
+<section class="scene" id="halves" data-title="Usually it is the search">
+  <h2>Usually it is the search, not the model</h2>
+  <div class="cols" style="gap: 90px">
+    <div data-step="1"><div class="stat">98%</div><p>correct, when the right chunk was among the five. Almost all wrong answers were retrieval misses.</p></div>
+    <div data-step="2"><div class="stat">45×</div><p>the price for a bigger model, on the same excerpts. <b>It was no better.</b></p></div>
+  </div>
+  <div class="diagram" id="loop-map" style="margin-top: 60px"></div>
+  <aside class="notes">
+    <p data-n="0">Many teams react to a wrong answer by trying a bigger model. Is that right? Here is what we saw in our tests of basic RAG.</p>
+    <p data-n="1">When the right chunk was in the prompt, the small model was almost always correct.</p>
+    <p data-n="2">A model at 45 times the price had the same excerpts, so it had the same problem.</p>
+    <p data-n="3">So log, diagnose, and keep what you learn. Every bad answer becomes a test question with its expected passage.</p>
+    <p data-n="4">After a few weeks you have a test set made of your own users' problems. Run it before each change. Part 4 is about doing this properly.</p>
+  </aside>
+</section>
+
+<!-- 27 --------------------------------------------------------------------->
+<section class="scene" id="beyond" data-title="When this is not enough">
+  <h2>When this is not enough</h2>
+  <div class="diagram" id="beyond-map"></div>
+  <aside class="notes">
+    <p data-n="0">Our pipeline answers a question whose answer sits in one or two passages. Three kinds of question need something else.</p>
+    <p data-n="1">Counting. We retrieve twenty passages, and the answer is in four hundred. This needs a query over structured data. Chapter 8 shows it.</p>
+    <p data-n="2">Comparing. One search cannot fetch both sides. Let the model search several times. This is agentic RAG: an agent whose tool is the search we built. That is Part 3.</p>
+    <p data-n="3">Themes. No passage contains the answer. GraphRAG and similar methods extract entities and summaries ahead of time, and search those. I have not built one for this book.</p>
+    <p data-n="4">All three are slower and harder to debug, and each of them uses this pipeline. So build this one first.</p>
+  </aside>
+</section>
+
+<!-- 28 --------------------------------------------------------------------->
+<section class="scene dark" id="takeaway" data-title="The takeaway">
+  <div class="middle">
+    <div class="takeaway" style="font-size: 46px; padding: 40px 50px 46px; max-width: 1500px">Start with basic RAG and a log of every prompt. Add a part only when you see the symptom it fixes.</div>
+    <ul class="plain lead" style="margin-top: 60px">
+      <li data-step="1">Exact strings: hybrid search. Other words: rewriting. Too low: more chunks first.</li>
+      <li data-step="2">Tell the model that the excerpts may not hold the answer. Read its refusal from a field.</li>
+      <li data-step="3">Filter before you search.</li>
+      <li data-step="4"><b class="hot">Homework:</b> log one line per question with everything the debugging picture needs. Use it to diagnose one wrong answer.</li>
+    </ul>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Basic RAG vs techniques: it is not a choice between two systems. It is one system, and you add parts for a reason.</p>
+    <p data-n="1">Three parts for the search. The order here is also a good order to try them.</p>
+    <p data-n="2">Two for the answer: a grounded prompt with a found field, and a quote that code can check.</p>
+    <p data-n="3">And one for the data. Permissions and versions are never the model's job.</p>
+    <p data-n="4">Homework: start from basic_rag.py, add the log line, and find out which half failed. If you have time, draw basic RAG from memory first: both paths, with what flows along each arrow.</p>
+  </aside>
+</section>
+
+</main>
+<script src="diagram.js"></script>
+<script>
+diagram("basic-map", {
+  size: [1700, 630],
+  zones: [
+    { at: [0, 0, 1700, 230], label: "Ahead of time" },
+    { at: [0, 300, 1700, 330], label: "For each question" },
+  ],
+  nodes: {
+    docs: { at: [40, 70, 250, 120], title: "Documents", text: "311 pages", kind: "doc", step: 1 },
+    chunk: { at: [410, 70, 250, 120], title: "Chunk", text: "cut at headings", step: 1 },
+    embed: { at: [780, 70, 250, 120], title: "Embed", text: "text to vector", kind: "model", step: 2, lit: [8] },
+    index: { at: [1150, 60, 290, 140], title: "Index", text: "chunks + vectors", kind: "store", step: 3 },
+    question: { at: [40, 400, 210, 130], title: "Question", text: "plain text", kind: "doc", step: 4 },
+    embed2: { at: [324, 400, 210, 130], title: "Embed", text: "same model", kind: "model", step: 4, lit: [8] },
+    search: { at: [608, 400, 210, 130], title: "Search", text: "the nearest 5", step: 5 },
+    prompt: { at: [892, 400, 210, 130], title: "Build prompt", text: "rules, chunks,\nquestion", step: 6 },
+    model: { at: [1176, 400, 210, 130], title: "Language\nmodel", text: "writes", kind: "model", step: 7 },
+    answer: { at: [1460, 400, 200, 130], title: "Answer", text: "plain text", kind: "doc", step: 7 },
+  },
+  links: [
+    { from: "docs", to: "chunk", step: 1 },
+    { from: "chunk", to: "embed", step: 2 },
+    { from: "embed", to: "index", step: 3 },
+    { from: "question", to: "embed2", step: 4 },
+    { from: "embed2", to: "search", step: 5 },
+    { from: "index.bottom", to: "search.top", via: [[1295, 265], [713, 265]], label: "chunks", labelAt: [1000, 287], step: 5 },
+    { from: "search", to: "prompt", step: 6 },
+    { from: "prompt", to: "model", step: 7 },
+    { from: "model", to: "answer", step: 7 },
+  ],
+  texts: [{ at: [429, 580], text: "both embed boxes: the same model", kind: "hot", anchor: "middle", step: 8 }],
+});
+
+diagram("blind-map", {
+  size: [1700, 600],
+  zones: [{ at: [715, 0, 420, 600], label: "All the model gets", step: 4 }],
+  nodes: {
+    a: { at: [0, 55, 560, 130], title: "The right chunk was found", kind: "good", step: 1 },
+    b: { at: [0, 245, 560, 130], title: "The right chunk was number 28", text: "it exists, but we send five", kind: "bad", step: 2 },
+    c: { at: [0, 435, 560, 130], title: "No page has the answer", kind: "bad", step: 3 },
+    a2: { at: [760, 55, 330, 130], title: "Prompt", text: "five excerpts", kind: "doc", step: 1 },
+    b2: { at: [760, 245, 330, 130], title: "Prompt", text: "five excerpts", kind: "doc", step: 2 },
+    c2: { at: [760, 435, 330, 130], title: "Prompt", text: "five excerpts", kind: "doc", step: 3 },
+    model: { at: [1370, 210, 290, 200], title: "Model", text: "a normal prompt,\nevery time", kind: "model", step: 4 },
+  },
+  links: [
+    { from: "a", to: "a2", step: 1 },
+    { from: "b", to: "b2", step: 2 },
+    { from: "c", to: "c2", step: 3 },
+    { from: "a2.right", to: "model.top", via: [[1515, 120]], step: 4 },
+    { from: "b2", to: "model", step: 4 },
+    { from: "c2.right", to: "model.bottom", via: [[1515, 500]], step: 4 },
+  ],
+});
+
+{
+  const rows = [
+    [45, "Misses error codes, tags, names", "Hybrid search", "a few ms, no model call"],
+    [125, "Misses when users use other words", "Query rewriting", "one small call, about 1.4 s"],
+    [205, "Right chunk found, but too low", "More chunks, or re-rank", "tokens, or about 1 s"],
+    [342, "Answers when it should refuse", "Grounded prompt + found", "no extra call"],
+    [422, "Nobody can check the answer", "Quote, checked by code", "a few more output tokens"],
+    [559, "Wrong person, or an old version", "Filter before the search", "metadata on every chunk"],
+  ];
+  const nodes = {}, links = [], texts = [];
+  rows.forEach(([y, symptom, technique, cost], i) => {
+    const step = i + 1;
+    nodes[`s${i}`] = { at: [30, y, 540, 62], title: symptom };
+    nodes[`t${i}`] = { at: [700, y, 420, 62], title: technique, step, lit: [step] };
+    links.push({ from: `s${i}`, to: `t${i}`, step });
+    texts.push({ at: [1165, y + 40], text: cost, step });
+  });
+  diagram("choose-map", {
+    size: [1700, 640],
+    zones: [
+      { at: [0, 0, 1700, 282], label: "Change the search" },
+      { at: [0, 297, 1700, 202], label: "Change the answer step" },
+      { at: [0, 514, 1700, 122], label: "Change the data" },
+    ],
+    nodes, links, texts,
+  });
+}
+
+/* One pipeline for all six techniques. Every part has a fixed place. Give the
+   click on which a part appears; 0 means it is there from the start. */
+function pipeline(id, steps, { keyword, rewrite, rerank, rerankUntil, grounded, found, foundTrue, foundFalse, quote, quoteYes, quoteNo, filter, filterIn, meta, send = "first 5" }) {
+  const nodes = {}, links = [];
+  const has = (at) => at !== undefined;
+  const from = (at) => (at ? { step: at } : {});
+  const fresh = (at) => (at ? { step: at, lit: Array.from({ length: steps - at + 1 }, (_, i) => at + i) } : {});
+  const link = (a, b, start, end, more = {}) => links.push({ from: a, to: b, start, end, ...more });
+  const instead = (at, add) => { if (at !== 0) add(at ? { until: at } : {}); };
+
+  nodes.question = { at: [0, 335, 170, 90], title: "Question", kind: "doc" };
+  nodes.vector = { at: [490, 280, 250, 90], title: "Vector search", text: "same meaning" };
+  nodes.prompt = { at: [1290, 335, 160, 90], title: "Prompt", ...(grounded ? { until: grounded } : {}) };
+  nodes.model = { at: [1520, 335, 180, 90], title: "Model", kind: "model" };
+  nodes.answer = { at: [840, 170, 220, 90], title: "Answer", kind: "doc", text: quote === undefined ? "" : quoteYes ? "" : "quote + link" };
+  if (meta) {
+    nodes.index = { at: [480, 0, 270, 92], title: "Index", kind: "store", until: meta };
+    nodes.index2 = { at: [480, 0, 270, 102], title: "Index", text: "+ readers, version", kind: "store", step: meta, lit: [meta] };
+  } else nodes.index = { at: [480, 0, 270, 92], title: "Index", kind: "store" };
+
+  // Question to search, straight or with other wordings.
+  instead(rewrite, (when) => link("question", "vector", [170, 380], [470, 380], when));
+  if (has(rewrite)) {
+    nodes.rewrite = { at: [235, 330, 170, 100], title: "Rewrite", text: "small model", kind: "model", ...fresh(rewrite) };
+    link("question", "rewrite", [170, 380], [235, 380], from(rewrite));
+    link("rewrite", "vector", [405, 380], [470, 380], { ...from(rewrite), label: "+3", labelAt: [436, 364] });
+    link("question", "vector", [85, 425], [470, 472], { via: [[85, 472]], label: "the original goes too", labelAt: [278, 498], ...(rewrite ? { step: rewrite + 1 } : {}) });
+  }
+
+  // Index to search, straight or through the filter.
+  instead(filter, (when) => link("index", "vector", [615, 92], [615, 235], when));
+  if (has(filter)) {
+    nodes.filter = { at: [470, 132, 290, 72], title: "Filter", text: "may read it, in force", ...fresh(filter) };
+    nodes.user = { at: [140, 123, 190, 90], title: "User", kind: "person", step: filter };
+    link("user", "filter", [330, 168], [470, 168], { step: filter, label: "login" });
+    link("index", "filter", [615, 102], [615, 132], { step: filter });
+    link("filter", "vector", [615, 204], [615, 235], { step: filterIn });
+  }
+
+  // Search to prompt.
+  const out = [760, 380], into = [1290, 380];
+  instead(keyword, (when) => link("vector", "prompt", out, into, { ...when, label: send }));
+  if (has(keyword)) {
+    nodes.keyword = { at: [490, 390, 250, 90], title: "Keyword search", text: "exact strings", ...fresh(keyword) };
+    nodes.fuse = { at: [820, 335, 150, 90], title: "Fuse", text: "by rank", ...fresh(keyword) };
+    link("vector", "fuse", out, [820, 380], from(keyword));
+    instead(rerank, (when) => link("fuse", "prompt", [970, 380], into, { ...from(keyword), ...when, label: send }));
+  }
+  if (has(rerank)) {
+    const when = { step: rerank, until: rerankUntil };
+    nodes.rerank = { at: [1035, 330, 190, 100], title: "Re-rank", text: "reads pairs", kind: "model", ...fresh(rerank), until: rerankUntil };
+    link("fuse", "rerank", [970, 380], [1035, 380], { ...when, label: "50", labelAt: [1000, 364] });
+    link("rerank", "prompt", [1225, 380], into, { ...when, label: "5", labelAt: [1255, 364] });
+    link("fuse", "prompt", [970, 380], into, { step: rerankUntil, label: "first 20" });
+  }
+  if (grounded === 0) Object.assign(nodes.prompt, { at: [1290, 330, 160, 100], title: "Grounded\nprompt" });
+  if (grounded) nodes.prompt2 = { at: [1290, 330, 160, 100], title: "Grounded\nprompt", ...fresh(grounded) };
+  link("prompt", "model", [1450, 380], [1520, 380]);
+
+  // Model to answer, straight or through the checks.
+  instead(found, (when) => link("model", "answer", [1610, 335], [1060, 215], { ...when, via: [[1610, 215]] }));
+  if (has(found)) {
+    nodes.found = { at: [1520, 170, 180, 90], title: "found ?", text: "our code", ...fresh(found) };
+    nodes.refuse = { at: [1180, 0, 520, 85], title: "\"The handbook does not say\"", text: "and the pages the search found", ...(foundFalse ? { step: foundFalse } : {}), kind: "bad" };
+    link("model", "found", [1610, 335], [1610, 260], from(found));
+    link("found", "refuse", [1610, 170], [1610, 85], { ...from(foundFalse), label: "false", labelAt: [1650, 135] });
+    instead(quote, (when) => link("found", "answer", [1520, 215], [1060, 215], { ...from(foundTrue), ...when, label: "true" }));
+  }
+  if (has(quote)) {
+    nodes.quote = { at: [1190, 170, 240, 90], title: "Quote check", text: "is it in there?", ...fresh(quote) };
+    link("found", "quote", [1520, 215], [1430, 215], { ...from(quote), label: "true" });
+    link("quote", "answer", [1190, 215], [1060, 215], { ...from(quoteYes), label: "yes" });
+    link("quote", "refuse", [1310, 170], [1310, 85], { ...from(quoteNo), label: "no", labelAt: [1340, 135] });
+  }
+  if (quoteYes) {
+    nodes.answer2 = { ...nodes.answer, text: "quote + link", step: quoteYes, lit: [quoteYes] };
+    nodes.answer.until = quoteYes;
+  }
+
+  diagram(id, { size: [1700, 500], zones: [{ at: [470, 235, 290, 265], label: "Search" }], nodes, links });
+}
+
+pipeline("hybrid-map", 4, { keyword: 1 });
+pipeline("rewrite-map", 5, { keyword: 0, rewrite: 1 });
+pipeline("rerank-map", 3, { keyword: 0, rewrite: 0, rerank: 1, rerankUntil: 3 });
+pipeline("grounded-map", 5, { keyword: 0, rewrite: 0, grounded: 1, found: 2, foundTrue: 3, foundFalse: 4, send: "first 20" });
+pipeline("cite-map", 4, { keyword: 0, rewrite: 0, grounded: 0, found: 0, foundTrue: 0, foundFalse: 0, quote: 2, quoteYes: 3, quoteNo: 4, send: "first 20" });
+pipeline("filter-map", 4, { keyword: 0, rewrite: 0, grounded: 0, found: 0, foundTrue: 0, foundFalse: 0, quote: 0, quoteYes: 0, quoteNo: 0, meta: 1, filter: 2, filterIn: 3, send: "first 20" });
+
+diagram("words-map", {
+  size: [1700, 540],
+  nodes: {
+    user: { at: [0, 200, 330, 140], title: "\"Amazon's store\"", text: "what the user writes", kind: "person" },
+    page: { at: [1370, 200, 330, 140], title: "\"AWS Marketplace\"", text: "what the page says", kind: "doc" },
+    words: { at: [620, 0, 460, 120], title: "Keyword search", text: "no word in common", kind: "bad", step: 1 },
+    meaning: { at: [620, 210, 460, 120], title: "Vector search", text: "does not know they are the same", kind: "bad", step: 2 },
+    model: { at: [620, 420, 460, 120], title: "A language model", text: "knows both names", kind: "model", step: 3, lit: [3, 4] },
+  },
+  links: [
+    { from: "user.top", to: "words.left", via: [[165, 60]], step: 1 },
+    { from: "user", to: "meaning", step: 2 },
+    { from: "user.bottom", to: "model.left", via: [[165, 480]], step: 3 },
+    { from: "model.right", to: "page.bottom", via: [[1535, 480]], label: "three other wordings", step: 4 },
+  ],
+});
+
+diagram("prod-map", {
+  size: [1700, 705],
+  zones: [
+    { at: [0, 0, 1700, 190], label: "Ingestion" },
+    { at: [0, 232, 1700, 350], label: "Answering" },
+  ],
+  nodes: {
+    source: { at: [30, 58, 230, 105], title: "Documents", text: "wiki, git, drive", kind: "outside", step: 1 },
+    queue: { at: [340, 58, 230, 105], title: "Job queue", text: "changed pages", kind: "outside", step: 1 },
+    chunk: { at: [650, 58, 200, 105], title: "Chunk", text: "at headings", step: 2 },
+    embed: { at: [930, 58, 170, 105], title: "Embed", text: "model", kind: "model", step: 2 },
+    index: { at: [1180, 42, 490, 130], title: "Index", text: "text, vector, keywords,\npage, version, readers", kind: "store", step: 2 },
+    app: { at: [30, 325, 190, 110], title: "App", text: "user + text", kind: "outside", step: 3 },
+    who: { at: [310, 282, 260, 84], title: "Identity", text: "what may I read?", kind: "outside", step: 3 },
+    rewrite: { at: [310, 396, 260, 84], title: "Rewrite", text: "3 wordings, 1.4 s", kind: "model", step: 4 },
+    search: { at: [690, 325, 250, 110], title: "Hybrid search", text: "filtered, first 20", step: 5 },
+    prompt: { at: [1030, 325, 230, 110], title: "Prompt", text: "rules + excerpts", step: 6 },
+    model: { at: [1360, 325, 310, 110], title: "Model", text: "1.1 s", kind: "model", step: 6 },
+    checks: { at: [1360, 482, 310, 80], title: "Checks", text: "found? quoted?", step: 7 },
+    log: { at: [1180, 604, 490, 100], title: "Trace log", text: "question, chunk ids, prompt, reply", kind: "store", step: 8 },
+    test: { at: [560, 604, 360, 100], title: "Test set", text: "run before every change", kind: "store", step: 8 },
+  },
+  links: [
+    { from: "source", to: "queue", step: 1 },
+    { from: "queue", to: "chunk", step: 2 },
+    { from: "chunk", to: "embed", step: 2 },
+    { from: "embed", to: "index", start: [1100, 110], end: [1180, 110], step: 2 },
+    { from: "app", to: "who", start: [220, 380], end: [310, 324], via: [[265, 380], [265, 324]], step: 3 },
+    { from: "app", to: "rewrite", start: [220, 380], end: [310, 438], via: [[265, 380], [265, 438]], step: 4 },
+    { from: "who", to: "search", start: [570, 324], end: [690, 370], via: [[630, 324], [630, 370]], step: 5 },
+    { from: "rewrite", to: "search", start: [570, 438], end: [690, 392], via: [[630, 438], [630, 392]], step: 5 },
+    { from: "index.bottom", to: "search.top", via: [[1425, 211], [815, 211]], label: "chunks", labelAt: [860, 290], step: 5 },
+    { from: "search", to: "prompt", step: 6 },
+    { from: "prompt", to: "model", step: 6 },
+    { from: "model", to: "checks", step: 7 },
+    { from: "checks.left", to: "app.bottom", via: [[125, 522]], label: "answer + quote + link, or \"not in the handbook\"", labelAt: [850, 556], step: 7 },
+    { from: "checks", to: "log", start: [1515, 562], end: [1515, 605], dashed: true, step: 8 },
+    { from: "log", to: "test", dashed: true, label: "bad answers", step: 8 },
+  ],
+  texts: [{ at: [0, 650], text: "Dashed box: not ours,\nor not built for this book" }],
+});
+// The log is a store that was not built for the book: a cylinder with a dashed line.
+for (const node of document.querySelectorAll("#prod-map .node")) if (node.textContent.startsWith("Trace log")) node.classList.add("outside");
+
+diagram("fresh-map", {
+  size: [1700, 560],
+  nodes: {
+    page: { at: [0, 215, 250, 130], title: "Changed page", text: "cut into chunks", kind: "doc" },
+    sync: { at: [350, 215, 320, 130], title: "Compare", text: "fingerprint of each\nchunk with the index", step: 1 },
+    same: { at: [860, 0, 400, 130], title: "Same fingerprint", text: "keep the row", step: 2, lit: [2] },
+    changed: { at: [860, 215, 400, 130], title: "New text", text: "embed it, write a row", step: 3, lit: [3] },
+    gone: { at: [860, 430, 400, 130], title: "No longer in the source", text: "changed text, or a deleted page", step: 4, lit: [4] },
+    index: { at: [1430, 200, 270, 160], title: "Index", text: "only current text", kind: "store" },
+  },
+  links: [
+    { from: "page", to: "sync", step: 1 },
+    { from: "sync.right", to: "same.left", via: [[765, 280], [765, 65]], step: 2 },
+    { from: "sync", to: "changed", step: 3 },
+    { from: "changed", to: "index", label: "add", step: 3 },
+    { from: "sync.right", to: "gone.left", via: [[765, 280], [765, 495]], step: 4 },
+    { from: "gone.right", to: "index.bottom", via: [[1565, 495]], label: "delete", step: 4 },
+  ],
+});
+
+{
+  const rows = [
+    ["Is the answer in any document?", "read the source", "No document", "Write it, or make sure the system refuses."],
+    ["Is it whole, in one chunk?", "look in the index", "Ingestion", "Fix the loader, or where chunks are cut."],
+    ["Was that chunk in the prompt?", "look in the log", "Retrieval miss", "Not in the first 50: hybrid, rewriting.\nIn the 50: send more, or re-rank."],
+    ["Do the excerpts agree?", "read them", "Conflict", "Filter out old versions."],
+  ];
+  const nodes = {}, links = [], texts = [];
+  rows.forEach(([ask, how, name, fix], i) => {
+    const y = i * 147, step = i + 1, two = fix.includes("\n");
+    nodes[`q${i}`] = { at: [0, y, 520, 92], title: ask, text: how, ...(i ? { step } : {}), lit: i === 2 ? [3] : undefined };
+    nodes[`n${i}`] = { at: [700, y + 8, 280, 76], title: name, kind: "bad", step };
+    links.push({ from: `q${i}`, to: `n${i}`, label: "no", step });
+    if (i) links.push({ from: `q${i - 1}`, to: `q${i}`, label: "yes", labelAt: [300, i * 147 - 20], step });
+    texts.push({ at: [1030, y + (two ? 39 : 55)], text: fix, step });
+  });
+  nodes.gen = { at: [0, 588, 520, 92], title: "Generation error", text: "the right text was there", kind: "model", step: 5 };
+  links.push({ from: "q3", to: "gen", label: "yes", labelAt: [300, 568], step: 5 });
+  texts.push({ at: [700, 643], text: "Tighten the prompt. Check the quote against the answer.", step: 5 });
+  diagram("debug-map", { size: [1700, 682], nodes, links, texts });
+}
+
+diagram("loop-map", {
+  size: [1700, 190],
+  nodes: {
+    bad: { at: [0, 0, 300, 120], title: "Bad answer", text: "from the log", kind: "bad", step: 3 },
+    why: { at: [420, 0, 340, 120], title: "Diagnose", text: "which half failed?", step: 3 },
+    test: { at: [880, 0, 360, 120], title: "Test question", text: "+ its expected passage", kind: "store", step: 3 },
+    run: { at: [1360, 0, 340, 120], title: "Run them all", text: "before each change", step: 4, lit: [4] },
+  },
+  links: [
+    { from: "bad", to: "why", step: 3 },
+    { from: "why", to: "test", step: 3 },
+    { from: "test", to: "run", step: 4 },
+  ],
+});
+
+diagram("beyond-map", {
+  size: [1700, 640],
+  nodes: {
+    count: { at: [0, 0, 560, 120], title: "\"How many contracts\nsay this?\"", kind: "person", step: 1 },
+    compare: { at: [0, 180, 560, 120], title: "\"Compare our rules with\nwhat we told them in March\"", kind: "person", step: 2 },
+    themes: { at: [0, 360, 560, 120], title: "\"What are the main themes\nin all these reports?\"", kind: "person", step: 3 },
+    sql: { at: [1140, 0, 560, 120], title: "Query over structured data", text: "chapter 8", kind: "outside", step: 1 },
+    agent: { at: [1140, 180, 560, 120], title: "Agentic RAG", text: "the model searches several times: Part 3", kind: "outside", step: 2 },
+    graph: { at: [1140, 360, 560, 120], title: "GraphRAG and similar", text: "search summaries made ahead of time", kind: "outside", step: 3 },
+    base: { at: [0, 550, 1700, 90], title: "The pipeline of this chapter: build it first, all three use it", step: 4, lit: [4] },
+  },
+  links: [
+    { from: "count", to: "sql", label: "20 passages found,\nthe answer is in 400", labelAt: [850, 20], step: 1 },
+    { from: "compare", to: "agent", label: "one search cannot\nfetch both sides", labelAt: [850, 200], step: 2 },
+    { from: "themes", to: "graph", label: "no passage\ncontains that", labelAt: [850, 380], step: 3 },
+  ],
+});
+
+// Result lists as rows of places.
+for (const row of document.querySelectorAll("[data-places]")) {
+  const { places, right, sent = 0 } = row.dataset;
+  row.style.setProperty("--n", places);
+  row.innerHTML = Array.from({ length: places }, (_, i) =>
+    `<i class="${i + 1 === +right ? "right" : i < sent ? "sent" : ""}">${i + 1}</i>`).join("");
+}
+</script>
+<script src="deck.js"></script>
+</body>
+</html>
