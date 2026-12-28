@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design: question answering over a large policy and contract archive · slides</title>
+<link rel="stylesheet" href="deck.css">
+<style>
+.hint { position: absolute; left: 110px; bottom: 60px; font-family: var(--mono); font-size: 22px; color: #8f9087; }
+.mode { font-family: var(--mono); font-size: 23px; color: var(--accent); font-weight: 600; letter-spacing: 0.04em; margin-bottom: 14px; }
+
+/* The question that each requirement turns into. */
+.facts .ask { margin-top: 16px; font-size: 32px; font-weight: 600; color: var(--accent); }
+
+/* Table columns in the diagrams. */
+.diagram .loose.mono .text, .diagram .loose.key .text { font-family: var(--mono); font-size: 24px; }
+.diagram .loose.key .text { fill: var(--accent); font-weight: 600; }
+.diagram .loose.note .text { font-size: 23px; fill: #55564f; }
+
+/* A decision: why, what it costs, what would change it. */
+.choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 26px; margin-top: 34px; }
+.choice > div { border-top: 4px solid var(--ink); padding-top: 14px; font-size: 28px; line-height: 1.34; }
+.choice b:first-child { display: block; font-family: var(--mono); font-size: 21px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--grey); margin-bottom: 4px; }
+.choice > .turn { border-color: var(--accent); }
+.choice > .turn b:first-child { color: var(--accent); }
+
+/* The chunk that does not say whose it is. */
+.ask-line { font-size: 46px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.5; }
+.ask-line span { padding: 4px 14px; border-radius: 10px; transition: background 0.5s ease; }
+.s1 .ask-line .clause { background: var(--blue-soft); }
+.s2 .ask-line .party { background: var(--accent-soft); }
+.page { background: #fff; border: 2px solid var(--rule); border-radius: 14px; padding: 22px 28px 26px; transition: border-color 0.4s ease; }
+.page .where { font-family: var(--mono); font-size: 22px; color: var(--grey); margin-bottom: 10px; }
+.page p { font-size: 29px; line-height: 1.4; }
+.page mark { color: inherit; background: none; border-radius: 6px; padding: 2px 6px; margin: 0 -6px; transition: background 0.5s ease; }
+.s1 .page .clause { background: var(--blue-soft); }
+.s2 .page .party { background: var(--accent-soft); }
+.front { max-height: 0; overflow: hidden; opacity: 0; color: var(--accent); font-weight: 600; transition: max-height 0.7s var(--ease), opacity 0.5s ease 0.2s; }
+.s4 .front { max-height: 100px; opacity: 1; }
+
+/* The sets of the search: archive, may, about. */
+.sets .about { transition: transform 0.9s var(--ease), opacity 0.4s ease; opacity: 0; }
+.sets .may { fill: var(--blue-soft); stroke: var(--blue); stroke-width: 4; transition: fill 0.4s ease, stroke 0.4s ease; }
+.sets .about circle { fill: #fff; fill-opacity: 0.85; stroke: var(--ink); stroke-width: 4; transition: fill 0.4s ease, stroke 0.4s ease; }
+.sets text { font-family: var(--sans); font-size: 28px; fill: var(--ink); }
+.sets .searched { fill: var(--accent-soft) !important; stroke: var(--accent) !important; }
+
+/* Files that everyone can open. */
+.files { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; }
+.files i { height: 72px; border-radius: 6px; background: #33332e; border: 2px solid #4a4a44; transition: background 0.6s ease, border-color 0.6s ease; }
+.s1 .files i.open { border-color: #ff9a62; }
+.s2 .files i.open { background: var(--accent); }
+
+/* The arithmetic, one line at a time. */
+.sums span { opacity: 0.18; transition: opacity 0.5s ease; }
+.s1 .sums .a1, .s2 .sums .a2, .s3 .sums .a3, .s4 .sums .a4 { opacity: 1; }
+</style>
+</head>
+<body>
+<main class="deck">
+
+<!-- 1 ---------------------------------------------------------------------->
+<section class="scene dark" id="title" data-title="Start">
+  <div class="middle">
+    <p class="kicker">Part 2: Retrieval · Chapter 8</p>
+    <h1 style="font-size: 92px; max-width: 1500px">Design: question answering over a large policy and contract archive</h1>
+    <p class="lead mute" style="margin-top: 36px; max-width: 1300px">Many documents look alike. Most people may read only some of them. Old versions were never deleted.</p>
+  </div>
+  <p class="hint">→ next &nbsp; ← back &nbsp; N notes &nbsp; D pen &nbsp; F full screen &nbsp; ? keys</p>
+  <aside class="notes"><p data-n="0">In chapter 7 we built RAG over one handbook that everyone may read. Now a company wants the same thing over its whole archive. Three things are different, and they are on the slide. Today we design the system, box by box.</p></aside>
+</section>
+
+<!-- 2 ---------------------------------------------------------------------->
+<section class="scene" id="context" data-title="The system and its surroundings">
+  <h2>The assistant, and what surrounds it</h2>
+  <div class="diagram" id="context-map"></div>
+  <aside class="notes">
+    <p data-n="0">One box in the middle. That is what we design. First, what does it touch?</p>
+    <p data-n="1">3,000 people ask questions in a web app: lawyers, buyers, sales, finance. They get an answer, or an honest no.</p>
+    <p data-n="2">It reads documents from two places. 400,000 signed contracts, and a few thousand policy pages.</p>
+    <p data-n="3">The company's login system knows who is asking and what they may read. We do not own that system. We ask it.</p>
+    <p data-n="4">And two models: one turns text into vectors, one small language model reads and writes.</p>
+    <p data-n="5">A slice of this was built and run on 510 real contracts and two yearly copies of GitLab's handbook. In these diagrams a dashed outline means: not ours, or not built.</p>
+  </aside>
+</section>
+
+<!-- 3 ---------------------------------------------------------------------->
+<section class="scene" id="must" data-title="What it must do">
+  <h2>What it must do</h2>
+  <div class="facts">
+    <div data-step="1"><h3>The right document</h3><p>The contract the question names, and no other. Hundreds contain nearly the same clause.</p><p class="ask" data-step="5">Whose document is it?</p></div>
+    <div data-step="2"><h3>Nothing forbidden</h3><p>Zero. Not even through the way it refuses. An answer cannot be taken back.</p><p class="ask" data-step="5">May this person see it?</p></div>
+    <div data-step="3"><h3>The version in force</h3><p>Unless the question is about the past. The archive keeps old policies.</p><p class="ask" data-step="5">Is it still true?</p></div>
+    <div data-step="4"><h3>Say "I don't know"</h3><p>Always with the same sentence. A wrong answer can cost money.</p></div>
+    <div data-step="4"><h3>Fast and cheap</h3><p>95% of answers under 5 s. Under $1,000 a month for models.</p></div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Before we draw boxes: what must the system do? Ask the room for the hardest requirement.</p>
+    <p data-n="1">Answer from the right document. In a contract archive, hundreds of documents contain nearly the same clause.</p>
+    <p data-n="2">Show nothing the asker may not read. The target is zero.</p>
+    <p data-n="3">Answer from the version in force. Superseded policies are still in the archive.</p>
+    <p data-n="4">Say when it does not know. A missing answer costs ten minutes. A wrong one can cost money. And be fast and cheap, for 20,000 questions a day.</p>
+    <p data-n="5">The first three are new. The pipeline of chapter 7 asks only one thing: is this text similar to the question? None of these three questions can be answered from the text of a chunk.</p>
+  </aside>
+</section>
+
+<!-- 4 ---------------------------------------------------------------------->
+<section class="scene" id="register" data-title="One new part: a register">
+  <h2>One new part: a register</h2>
+  <div class="diagram" id="register-map"></div>
+  <aside class="notes">
+    <p data-n="0">This is RAG as we know it. A question, a search, a model, an answer. Where would you put the three new questions?</p>
+    <p data-n="1">We add one part: a register. A law office keeps one too. One row per document: what it is, who signed it, and when.</p>
+    <p data-n="2">Who may read it. And whether it is in force. In our table, an empty valid_to means yes. This is a real contract from 1999. We treat it as in force for the example.</p>
+    <p data-n="3">Before the search runs, the register says which documents it may touch. Most of this design follows from this one part.</p>
+  </aside>
+</section>
+
+<!-- 5 ---------------------------------------------------------------------->
+<section class="scene" id="filing-side" data-title="Components: filing">
+  <h2>The components: filing</h2>
+  <div class="diagram" id="filing-side-map"></div>
+  <aside class="notes">
+    <p data-n="0">The system has two halves. The first is filing. It runs in the background, and nobody waits for it.</p>
+    <p data-n="1">Every new or changed document becomes a job in a queue. If the model provider is down, the jobs wait.</p>
+    <p data-n="2">A filing worker takes a job. It extracts the text, fills in the register row with a small model, cuts chunks and embeds them.</p>
+    <p data-n="3">It writes both stores. They can live in one Postgres database, so a row and its chunks change in one transaction. And running a job twice does no harm.</p>
+    <p data-n="4">Permissions take their own path. ACL means access control list: who may read a document. The real list lives in another system, and this job copies it.</p>
+    <p data-n="5">Why two paths? Because permissions must arrive much sooner than new text. The ACL sync runs far more often than filing.</p>
+  </aside>
+</section>
+
+<!-- 6 ---------------------------------------------------------------------->
+<section class="scene" id="answer-side" data-title="Components: answering">
+  <h2>The components: answering</h2>
+  <div class="diagram" id="answer-side-map"></div>
+  <aside class="notes">
+    <p data-n="0">The second half: answering. Here a person waits. The same two stores, now at the top.</p>
+    <p data-n="1">Step 1, scope. Which documents may this question touch? Plain code reads the register.</p>
+    <p data-n="2">If the person may not read the contract they named, we refuse here. No search, no model call.</p>
+    <p data-n="3">Step 2, search. The hybrid search of chapter 6, but only inside the scope.</p>
+    <p data-n="4">Step 3, answer. The only step that calls a language model. The reply is a record: found, source, quote, answer.</p>
+    <p data-n="5">Step 4, check. Code again. Is the quote in the excerpt? Is the excerpt from the right contract? Then the reply goes back, and a line goes into the log.</p>
+    <p data-n="6">This line is the most important idea of the design. Every decision about what a person may see is made by code, before the model is called. The model only reads what is left.</p>
+  </aside>
+</section>
+
+<!-- 7 ---------------------------------------------------------------------->
+<section class="scene" id="filing" data-title="How a contract gets in">
+  <h2>How a contract gets in</h2>
+  <div class="diagram" id="filing-map"></div>
+  <aside class="notes">
+    <p data-n="0">Let's follow one contract through filing. It arrives as a PDF.</p>
+    <p data-n="1">We extract the text. If a scan is unreadable, this is the place to flag it.</p>
+    <p data-n="2">A small model fills in the register row. It reads only the beginning and the end, because that is where a contract states its title, parties and date.</p>
+    <p data-n="3">The text is cut into chunks, about 54 for a contract. Read this one. Whose agreement is it?</p>
+    <p data-n="4">The chunk does not say. So we take the register row, write it as one line, and put it in front of every chunk of that contract.</p>
+    <p data-n="5">Only then do we embed the chunk and store it.</p>
+  </aside>
+</section>
+
+<!-- 8 ---------------------------------------------------------------------->
+<section class="scene" id="lost" data-title="The chunk that does not say whose it is">
+  <h2>Why the line matters</h2>
+  <p class="ask-line"><span class="clause">Which law governs</span> our <span class="party">distributor agreement with Electric City?</span></p>
+  <div class="cols wide-left" style="margin-top: 44px">
+    <div class="stack">
+      <div class="page"><p class="where">First page</p><p><mark class="party">Distributor Agreement between Electric City Corp. and Electric City of Illinois LLC</mark></p></div>
+      <div class="page"><p class="where">Many pages later: the chunk we need</p>
+        <p class="front">Distributor Agreement between Electric City Corp. and Electric City of Illinois LLC, 1999-09-07</p>
+        <p><mark class="clause">6.9 Governing Law.</mark> This Agreement is to be construed according to the laws of the State of Illinois.</p></div>
+    </div>
+    <div class="swap">
+      <div data-step="3" data-until="4"><div class="stat">39%</div><p>of our test questions had the right clause among the first 20 chunks, with plain hybrid search.</p></div>
+      <div data-step="5"><div class="stat">88%</div><p>with the line in front of every chunk. Now one chunk matches both halves.</p></div>
+    </div>
+  </div>
+  <div class="takeaway" data-step="6" style="margin-top: 34px">Every chunk should say what document it belongs to.</div>
+  <aside class="notes">
+    <p data-n="0">Here is the question of a buyer, and two places in the same contract.</p>
+    <p data-n="1">The question has two halves. One half names a clause. It matches this chunk, but also hundreds of chunks in other contracts.</p>
+    <p data-n="2">The other half names a party. That is on the first page. So no single chunk matches both.</p>
+    <p data-n="3">Search found the right contract, and then the wrong pages of it. The right clause was in the first 20 chunks for only 39 percent of our questions.</p>
+    <p data-n="4">Now add the line.</p>
+    <p data-n="5">88 percent. Same search, same model. Only the text of the chunks changed.</p>
+    <p data-n="6">If you take one trick from today into your own system, take this one.</p>
+  </aside>
+</section>
+
+<!-- 9 ---------------------------------------------------------------------->
+<section class="scene codewalk" id="line-code" data-title="The line in code">
+  <h2>The line, in code</h2>
+  <pre class="code" style="font-size: 25px">@property
+def line(self) -> str:
+    """The record as one line, to put in front of each chunk of the contract."""
+<u class="w1">    between = " and ".join(self.parties) or "parties not named"</u>
+<u class="w1">    return f"{self.title or 'Agreement'} between {between}" + (f", {self.date}" if self.date else "")</u></pre>
+  <div class="cols" style="margin-top: 44px">
+    <div data-step="2"><div class="stat">16 cents</div><p>for all 510 contracts. One small model call per document.</p></div>
+    <div class="gotcha" data-step="3" style="align-self: center">Three of the 510 contracts ended up with no party. No question that names a party will ever find them. Send rows like that to a person.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The code is small. A property on the register record.</p>
+    <p data-n="1">Join the parties, or say that there are none. Then title, parties, and the date if there is one. That string goes in front of every chunk.</p>
+    <p data-n="2">The cost is one small model call for each document.</p>
+    <p data-n="3">The model fills in a schema, as in chapter 3, and it is not always right. Three contracts have no party. What should happen to them in production?</p>
+  </aside>
+</section>
+
+<!-- 10 ---------------------------------------------------------------------->
+<section class="scene" id="sequence" data-title="What happens to one question">
+  <h2>What happens to one question</h2>
+  <div class="diagram" id="sequence-map"></div>
+  <aside class="notes">
+    <p data-n="0">Five participants. Time runs down. A buyer in the supply department asks: which law governs our distributor agreement with Electric City?</p>
+    <p data-n="1">The question arrives together with the login. We never ask the person which department they are in.</p>
+    <p data-n="2">Two questions to the register. What may supply read? 135 contracts. And which contract does this text name? One.</p>
+    <p data-n="3">Is that contract in both sets? If not, we stop here.</p>
+    <p data-n="4">It is, so we search inside that one contract. A typical search took 0.05 seconds, and we get 20 chunks.</p>
+    <p data-n="5">Rules, excerpts and question go to the small model. A typical call took 1.4 seconds. This is where the time goes.</p>
+    <p data-n="6">Code checks the reply. Is the quote in the excerpt it names? Is that excerpt from the right contract?</p>
+    <p data-n="7">And the answer goes back with its quote. About one and a half seconds in total.</p>
+  </aside>
+</section>
+
+<!-- 11 ---------------------------------------------------------------------->
+<section class="scene codewalk" id="serve" data-title="The same question in code">
+  <h2>The same question, in code</h2>
+  <pre class="code" style="font-size: 23px; line-height: 1.48">def serve(asker: str, question: str) -> dict:
+<u class="w1">    index, may = archive(True), readable(asker)</u>
+<u class="w1">    about = named(question)</u>
+<u class="w2">    if about and not about & may:</u>
+<u class="w2">        return {"reply": REFUSED, "checks": "refused before the search"}</u>
+<u class="w3">    found = [index.chunks[p] for p in index.search(question, (about & may) or may)[:K]]</u>
+<u class="w4">    reply = answer(question, found)</u>
+    data, source = reply["data"], cited(reply, found)
+<u class="w5">    if not data["found"] or source is None:</u>
+<u class="w5">        return {"reply": NOTHING, "checks": "the model found no answer"}</u>
+<u class="w5">    if not quoted(reply, found):</u>
+<u class="w5">        return {"reply": NOTHING, "checks": "the quote is not in the excerpt it names"}</u>
+<u class="w6">    if about and source.page not in about:</u>
+<u class="w6">        return {"reply": NOTHING, "checks": "the quote comes from a contract the question did not name"}</u>
+    return {"reply": data["answer"], "quote": data["quote"], "source": source.heading}</pre>
+  <div class="swap" style="margin-top: 32px">
+    <p class="lead" data-until="1">One function. The log fields are left out.</p>
+    <p class="lead" data-step="1" data-until="2"><b class="mono">may</b>: what this person can read. <b class="mono">about</b>: what the question names.</p>
+    <p class="lead" data-step="2" data-until="3">Named, but not readable: stop before any search.</p>
+    <p class="lead" data-step="3" data-until="4">The search is given its limits as an argument.</p>
+    <p class="lead" data-step="4" data-until="5">The only model call that writes text.</p>
+    <p class="lead" data-step="5" data-until="6">A quote that is not in the excerpt is not shown.</p>
+    <p class="lead" data-step="6">A true quote from the wrong contract is not shown either.</p>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The whole path in one function, from service.py.</p>
+    <p data-n="1">Two sets. may comes from the login. about comes from the question. All the rest is built on these two.</p>
+    <p data-n="2">If the question names a contract and none of the named ones is readable, refuse.</p>
+    <p data-n="3">Look at the second argument of search. We look at that expression on the next slide.</p>
+    <p data-n="4">The grounded prompt of chapter 7.</p>
+    <p data-n="5">Now the checks. Did the model find anything? And is the quote really in the excerpt it names?</p>
+    <p data-n="6">Third: does it come from a contract the question named? Similar clauses are everywhere, so a true quote can still be the wrong one.</p>
+  </aside>
+</section>
+
+<!-- 12 ---------------------------------------------------------------------->
+<section class="scene" id="sets" data-title="One line you can verify">
+  <h2>One line you can verify</h2>
+  <div class="cols" style="grid-template-columns: 900px 1fr; gap: 80px; align-items: center">
+    <svg class="sets" width="900" height="640" viewBox="0 0 900 640">
+      <rect x="2" y="2" width="896" height="636" rx="18" fill="#fff" stroke="#74756e" stroke-width="2.5"/>
+      <text x="30" y="46">the whole archive</text>
+      <g data-step="1" class="still"><circle class="may" cx="330" cy="350" r="245"/><text x="330" y="170" text-anchor="middle" class="mono">may</text></g>
+      <g class="about"><circle cx="0" cy="0" r="85"/><text x="0" y="9" text-anchor="middle" class="mono">about</text></g>
+    </svg>
+    <div class="stack" style="gap: 44px">
+      <pre class="code" style="font-size: 38px">(about & may) or may</pre>
+      <div class="swap">
+        <p class="lead" data-step="1" data-until="2"><b class="mono">may</b>: everything this person can read.</p>
+        <p class="lead" data-step="2" data-until="3">The question names a contract they can read. <b class="hot">Search only that one.</b></p>
+        <p class="lead" data-step="3" data-until="4">The question names nothing. <b class="hot">Search everything they can read.</b></p>
+        <p class="lead" data-step="4" data-until="5">It names a contract they cannot read. <b class="hot">Refused already. No search.</b></p>
+        <p class="big" data-step="5">No path gives the search anything outside <span class="mono">may</span>.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">This is the expression that limits the search. Let's draw it.</p>
+    <p data-n="1">may is a part of the archive. It depends only on who is asking.</p>
+    <p data-n="2">Case one. The named contract is inside may. The search sees that contract and nothing else.</p>
+    <p data-n="3">Case two. A general question, no contract named. about is empty, so the search gets all of may.</p>
+    <p data-n="4">Case three. The named contract is outside. The function has already returned.</p>
+    <p data-n="5">You can verify the permission rule by reading one line. Ask the room: what goes wrong if someone writes "about or may"?</p>
+  </aside>
+</section>
+
+<!-- 13 ---------------------------------------------------------------------->
+<section class="scene" id="replies" data-title="Two people, one question">
+  <h2>Two people, one question</h2>
+  <div class="cols">
+    <div class="stack" data-step="1">
+      <p class="mode">A BUYER IN SUPPLY</p>
+      <pre class="code" style="font-size: 23px">The Distributor Agreement is governed
+by the laws of the State of Illinois,
+per its Governing Law clause in
+Section 6.9.
+
+<span class="ok">  "6.9      Governing Law.  This Agreement
+   is to be construed according to the
+   laws          of the State of Illinois."</span></pre>
+    </div>
+    <div class="stack" data-step="2">
+      <p class="mode">SOMEONE IN CORPORATE</p>
+      <pre class="code" style="font-size: 23px">Nothing among the documents you may
+read answers this.</pre>
+      <p>No search. No model call.</p>
+    </div>
+  </div>
+  <div class="cols" style="margin-top: 40px">
+    <div class="gotcha" data-step="3">"You may not read it" and "I found nothing" must be the same sentence. If they differ, anyone can find out which contracts exist.</div>
+    <div class="gotcha" data-step="4">Timing still leaks a little. A refusal comes back at once. A search and an answer take over a second.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The same question about Electric City, from two departments.</p>
+    <p data-n="1">The buyer gets the answer, the section, and the exact quote. They can check it in seconds.</p>
+    <p data-n="2">Someone in corporate may not read this contract. They get one fixed sentence.</p>
+    <p data-n="3">The first version of this code had two different sentences. By comparing them, you could test any company name and learn whether a contract exists. That is a leak, without showing any document.</p>
+    <p data-n="4">And one small leak is left. How would you close it?</p>
+  </aside>
+</section>
+
+<!-- 14 ---------------------------------------------------------------------->
+<section class="scene" id="data" data-title="The data model">
+  <h2>The data model</h2>
+  <div class="diagram" id="data-map"></div>
+  <aside class="notes">
+    <p data-n="0">Now the tables. We start with the document. One row for each.</p>
+    <p data-n="1">A document has many versions. The dates live here, and whether the text was readable.</p>
+    <p data-n="2">A version has many chunks. The name of the embedding model is on every chunk, because vectors from two models cannot be compared.</p>
+    <p data-n="3">A document has many readers. One row for each document and group.</p>
+    <p data-n="4">And a log of answers. It stores the scope, so that later we can answer: why could this person see that?</p>
+    <p data-n="5">In orange: the two columns the filter reads on every question.</p>
+    <p data-n="6">Someone's access changes. One small row changes. If the reader list were copied onto every chunk, it would be 54 updates for one contract.</p>
+    <p data-n="7">A new policy version is published. We set valid_to on the old row and add a new row. "In force" is now a fact in a column.</p>
+  </aside>
+</section>
+
+<!-- 15 ---------------------------------------------------------------------->
+<section class="scene codewalk" id="sql" data-title="The search as one query">
+  <h2>The filter and the search, in one query</h2>
+  <div class="cols" style="grid-template-columns: 1120px 1fr; gap: 50px; align-items: center">
+    <pre class="code" style="font-size: 25px">SELECT c.id, c.text
+FROM chunk c
+JOIN version v ON v.id = c.version_id
+<u class="w1">WHERE v.valid_to IS NULL</u>
+<u class="w2">  AND EXISTS (SELECT 1 FROM reader r</u>
+<u class="w2">              WHERE r.document_id = v.document_id</u>
+<u class="w2">                AND r.group_id = ANY($1))</u>
+<u class="w3">  AND ($2::bigint[] IS NULL</u>
+<u class="w3">       OR v.document_id = ANY($2))</u>
+<u class="w4">ORDER BY c.embedding <=> $3</u>
+<u class="w4">LIMIT 100;</u></pre>
+    <div class="swap">
+      <p class="lead" data-until="1">The vector half of the search, in Postgres.<br><span class="small mute">A sketch. It has not been run.</span></p>
+      <p class="lead" data-step="1" data-until="2">Is it still true?<br><b class="hot">In force.</b></p>
+      <p class="lead" data-step="2" data-until="3">May this person see it?<br><b class="hot">Readable by one of their groups.</b></p>
+      <p class="lead" data-step="3" data-until="4">Whose document is it?<br><b class="hot">The contract named, if any.</b></p>
+      <p class="lead" data-step="4">Only now:<br><b class="hot">is it similar?</b></p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">With these tables, the filter and the vector search fit in one query. Our slice does the same with sets in Python. Treat this one as a sketch.</p>
+    <p data-n="1">Here are our three questions again. Is it still true? One condition.</p>
+    <p data-n="2">May this person see it? The groups come from the login.</p>
+    <p data-n="3">Whose document is it? If the question names no contract, this condition is skipped.</p>
+    <p data-n="4">And last, the distance between the chunk and the question.</p>
+  </aside>
+</section>
+
+<!-- 16 ---------------------------------------------------------------------->
+<section class="scene" id="filter" data-title="Filter before the search">
+  <p class="kicker">Decision 1 · Permissions</p>
+  <h2>Filter before the search</h2>
+  <div class="diagram" id="filter-map"></div>
+  <div class="choice">
+    <div data-step="4"><b>The stronger reason</b>With the filter after, forbidden text is fetched on every question. One line of code stands between it and the prompt.</div>
+    <div class="turn" data-step="5"><b>What would change it</b>For permissions: nothing.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Now the decisions. Permissions can be applied in two places, and they look equivalent. First option: search everything, then filter.</p>
+    <p data-n="1">The search returns the best 20 chunks of the whole archive.</p>
+    <p data-n="2">Then we remove what this person may not read. We tested people who may read five contracts. Three times in four, nothing was left, although their five contracts held an answer.</p>
+    <p data-n="3">Second option: filter first. Then the search takes the best 20 of what is left. All of them are readable.</p>
+    <p data-n="4">Better answers are not even the main reason. Think about a bad day, a bug in the filter. What was never fetched cannot be shown.</p>
+    <p data-n="5">For each decision we ask: what would change it? Here, nothing.</p>
+  </aside>
+</section>
+
+<!-- 17 ---------------------------------------------------------------------->
+<section class="scene" id="lookup" data-title="Look the contract up">
+  <p class="kicker">Decision 2 · The named contract</p>
+  <h2>Look the contract up first</h2>
+  <div class="diagram" id="lookup-map"></div>
+  <div class="choice">
+    <div data-step="5"><b>What it costs</b>A wrong match hides the right contract completely. That happened for 3 of 225 questions.</div>
+    <div class="turn" data-step="6"><b>What would change it</b>A supplier with forty agreements. Then the service has to ask which one.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Second decision. With the line on every chunk, search already finds the named contract. So why look it up in the register? It did not make the answers more accurate.</p>
+    <p data-n="1">It earns its place in other ways. We look for the name in the register first.</p>
+    <p data-n="2">One: we can refuse before searching.</p>
+    <p data-n="3">Two: the search looks at 54 chunks, not 21.6 million.</p>
+    <p data-n="4">Three: the check can reject a quote from any other contract.</p>
+    <p data-n="5">It has a price. If the look-up picks the wrong contract, the right one is invisible.</p>
+    <p data-n="6">And with forty agreements for one supplier, the name is not enough. We must ask. That design is a task in the chapter test.</p>
+  </aside>
+</section>
+
+<!-- 18 ---------------------------------------------------------------------->
+<section class="scene" id="versions" data-title="Keep old versions out">
+  <p class="kicker">Decision 3 · Versions</p>
+  <h2>Keep old versions out of the search</h2>
+  <div class="diagram" id="versions-map"></div>
+  <div class="choice">
+    <div data-step="4"><b>Why</b>A rule in a prompt is a request. A <span class="mono">WHERE</span> clause is not.</div>
+    <div class="turn" data-step="5"><b>What would change it</b>Contract amendments. One clause is replaced and the rest stays in force. This is not solved here.</div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Third decision. Two yearly copies of the same handbook. Can we index both and tell the model that the newest wins?</p>
+    <p data-n="1">With both in the index, the answers gave last year's rule about as often as this year's.</p>
+    <p data-n="2">Then we put a date on each excerpt and a rule in the prompt. It helped. The old rule still won one time in six.</p>
+    <p data-n="3">So the old version never reaches the search. A question about the past changes the filter, not the prompt.</p>
+    <p data-n="4">Remember this sentence. It is true far beyond versions.</p>
+    <p data-n="5">What would change it? An amendment replaces one clause of a contract. "Current only" does not work on whole documents then.</p>
+  </aside>
+</section>
+
+<!-- 19 ---------------------------------------------------------------------->
+<section class="scene" id="counting" data-title="Counting questions">
+  <p class="kicker">Decision 4 · Counting</p>
+  <h2>Send counting questions somewhere else</h2>
+  <div class="diagram" id="counting-map"></div>
+  <aside class="notes">
+    <p data-n="0">Fourth decision. This looks like any other question. What will our system do with it?</p>
+    <p data-n="1">The search returned 20 New York clauses, from 20 contracts. The model reported 20. Why 20? Because we send 20 excerpts.</p>
+    <p data-n="2">The real number was about a hundred. No prompt fixes this. The question is about every document, and retrieval returns a few passages.</p>
+    <p data-n="3">So there are two kinds of question. About one document: search and read, as before.</p>
+    <p data-n="4">About all documents: count rows in the register. This needs a column for the governing law. Small model, one question to each contract: 510 calls, eight cents.</p>
+    <p data-n="5">The count was 89 against a labeled 100. Not perfect, but now each error is one row, and a person can fix it. The box that tells the two kinds apart was not built. That is tool use, in Part 3.</p>
+  </aside>
+</section>
+
+<!-- 20 ---------------------------------------------------------------------->
+<section class="scene" id="small" data-title="Use the small model">
+  <p class="kicker">Decision 5 · The model</p>
+  <h2>Use the small model</h2>
+  <div class="diagram" id="small-map"></div>
+  <div class="gotcha" data-step="3" style="margin-top: 40px">The chapter 7 test was not repeated on contracts. Test it on your own documents before you rely on it.</div>
+  <aside class="notes">
+    <p data-n="0">Last decision. Which model? The job is to read one fact from one passage.</p>
+    <p data-n="1">In chapter 7, a model 45 times the price did no better at this job. So we use the small model for filing and for answering.</p>
+    <p data-n="2">What would change it? Questions that need two clauses weighed against each other. That is a different job.</p>
+    <p data-n="3">And be honest about the evidence. That test was on a handbook, not on contracts.</p>
+  </aside>
+</section>
+
+<!-- 21 ---------------------------------------------------------------------->
+<section class="scene" id="failures" data-title="How it fails">
+  <h2>What breaks in production</h2>
+  <div class="diagram" id="failures-map"></div>
+  <aside class="notes">
+    <p data-n="0">Now walk through the same steps again and ask at each one: what can go wrong here? A dashed box on the right is planned, not built.</p>
+    <p data-n="1">Filing. The scan is unreadable. Flag it, and put it on a list for a person.</p>
+    <p data-n="2">The permission copy. Someone changed teams, and our copy is old. Ask the source again about the document we quote.</p>
+    <p data-n="3">Scope. The name matches nothing. Search everything this person may read.</p>
+    <p data-n="4">Or the name matches forty contracts. Ask which one. The list may hold only contracts they may read.</p>
+    <p data-n="5">The index is down. Say so. Never let the model answer from memory.</p>
+    <p data-n="6">The model is slow, or its reply is cut off. Retry once, then show the excerpts we found. They are useful without a model.</p>
+    <p data-n="7">The check fails. The person gets the fixed refusal.</p>
+    <p data-n="8">And someone pastes an answer into a shared chat. We cannot stop that. But we can make sure that our own cache is per person only.</p>
+  </aside>
+</section>
+
+<!-- 22 ---------------------------------------------------------------------->
+<section class="scene" id="stale" data-title="The permission copy is stale">
+  <p class="kicker">Failure · Old access still works</p>
+  <h2>The permission copy is stale</h2>
+  <div class="diagram" id="stale-map"></div>
+  <div class="gotcha" data-step="5" style="margin-top: 36px">A document with unknown readers is readable by nobody.</div>
+  <aside class="notes">
+    <p data-n="0">Let's look at four failures more closely. The filter reads a copy of the permissions.</p>
+    <p data-n="1">On Monday someone changes teams. The login system knows it at once.</p>
+    <p data-n="2">Our copy does not. Until the next sync, this person keeps their old access.</p>
+    <p data-n="3">First fix: sync often. That is cheap, because each change is one small row.</p>
+    <p data-n="4">Second fix: before we show a quote, ask the source system about this one document.</p>
+    <p data-n="5">And a safe default. If we do not know who may read a document, nobody may.</p>
+  </aside>
+</section>
+
+<!-- 23 ---------------------------------------------------------------------->
+<section class="scene dark" id="overshared" data-title="The permissions were wrong all along">
+  <p class="kicker">Failure · Nothing was hacked</p>
+  <h2>The permissions were wrong all along</h2>
+  <div class="cols" style="align-items: center; gap: 90px">
+    <div class="files" id="files"></div>
+    <div class="stack" style="gap: 34px">
+      <p class="lead">2024: companies switch on Microsoft 365 Copilot. Employees find executives' email and HR files.</p>
+      <p class="lead" data-step="1">The files had been shared with everyone <b class="hot">for years.</b></p>
+      <p class="lead" data-step="2">Nobody noticed, because nobody could find them. <b class="hot">A good search finds them.</b></p>
+      <div class="takeaway" data-step="3">Before launch, list the documents that everyone may read. Have someone look at the list.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">A story from 2024. Companies switched on Copilot, and employees read things they should never have seen. Ask the room: what was the bug?</p>
+    <p data-n="1">There was no bug. The permissions said: everyone.</p>
+    <p data-n="2">For years the files were hidden only because they were hard to find. A good search takes that protection away.</p>
+    <p data-n="3">Our filter would let these through too. It copies the permissions, right or wrong. So somebody has to look at the list before launch.</p>
+  </aside>
+</section>
+
+<!-- 24 ---------------------------------------------------------------------->
+<section class="scene" id="paper" data-title="Bad scans, and instructions inside">
+  <h2>Two more, from the documents themselves</h2>
+  <div class="cols">
+    <div class="stack">
+      <h3>The scan is unreadable <span class="tiny mute" style="font-weight: 400">an illustration</span></h3>
+      <pre class="code light" style="font-size: 27px">Th1s Agr~em nt |s to b€
+c0nstru d acc rd;ng t0 tne</pre>
+      <p data-step="1">The chunks are noise. The search never returns them. The service truthfully says it <b>found nothing.</b></p>
+      <div class="card" data-step="2"><b class="hot">Catch it at filing.</b> Measure the share of real words. Set <span class="mono">text_ok</span> to false.</div>
+    </div>
+    <div class="stack">
+      <h3 data-step="3">The contract contains instructions</h3>
+      <pre class="code light" style="font-size: 27px" data-step="3">A sentence in the contract
+speaks to <span class="hot">the model</span>.</pre>
+      <p data-step="3">The other company wrote this text, and it goes into <b>our</b> prompt.</p>
+      <div class="card" data-step="4"><b class="hot">Here the model can only write,</b> and its quote is checked. That is all the protection this design has. Part 4 goes further.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Thirty years of archives contain bad scans and faxes. This is an illustration of what text extraction can give us.</p>
+    <p data-n="1">Nobody gets an error. The answer "nothing found" is even true. That is what makes this one dangerous.</p>
+    <p data-n="2">Filing is the only place where we can catch it. The author would build this before most of what was built.</p>
+    <p data-n="3">The second one. What if a sentence inside a contract is written for the model? Remember who writes contracts: the other side.</p>
+    <p data-n="4">In our design the model has no tools. It can only write, and we check the quote. When models can act, in Part 3, this becomes much more serious.</p>
+  </aside>
+</section>
+
+<!-- 25 ---------------------------------------------------------------------->
+<section class="scene" id="scaling" data-title="What changes with size">
+  <h2>What changes with size</h2>
+  <div class="diagram" id="scaling-map"></div>
+  <aside class="notes">
+    <p data-n="0">We do not build the version for 400,000 contracts first. The logic stays the same at every size. What changes is where the chunks live.</p>
+    <p data-n="1">A thousand chunks, about 20 contracts. A matrix in memory, in one process. The filter is a Python set.</p>
+    <p data-n="2">A million chunks. Postgres with pgvector. The search is still exact, about 30 milliseconds over everything. No vector index needed yet.</p>
+    <p data-n="3">Then the hard jump. 21.6 million chunks, 33 gigabytes of vectors. We split them by department, with an approximate index for each.</p>
+    <p data-n="4">Why split? An approximate index such as HNSW is fast because it looks at only part of the vectors. It works badly with a filter that rules most of them out. Departments fit partitions well.</p>
+    <p data-n="5">And a question that names its contract still gets an exact search, over 54 chunks. Before you trust an approximate index, compare it with an exact search on a few hundred questions.</p>
+  </aside>
+</section>
+
+<!-- 26 ---------------------------------------------------------------------->
+<section class="scene" id="sums" data-title="The arithmetic">
+  <h2>The arithmetic for the full archive</h2>
+  <pre class="code sums" style="font-size: 28px; line-height: 1.7"><span class="a1">chunks     400,000 contracts × 54               = <b class="hot">21.6 million</b></span>
+<span class="a2">memory     21.6 million × 384 numbers × 4 bytes = <b class="hot">33 GB</b></span>
+<span class="a3">filing     400,000 small-model calls            = <b class="hot">$123, once</b></span>
+<span class="a3">           4.9 billion tokens embedded          = <b class="hot">$296, once</b></span>
+<span class="a4">answering  20,000 a day × (7,748 in, 169 out)   = <b class="hot">$17 a day, $516 a month</b></span></pre>
+  <div class="cols" style="margin-top: 50px">
+    <p class="big" data-step="5">The models are cheap.</p>
+    <p class="big" data-step="5">Spend the effort where a mistake is expensive: <span class="hot">permissions, versions, checks.</span></p>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Is this affordable? Multiply. Let the room guess the monthly bill first.</p>
+    <p data-n="1">54 chunks for each contract.</p>
+    <p data-n="2">Each vector has 384 numbers, 4 bytes each. 33 gigabytes, before the overhead of the index itself.</p>
+    <p data-n="3">Filing the whole archive is paid once: one call per contract, and the embeddings, with a hosted model.</p>
+    <p data-n="4">Answering costs about 516 dollars a month. The target was under 1,000.</p>
+    <p data-n="5">So the models are not the expensive part. A wrong permission or an old rule is, and that is where our time should go. On speed: 95 in 100 model calls took 2.2 seconds or less, so there is room inside the 5 seconds.</p>
+  </aside>
+</section>
+
+<!-- 27 ---------------------------------------------------------------------->
+<section class="scene" id="good" data-title="How good was it?">
+  <h2>How good was it?</h2>
+  <div class="cols" style="gap: 90px">
+    <div class="stack">
+      <p class="mode">ASKED BY PEOPLE WHO MAY NOT READ IT</p>
+      <p class="big">It refused or found nothing. Every time.</p>
+      <div data-step="1" class="stack" style="margin-top: 40px">
+        <p class="mode">ASKED BY PEOPLE WHO MAY · 214 NEW QUESTIONS</p>
+        <p class="lead">69% answered correctly.<br>19% declined.<br><b class="hot">13% wrong.</b></p>
+      </div>
+    </div>
+    <div class="stack" style="gap: 36px">
+      <p class="lead" data-step="2">Who decided what is wrong? <b>A model.</b> Some of the "wrong" answers quoted the right clause.</p>
+      <div class="gotcha" data-step="3">No lawyer looked at any of the answers. Before a real launch, people who read contracts for a living must grade a few hundred.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p data-n="0">Did it work? The requirement with the target of zero first. People who were not allowed got nothing, every time.</p>
+    <p data-n="1">People who were allowed asked 214 questions that were not used while building. The percentages are rounded.</p>
+    <p data-n="2">Treat the 13 percent with care. A model did the grading, and it makes mistakes too.</p>
+    <p data-n="3">Would you launch this? What is missing is not code. It is experts who read the answers. Part 4 covers how to use their time well.</p>
+  </aside>
+</section>
+
+<!-- 28 ---------------------------------------------------------------------->
+<section class="scene dark" id="takeaway" data-title="The takeaway">
+  <div class="middle">
+    <div class="takeaway" style="font-size: 46px; padding: 40px 50px 46px; max-width: 1560px">Decide what the search may see before it searches: which document, readable by whom, in force or not.</div>
+    <ul class="plain lead" style="margin-top: 60px">
+      <li data-step="1">Keep those facts in a register, one row per document.</li>
+      <li data-step="2">Put that row in front of every chunk.</li>
+      <li data-step="3">Let code make the decisions. Let the model do the reading.</li>
+      <li data-step="4"><b class="hot">Homework:</b> in <span class="mono">serve</span>, change the search to receive <span class="mono">about or may</span>. Who can now read what they should not? Write a test that catches it.</li>
+    </ul>
+  </div>
+  <aside class="notes">
+    <p data-n="0">The whole design in one sentence.</p>
+    <p data-n="1">Three facts, and a place to keep them.</p>
+    <p data-n="2">The cheapest improvement of the chapter: every chunk says whose it is.</p>
+    <p data-n="3">Code decides, the model reads.</p>
+    <p data-n="4">Homework, from the chapter test. Change one line, find out who can now read too much, and write the test that fails. Think of a question that names a contract the asker may not read, and a question that names two.</p>
+  </aside>
+</section>
+
+</main>
+<script src="diagram.js"></script>
+<script>
+diagram("context-map", {
+  size: [1700, 660],
+  nodes: {
+    people: { at: [0, 250, 320, 160], title: "3,000 people", text: "legal, buying,\nsales, finance", kind: "person", step: 1 },
+    core: { at: [640, 230, 420, 200], title: "Archive assistant", text: "20,000 questions a day", lit: [5] },
+    contracts: { at: [550, 0, 280, 110], title: "Contracts", text: "400,000 signed", kind: "outside", step: 2 },
+    policies: { at: [870, 0, 280, 110], title: "Policies", text: "a few thousand pages", kind: "outside", step: 2 },
+    login: { at: [650, 550, 400, 110], title: "Login system", text: "who is this?\u00a0 what may they read?", kind: "outside", step: 3 },
+    embed: { at: [1400, 190, 300, 110], title: "Embedding model", text: "text to vector", kind: "model", step: 4 },
+    small: { at: [1400, 360, 300, 110], title: "Small model", text: "files and answers", kind: "model", step: 4 },
+  },
+  links: [
+    { from: "people", to: "core", label: "question", shift: -35, step: 1 },
+    { from: "core", to: "people", label: "answer, or \u201cno\u201d", shift: 35, labelAt: [480, 398], step: 1 },
+    { from: "contracts", to: "core", start: [690, 110], end: [690, 230], step: 2 },
+    { from: "policies", to: "core", start: [1010, 110], end: [1010, 230], step: 2 },
+    { from: "login", to: "core", step: 3 },
+    { from: "core", to: "embed", start: [1060, 245], end: [1400, 245], step: 4 },
+    { from: "core", to: "small", start: [1060, 415], end: [1400, 415], step: 4 },
+  ],
+});
+
+diagram("register-map", {
+  size: [1700, 640],
+  nodes: {
+    head: { at: [330, 0, 1040, 64], title: "Register: one row per document", step: 1 },
+    body: { at: [330, 64, 1040, 292], kind: "doc-plain", step: 1 },
+    question: { at: [0, 500, 280, 110], title: "Question", kind: "person" },
+    search: { at: [470, 500, 280, 110], title: "Search", lit: [3] },
+    model: { at: [940, 500, 280, 110], title: "Small model", kind: "model" },
+    answer: { at: [1420, 500, 280, 110], title: "Answer", kind: "doc" },
+  },
+  links: [
+    { from: "question", to: "search" },
+    { from: "search", to: "model" },
+    { from: "model", to: "answer" },
+    { from: "body", to: "search", start: [610, 356], end: [610, 500], label: "which documents may it touch?", labelAt: [632, 436], anchor: "start", step: 3 },
+  ],
+  texts: [
+    { at: [370, 118], text: "What is it?", step: 1 }, { at: [690, 118], text: "Distributor Agreement", step: 1 },
+    { at: [370, 170], text: "Who signed it?", step: 1 }, { at: [690, 170], text: "Electric City Corp., Electric City of Illinois LLC", step: 1 },
+    { at: [370, 222], text: "When?", step: 1 }, { at: [690, 222], text: "1999-09-07", step: 1 },
+    { at: [370, 274], text: "Who may read it?", kind: "hot", step: 2 }, { at: [690, 274], text: "supply", kind: "hot", step: 2 },
+    { at: [370, 326], text: "Is it in force?", kind: "hot", step: 2 }, { at: [690, 326], text: "yes: valid_to is empty", kind: "hot", step: 2 },
+  ],
+});
+
+diagram("filing-side-map", {
+  size: [1700, 710],
+  zones: [
+    { at: [0, 0, 1700, 440], label: "Filing: in the background" },
+    { at: [0, 475, 1700, 235], label: "Stores: one Postgres to start", step: 3 },
+  ],
+  nodes: {
+    src: { at: [40, 90, 260, 110], title: "Documents", text: "contracts, policies", kind: "outside" },
+    queue: { at: [390, 90, 230, 110], title: "File queue", text: "new, changed", kind: "outside", step: 1 },
+    worker: { at: [720, 70, 300, 150], title: "Filing worker", text: "text, register row,\nchunks", step: 2 },
+    small: { at: [1260, 50, 300, 80], title: "Small model", kind: "model", step: 2 },
+    embed: { at: [1260, 160, 300, 80], title: "Embedding model", kind: "model", step: 2 },
+    rights: { at: [40, 290, 260, 110], title: "Permissions", text: "HR, login", kind: "outside", step: 4 },
+    sync: { at: [390, 290, 230, 110], title: "ACL sync", text: "runs often", kind: "outside", step: 4, lit: [5] },
+    register: { at: [390, 540, 480, 140], title: "Register", text: "parties, date, readers, in force", kind: "store", step: 3 },
+    index: { at: [930, 540, 480, 140], title: "Index", text: "chunks, vectors, keywords", kind: "store", step: 3 },
+  },
+  links: [
+    { from: "src", to: "queue", dashed: true, step: 1 },
+    { from: "queue", to: "worker", dashed: true, step: 2 },
+    { from: "worker", to: "small", start: [1020, 90], end: [1260, 90], dashed: true, step: 2 },
+    { from: "worker", to: "embed", start: [1020, 200], end: [1260, 200], dashed: true, step: 2 },
+    { from: "worker", to: "register", start: [780, 220], end: [780, 540], dashed: true, step: 3 },
+    { from: "worker", to: "index", start: [970, 220], end: [970, 540], dashed: true, step: 3 },
+    { from: "rights", to: "sync", dashed: true, step: 4 },
+    { from: "sync", to: "register", start: [505, 400], end: [505, 540], dashed: true, again: [5], step: 4 },
+  ],
+  texts: [
+    { at: [1040, 330], text: "Model provider down?\nThe jobs wait. Nothing is lost.", kind: "hot", step: 1, until: 2 },
+    { at: [1040, 330], text: "Run it twice: no harm.\nRows are replaced by key.", kind: "hot", step: 3, until: 4 },
+    { at: [1040, 330], text: "One small row per change,\nfar more often than filing.", kind: "hot", step: 5 },
+  ],
+});
+
+diagram("answer-side-map", {
+  size: [1700, 710],
+  zones: [
+    { at: [0, 0, 1700, 195], label: "Stores" },
+    { at: [0, 250, 1700, 460], label: "Answering" },
+    { at: [1019, 272, 1, 280], label: "", kind: "trust", step: 6 },
+  ],
+  nodes: {
+    register: { at: [330, 45, 330, 130], title: "Register", text: "readers, names", kind: "store", lit: [1] },
+    index: { at: [700, 45, 330, 130], title: "Index", text: "chunks, vectors", kind: "store", lit: [3] },
+    log: { at: [1420, 45, 260, 130], title: "Answer log", text: "not built", kind: "outside", step: 5 },
+    app: { at: [30, 400, 200, 120], title: "Web app", text: "logged in", kind: "outside" },
+    scope: { at: [330, 400, 270, 120], title: "1. Scope", text: "who, which contract", step: 1, lit: [6] },
+    search: { at: [700, 400, 270, 120], title: "2. Search", text: "inside the scope", step: 3, lit: [6] },
+    answer: { at: [1070, 400, 270, 120], title: "3. Answer", text: "small model", kind: "model", step: 4 },
+    check: { at: [1420, 400, 260, 120], title: "4. Check", text: "quote, source", step: 5 },
+  },
+  links: [
+    { from: "app", to: "scope", step: 1 },
+    { from: "register", to: "scope", start: [465, 175], end: [465, 400], label: "readers", labelAt: [482, 340], anchor: "start", step: 1 },
+    { from: "scope", to: "app", start: [465, 520], end: [150, 520], via: [[465, 590], [150, 590]], label: "may not read it: refuse here, before any search", labelAt: [168, 620], anchor: "start", kind: "alarm", step: 2 },
+    { from: "scope", to: "search", step: 3 },
+    { from: "index", to: "search", start: [770, 175], end: [770, 400], label: "20 chunks", labelAt: [787, 350], anchor: "start", step: 3 },
+    { from: "search", to: "answer", step: 4 },
+    { from: "answer", to: "check", step: 5 },
+    { from: "check", to: "app", start: [1550, 520], end: [80, 520], via: [[1550, 670], [80, 670]], label: "answer + quote + source, or the same refusal", labelAt: [1100, 656], step: 5 },
+    { from: "check", to: "log", dashed: true, step: 5 },
+  ],
+  texts: [
+    { at: [1004, 300], text: "code decides", kind: "hot", anchor: "end", step: 6 },
+    { at: [1036, 300], text: "the model reads", kind: "hot", step: 6 },
+  ],
+});
+
+diagram("filing-map", {
+  size: [1700, 650],
+  nodes: {
+    pdf: { at: [0, 0, 230, 130], title: "Contract", text: "PDF", kind: "doc" },
+    text: { at: [330, 0, 300, 130], title: "Extract text", text: "unreadable? flag it", kind: "outside", step: 1 },
+    small: { at: [740, 0, 360, 130], title: "Small model", text: "first 5,000 and last\n1,500 characters", kind: "model", step: 2 },
+    row: { at: [1240, 0, 400, 130], title: "Register row", text: "title, parties, date", kind: "store", step: 2, lit: [4] },
+    cut: { at: [330, 310, 300, 120], title: "Cut into chunks", text: "about 54 a contract", step: 3 },
+    chunk: { at: [740, 230, 560, 280], kind: "doc", step: 3 },
+    embed: { at: [1420, 310, 220, 120], title: "Embed", kind: "model", step: 5 },
+    index: { at: [1360, 520, 340, 130], title: "Index", text: "vectors + keywords", kind: "store", step: 5 },
+  },
+  links: [
+    { from: "pdf", to: "text", step: 1 },
+    { from: "text", to: "small", step: 2 },
+    { from: "small", to: "row", step: 2 },
+    { from: "text", to: "cut", step: 3 },
+    { from: "cut", to: "chunk", step: 3 },
+    { from: "row", to: "chunk", start: [1440, 130], end: [1020, 230], via: [[1440, 180], [1020, 180]], label: "the row, as one line", labelAt: [1230, 168], step: 4 },
+    { from: "chunk", to: "embed", step: 5 },
+    { from: "embed", to: "index", step: 5 },
+  ],
+  texts: [
+    { at: [770, 290], text: "Distributor Agreement between\nElectric City Corp. and Electric\nCity of Illinois LLC, 1999-09-07", kind: "hot", step: 4 },
+    { at: [770, 420], text: "6.9 Governing Law. This Agreement\nis to be construed according to\nthe laws of the State of Illinois.", step: 3 },
+    { at: [740, 565], text: "Whose agreement?", kind: "hot", step: 3, until: 4 },
+    { at: [740, 565], text: "Now every chunk says whose it is.", kind: "hot", step: 4 },
+  ],
+});
+
+{
+  const x = { asker: 120, service: 480, register: 850, index: 1200, model: 1540 };
+  const head = (name, title, kind, w = 240) => ({ at: [x[name] - w / 2, 0, w, 74], title, kind });
+  const go = (from, to, y, label, step) => ({ from, to, start: [x[from], y], end: [x[to], y], label, labelAt: [(x[from] + x[to]) / 2, y - 11], step });
+  diagram("sequence-map", {
+    size: [1700, 720],
+    zones: Object.values(x).map((at) => ({ at: [at, 74, 0.5, 646], label: "" })),
+    nodes: {
+      asker: head("asker", "Asker", "person"),
+      service: head("service", "Answer service"),
+      register: head("register", "Register", "ours"),
+      index: head("index", "Index", "ours"),
+      model: head("model", "Small model", "model"),
+      both: { at: [270, 368, 420, 50], text: "In both sets? If not, refuse now.", kind: "bad", step: 3 },
+      check: { at: [270, 618, 420, 50], text: "Quote in excerpt? Right contract?", kind: "bad", step: 6 },
+    },
+    links: [
+      go("asker", "service", 130, "question + login", 1),
+      go("service", "register", 182, "what may supply read?", 2),
+      go("register", "service", 234, "135 contracts", 2),
+      go("service", "register", 286, "who is \u201cElectric City\u201d?", 2),
+      go("register", "service", 338, "1 contract", 2),
+      go("service", "index", 456, "search inside that contract \u00b7 0.05 s", 4),
+      go("index", "service", 504, "20 chunks", 4),
+      go("service", "model", 552, "rules + 20 excerpts + question \u00b7 1.4 s", 5),
+      go("model", "service", 600, "found, source, quote, answer", 5),
+      go("service", "asker", 710, "answer + quote", 7),
+    ],
+  });
+}
+
+// A table of the database: a head, a body, and its columns as [name, note, key].
+{
+  const nodes = {};
+  const texts = [];
+  const table = (name, x, y, w, columns, more = {}) => {
+    const { step, lit, kind } = more;
+    nodes[name] = { at: [x, y, w, 50], title: name, kind, step, lit };
+    nodes[name + "_"] = { at: [x, y + 50, w, columns.length * 38 + 20], kind: kind || "plain", step };
+    columns.forEach(([column, note, key], i) => {
+      const at = [x + 22, y + 50 + 38 * (i + 1)];
+      texts.push({ at, text: column, kind: "mono", step, until: key ? 5 : undefined });
+      if (key) texts.push({ at, text: column, kind: "key", step: 5 });
+      if (note) texts.push({ at: [x + 215, at[1]], text: note, kind: "note", step });
+    });
+  };
+  table("document", 0, 0, 440, [["id"], ["title", "from the model"], ["parties", "from the model"], ["department"], ["source_url"]]);
+  table("version", 590, 0, 450, [["id"], ["document_id"], ["signed_on", "from the model"], ["valid_to", "empty: in force", true], ["text_ok", "false: a bad scan"]], { step: 1, lit: [7] });
+  table("chunk", 1190, 0, 510, [["id"], ["version_id"], ["position"], ["text", "with the line in front"], ["embedding", "384 numbers"], ["keywords"], ["embed_model"]], { step: 2 });
+  table("reader", 0, 425, 440, [["document_id"], ["group_id", "", true], ["synced_at", "how old is it?"]], { step: 3, kind: "outside", lit: [6] });
+  table("answer_log", 590, 425, 450, [["asker, question"], ["scope", "what was searched"], ["chunk_ids", "what was sent"], ["reply, checks"], ["tokens, seconds"]], { step: 4, kind: "outside" });
+  diagram("data-map", {
+    size: [1700, 690],
+    nodes,
+    links: [
+      { from: "document", to: "version", start: [440, 145], end: [590, 145], label: "many", step: 1 },
+      { from: "version", to: "chunk", start: [1040, 145], end: [1190, 145], label: "many", step: 2 },
+      { from: "document", to: "reader", start: [220, 260], end: [220, 425], label: "many", labelAt: [240, 350], anchor: "start", again: [6], step: 3 },
+      { from: "answer_log", to: "chunk", start: [1040, 500], end: [1445, 336], via: [[1445, 500]], step: 4 },
+    ],
+    texts: [
+      ...texts,
+      { at: [1190, 590], text: "In orange: what the filter\nreads on every question.", kind: "hot", step: 5, until: 6 },
+      { at: [1190, 590], text: "Access changes:\none small row, not 54 chunks.", kind: "hot", step: 6, until: 7 },
+      { at: [1190, 590], text: "New version: set valid_to\non the old row, add a new row.", kind: "hot", step: 7 },
+    ],
+  });
+}
+
+{
+  const cells = (name, x, y, kind, step) =>
+    Object.fromEntries(Array.from({ length: 20 }, (_, i) => [name + i, { at: [x + (i % 10) * 28, y + Math.floor(i / 10) * 28, 22, 22], kind, step }]));
+  diagram("filter-map", {
+    size: [1700, 440],
+    nodes: {
+      a1: { at: [0, 50, 240, 120], title: "Index", text: "everything", kind: "store" },
+      a2: { at: [340, 50, 250, 120], title: "Search", text: "best 20 of all" },
+      ...cells("x", 700, 85, "plain", 1),
+      a3: { at: [1090, 50, 240, 120], title: "Filter", text: "drop forbidden", step: 2 },
+      a4: { at: [1430, 50, 270, 120], title: "Nothing left", text: "three times in four", kind: "bad", step: 2 },
+      b1: { at: [0, 310, 240, 120], title: "Index", text: "everything", kind: "store", step: 3 },
+      b2: { at: [340, 310, 250, 120], title: "Filter", text: "keep readable", step: 3, lit: [3, 4, 5] },
+      b3: { at: [700, 310, 270, 120], title: "Search", text: "best 20 of those", step: 3 },
+      ...cells("y", 1090, 345, "good", 3),
+      b4: { at: [1430, 310, 270, 120], title: "20 excerpts", text: "all readable", kind: "good", step: 3 },
+    },
+    links: [
+      { from: "a1", to: "a2" },
+      { from: "a2", to: "a3", start: [590, 110], end: [690, 110], step: 1 },
+      { from: "a2", to: "a3", start: [990, 110], end: [1090, 110], step: 2 },
+      { from: "a3", to: "a4", step: 2 },
+      { from: "b1", to: "b2", step: 3 },
+      { from: "b2", to: "b3", step: 3 },
+      { from: "b3", to: "b4", start: [970, 370], end: [1080, 370], step: 3 },
+      { from: "b3", to: "b4", start: [1375, 370], end: [1430, 370], step: 3 },
+    ],
+    texts: [
+      { at: [0, 26], text: "Filter after the search" },
+      { at: [0, 286], text: "Filter before the search", kind: "hot", step: 3 },
+    ],
+  });
+}
+
+diagram("lookup-map", {
+  size: [1700, 380],
+  nodes: {
+    question: { at: [0, 20, 290, 130], title: "Question", text: "\u201c\u2026 Electric City?\u201d", kind: "person" },
+    register: { at: [400, 15, 300, 140], title: "Register", text: "whose name is this?", kind: "store", step: 1 },
+    refuse: { at: [400, 260, 300, 110], title: "Refuse", text: "before any search", kind: "bad", step: 2 },
+    search: { at: [820, 20, 300, 130], title: "Search", text: "54 chunks,\nnot 21.6 million", step: 3 },
+    model: { at: [1220, 20, 180, 130], title: "Model", kind: "model", step: 4 },
+    check: { at: [1490, 20, 210, 130], title: "Check", text: "right contract?", step: 4 },
+    drop: { at: [1400, 260, 300, 110], title: "Reject the quote", text: "from another contract", kind: "bad", step: 4 },
+  },
+  links: [
+    { from: "question", to: "register", step: 1 },
+    { from: "register", to: "refuse", label: "may not read it", labelAt: [568, 215], anchor: "start", step: 2 },
+    { from: "register", to: "search", step: 3 },
+    { from: "search", to: "model", step: 4 },
+    { from: "model", to: "check", step: 4 },
+    { from: "check", to: "drop", start: [1595, 150], end: [1595, 260], label: "no", labelAt: [1613, 212], anchor: "start", step: 4 },
+  ],
+});
+
+diagram("versions-map", {
+  size: [1700, 420],
+  nodes: {
+    old: { at: [0, 10, 360, 130], title: "Handbook, last year", text: "valid_to: a date", kind: "doc" },
+    now: { at: [0, 250, 360, 130], title: "Handbook, this year", text: "valid_to: empty", kind: "doc" },
+    filter: { at: [570, 250, 340, 130], title: "Filter", text: "valid_to IS NULL", step: 3, lit: [3, 4, 5] },
+    search: { at: [1040, 250, 260, 130], title: "Search" },
+    model: { at: [1440, 250, 260, 130], title: "Small model", kind: "model" },
+    stop: { at: [570, 20, 340, 110], title: "Not searched", text: "for questions about the past", kind: "outside", step: 3 },
+  },
+  links: [
+    { from: "old", to: "search", start: [360, 75], end: [1170, 250], via: [[1170, 75]], step: 1, until: 3 },
+    { from: "now", to: "search", start: [360, 315], end: [1040, 315], step: 1, until: 3 },
+    { from: "search", to: "model", step: 1 },
+    { from: "old", to: "stop", step: 3 },
+    { from: "now", to: "filter", step: 3 },
+    { from: "filter", to: "search", step: 3 },
+  ],
+  texts: [
+    { at: [1220, 60], text: "Both in the index:\nthe old rule wins about\nas often as the new one.", kind: "hot", step: 1, until: 2 },
+    { at: [1220, 60], text: "Plus dates, plus a rule in\nthe prompt: the old rule still\nwins one time in six.", kind: "hot", step: 2, until: 3 },
+  ],
+});
+
+diagram("counting-map", {
+  size: [1700, 600],
+  nodes: {
+    question: { at: [0, 190, 380, 140], title: "How many contracts\nare under New York law?", kind: "person" },
+    route: { at: [500, 200, 330, 120], title: "About one\ndocument?", kind: "outside", step: 3 },
+    search: { at: [950, 10, 240, 120], title: "Search", text: "20 excerpts" },
+    model: { at: [1270, 10, 190, 120], title: "Model", kind: "model" },
+    twenty: { at: [1540, 10, 160, 120], title: "\u201c20\u201d", kind: "bad", step: 1, until: 3 },
+    quote: { at: [1540, 10, 160, 120], title: "A quote", kind: "good", step: 3 },
+    register: { at: [950, 380, 240, 140], title: "Register", text: "governing_law", kind: "store", step: 4 },
+    sql: { at: [1270, 395, 190, 120], title: "SQL count", step: 4 },
+    number: { at: [1540, 395, 160, 120], title: "A number", kind: "good", step: 4 },
+  },
+  links: [
+    { from: "question", to: "search", start: [380, 260], end: [950, 70], via: [[440, 260], [440, 70]], step: 1, until: 3 },
+    { from: "search", to: "model" },
+    { from: "model", to: "twenty", step: 1, until: 3 },
+    { from: "model", to: "quote", step: 3 },
+    { from: "question", to: "route", step: 3 },
+    { from: "route", to: "search", start: [665, 200], end: [950, 70], via: [[665, 70]], label: "yes", step: 3 },
+    { from: "route", to: "register", start: [665, 320], end: [950, 455], via: [[665, 455]], label: "no, all of them", step: 4 },
+    { from: "register", to: "sql", start: [1190, 455], end: [1270, 455], step: 4 },
+    { from: "sql", to: "number", step: 4 },
+  ],
+  texts: [
+    { at: [950, 210], text: "The real number: about 100.\nThe question is about every document.\nRetrieval returns a few passages.", kind: "hot", step: 2, until: 3 },
+    { at: [950, 576], text: "89 against a labeled 100. Each error is one row to fix.", kind: "hot", step: 5 },
+    { at: [0, 440], text: "Filling the column:\n510 calls, eight cents.", step: 4 },
+  ],
+});
+
+diagram("small-map", {
+  size: [1700, 440],
+  nodes: {
+    one: { at: [0, 20, 520, 150], title: "One fact from one passage", text: "\u201cWhich law governs this agreement?\u201d", kind: "doc" },
+    small: { at: [700, 20, 340, 150], title: "Small model", text: "for filing and answering", kind: "model", step: 1 },
+    why: { at: [1220, 20, 480, 150], title: "Good enough", text: "45 times the price did no better", kind: "good", step: 1 },
+    two: { at: [0, 270, 520, 150], title: "Two clauses", text: "weighed against each other", kind: "doc", step: 2 },
+    test: { at: [700, 270, 340, 150], title: "A larger model?", text: "test it", kind: "outside", step: 2 },
+    change: { at: [1220, 270, 480, 150], title: "This would change", text: "the decision", kind: "bad", step: 2 },
+  },
+  links: [
+    { from: "one", to: "small", step: 1 },
+    { from: "small", to: "why", step: 1 },
+    { from: "two", to: "test", step: 2 },
+    { from: "test", to: "change", step: 2 },
+  ],
+});
+
+{
+  const rows = [
+    ["Filing", "Scan is unreadable", "flag it, and list it for a person", true],
+    ["Permission copy", "Asker has just changed teams", "ask the source again for the document quoted", true],
+    ["Scope", "Name matches no contract", "search everything the asker may read"],
+    ["Scope", "Name matches forty contracts", "ask \u201cwhich one?\u201d and list them", true],
+    ["Search", "Index is down", "say so. Never answer from the model's memory", true],
+    ["Model", "Slow, down, or reply cut off", "retry once, then list the excerpts found", true],
+    ["Check", "Quote is not in the excerpt", "the fixed refusal"],
+    ["Answer", "Pasted into a shared chat", "outside our control. Cache per person only", true],
+  ];
+  const nodes = {};
+  const links = [];
+  rows.forEach(([where, wrong, does, planned], i) => {
+    const y = i * 88;
+    const again = i && rows[i - 1][0] === where; // two rows of one step share a box
+    const from = again ? i - 1 : i;
+    if (!again) nodes["s" + i] = { at: [0, y, 300, rows[i + 1]?.[0] === where ? 154 : 66], title: where, kind: where === "Model" ? "model" : "ours" };
+    nodes["w" + i] = { at: [410, y, 500, 66], title: wrong, kind: "bad", step: i + 1 };
+    nodes["d" + i] = { at: [1020, y, 680, 66], text: does, kind: planned ? "outside" : "ours", step: i + 1 };
+    links.push({ from: "s" + from, to: "w" + i, start: [300, y + 33], end: [410, y + 33], step: i + 1 }, { from: "w" + i, to: "d" + i, step: i + 1 });
+    if (i && !again) links.push({ from: "w" + i, to: "w" + i, start: [150, y - 22], end: [150, y] });
+  });
+  diagram("failures-map", { size: [1700, 690], nodes, links });
+}
+
+diagram("stale-map", {
+  size: [1700, 480],
+  nodes: {
+    source: { at: [0, 40, 340, 130], title: "Login system", text: "the real permissions", kind: "outside", lit: [1] },
+    sync: { at: [470, 40, 260, 130], title: "ACL sync", text: "copies", kind: "outside", lit: [3] },
+    copy: { at: [860, 35, 340, 140], title: "Register", text: "a copy of the readers", kind: "store", lit: [2] },
+    scope: { at: [1360, 40, 340, 130], title: "Scope", text: "the filter reads the copy" },
+    again: { at: [1360, 340, 340, 130], title: "Before quoting", text: "may they read this one?", kind: "outside", step: 4, lit: [4] },
+  },
+  links: [
+    { from: "source", to: "sync", dashed: true, again: [3] },
+    { from: "sync", to: "copy", dashed: true, again: [3] },
+    { from: "copy", to: "scope", again: [2] },
+    { from: "scope", to: "again", step: 4 },
+    { from: "again", to: "source", start: [1360, 405], end: [170, 170], via: [[170, 405]], label: "ask the source, for one document", step: 4 },
+  ],
+  texts: [
+    { at: [0, 220], text: "Monday: new team", kind: "hot", step: 1, until: 4 },
+    { at: [860, 225], text: "still the old team", kind: "hot", step: 2, until: 3 },
+    { at: [470, 220], text: "Sync often: one small row per change.", kind: "hot", step: 3 },
+  ],
+});
+
+diagram("scaling-map", {
+  size: [1700, 700],
+  zones: [
+    { at: [0, 0, 510, 700], label: "1,000 chunks", step: 1 },
+    { at: [560, 0, 530, 700], label: "1 million chunks", step: 2 },
+    { at: [1140, 0, 560, 700], label: "21.6 million chunks", step: 3 },
+  ],
+  nodes: {
+    one: { at: [90, 80, 330, 90], title: "One process", step: 1 },
+    matrix: { at: [90, 260, 330, 130], title: "Matrix in memory", text: "numpy, a pickle file", step: 1 },
+    two: { at: [660, 80, 330, 90], title: "Service", step: 2 },
+    pg: { at: [660, 260, 330, 130], title: "Postgres", text: "with pgvector", kind: "store", step: 2 },
+    three: { at: [1165, 80, 510, 90], title: "Service", text: "picks the partition", step: 3 },
+    legal: { at: [1165, 260, 154, 130], title: "legal", text: "HNSW", kind: "outside", step: 3, lit: [4] },
+    supply: { at: [1343, 260, 154, 130], title: "supply", text: "HNSW", kind: "outside", step: 3, lit: [4] },
+    tech: { at: [1521, 260, 154, 130], title: "tech", text: "HNSW", kind: "outside", step: 3, lit: [4] },
+  },
+  links: [
+    { from: "one", to: "matrix", step: 1 },
+    { from: "two", to: "pg", label: "exact search", labelAt: [842, 222], anchor: "start", step: 2 },
+    { from: "three", to: "legal", start: [1242, 170], end: [1242, 260], step: 3 },
+    { from: "three", to: "supply", start: [1420, 170], end: [1420, 260], step: 3 },
+    { from: "three", to: "tech", start: [1598, 170], end: [1598, 260], step: 3 },
+  ],
+  texts: [
+    { at: [30, 460], text: "20 contracts\n1.5 MB\nunder 0.1 ms", step: 1 },
+    { at: [30, 600], text: "Filter with a Python set.\nRebuild it all on every change.", kind: "note", step: 1 },
+    { at: [590, 460], text: "18,000 contracts\n1.5 GB\n30 ms to scan it all", step: 2 },
+    { at: [590, 600], text: "Filters, updates and keywords in\none database. No vector index yet.", kind: "note", step: 2 },
+    { at: [1170, 460], text: "400,000 contracts\n33 GB of vectors\none partition for each department", step: 3 },
+    { at: [1170, 600], text: "A named contract:\nstill an exact search, 54 chunks.", kind: "hot", step: 5 },
+  ],
+});
+</script>
+<script src="deck.js"></script>
+<script>
+// The sets: where the named contract lies, and which part is searched.
+Deck.on("sets", (step, scene) => {
+  const about = scene.querySelector(".about");
+  about.style.opacity = step === 2 || step === 4 ? 1 : 0;
+  about.style.transform = step >= 4 ? "translate(740px, 330px)" : "translate(330px, 370px)";
+  about.querySelector("circle").classList.toggle("searched", step === 2);
+  scene.querySelector(".may").classList.toggle("searched", step === 3);
+});
+
+// The files: a few of them were always open to everyone.
+{
+  const open = [7, 19, 22, 34, 41, 53, 60, 66];
+  document.getElementById("files").innerHTML = Array.from({ length: 72 }, (_, i) => `<i class="${open.includes(i) ? "open" : ""}"></i>`).join("");
+}
+</script>
+</body>
+</html>
