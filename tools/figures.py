@@ -1631,8 +1631,8 @@ def ch7_prompt() -> None:
          ["You help support engineers at GitLab...", "Use the excerpts from the internal support", "handbook to answer the question."])
     fig.text(1, 108, "user", size=12, fill=GREY)
     part(115, 134, "Excerpts", ["different for every question", "chosen by the search", "the only part that can be", "wrong without an error"],
-         ['<excerpt number="1" from="Refunds > Who decides">', "...", "</excerpt>",
-          '<excerpt number="2" from="Incorrect purchase">', "Do not:", "- Promise a refund or cancellation.", "</excerpt>"], accent=True)
+         ['<excerpt number="1" from="Feedback and Complaints > Refunds">', "...", "</excerpt>",
+          '<excerpt number="2" from="How to move the ticket forward">', "Do not:", "- Promise a refund or cancellation.", "</excerpt>"], accent=True)
     part(258, 34, "Question", ["last, after the excerpts"], ["Question: Can I promise a customer a refund?"])
     fig.save(CH7 / "prompt.svg")
 
