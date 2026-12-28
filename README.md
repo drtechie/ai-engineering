@@ -98,7 +98,7 @@ This writes the website to `_book/index.html` and the epub to `_book/ai-engineer
 
 ### Teaching slides
 
-A chapter can have a deck for teaching it live: `slides/<chapter-number>-<chapter-name>.html`, for example `slides/01-how-an-llm-works.html`. Each scene builds step by step on click, with notes on what to say. The decks are plain HTML, written by hand, and share one stylesheet and one script (`slides/deck.css`, `slides/deck.js`).
+A chapter can have a deck for teaching it live: `slides/<chapter-number>-<chapter-name>.html`, for example `slides/01-how-an-llm-works.html`. Each scene builds step by step on click, with notes on what to say. The decks are plain HTML, written by hand, and share one stylesheet and two scripts: `slides/deck.css`, `slides/deck.js` for the clicks and notes, and `slides/diagram.js`, which draws the system diagrams from a list of boxes and arrows.
 
 To use one, open the file in a browser. The website build copies the decks into the site, lists them at [`/slides/`](https://drtechie.github.io/ai-engineering/slides/) and adds a link to each chapter's page.
 
@@ -124,7 +124,7 @@ A deck is written separately from its chapter. When a chapter changes, its deck 
 | `templates/` | Starting points for a concept chapter and a design chapter. |
 | `_quarto.yml` | Chapter order and output formats. |
 | `tools/build.py` | Converts the chapters for [Quarto](https://quarto.org) and builds the website and epub. |
-| `slides/` | The teaching slides: one HTML file per chapter, plus the stylesheet and script they share. |
+| `slides/` | The teaching slides: one HTML file per chapter, plus the stylesheet and scripts they share. |
 | `tools/figures.py` | Draws the figures as SVG files into each chapter's `images/` folder. Run it with `uv run tools/figures.py`. |
 | `theme.scss` | The website's fonts, colours and spacing. |
 
