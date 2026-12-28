@@ -1020,131 +1020,215 @@ def ch4_cost() -> None:
 CH5 = ROOT / "book" / "part-2-retrieval" / "01-embeddings-and-vector-search" / "images"
 
 
-def ch5_scores() -> None:
-    fig = Figure(640, 300, "One question, Can I get my money back, scored against five sentences in two ways. "
-                           "Counting shared words gives the sentence about refunds a score of 0.00. An "
-                           "embedding model gives it 0.74, the highest of the five. The model's other four "
-                           "scores lie between 0.48 and 0.60, not near zero")
-    fig.text(0, 14, "The question:", size=SMALL, fill=GREY)
-    fig.text(86, 14, "Can I get my money back?", weight=600)
-    rows = [("A refund must be requested within 45 days of the purchase.", 0.00, 0.74),
-            ("An invoice can be downloaded from the billing page.", 0.33, 0.60),
-            ("Do not share a customer's email address in a public issue.", 0.00, 0.55),
-            ("Reset the password from the sign-in page.", 0.00, 0.50),
-            ("The trial ends after 30 days.", 0.00, 0.48)]
-    left, unit, top = 106, 300, 40
-    for i, (sentence, counted, model) in enumerate(rows):
-        y = top + i * 50
-        first = i == 0
-        fig.text(0, y + 12, sentence, size=SMALL, weight=600 if first else 400)
-        for j, (name, value) in enumerate((("word counts", counted), ("model", model))):
-            by = y + 20 + j * 12
-            color = ACCENT if first and j == 1 else (INK if j == 1 else GREY)
-            fig.text(left - 8, by + 8.5, name, size=11, fill=GREY, anchor="end")
-            fig.rect(left, by, unit, 9, fill=FILL, stroke=None)
-            if value:
-                fig.rect(left, by, value * unit, 9, fill=color, stroke=None)
-            fig.text(left + unit + 10, by + 8.5, f"{value:.2f}", size=11, fill=color,
-                     weight=600 if j == 1 else 400)
-    for i in range(5):
-        fig.line(left, top + i * 50 + 18, left, top + i * 50 + 43, stroke=INK, sw=1)
-    fig.text(left + unit + 50, top + 40, "no shared word,", size=SMALL, fill=ACCENT, weight=600)
-    fig.text(left + unit + 50, top + 56, "and still the top score", size=SMALL, fill=ACCENT, weight=600)
-    fig.save(CH5 / "scores.svg")
+def ch5_flows() -> None:
+    fig = Figure(700, 288, "Semantic search has two paths. Indexing: pages are cut into chunks, an embedding model turns each chunk into 384 "
+                           "numbers, and chunks and vectors are stored. Searching: the same model turns the question into 384 numbers, the "
+                           "stored vectors are compared with it, and the five closest chunks are returned with their pages")
+    fig.zone(1, 1, 698, 110, "Indexing", note="once, and again when a page changes")
+    top = row(fig, 38, [("Pages", ["311 Markdown files"], PAGE), ("Cut into chunks", ["4,308 pieces"], {}),
+                        ("Embedding model", ["text to 384 numbers"], MODEL), ("Store", ["text, page, vector"], STORE)], x=16, right=684, h=56)
+    fig.zone(1, 142, 698, 116, "Searching", note="for each question, about 3 ms on a laptop")
+    low = row(fig, 184, [("Question", ["plain words"], PAGE), ("Embedding model", ["the same one"], {"kind": "model", "accent": True}),
+                         ("Compare", ["one score per chunk"], {}), ("Top 5 chunks", ["with their pages"], PAGE)], x=16, right=684, h=56)
+    fig.link(top[3], low[2], "every vector", out="b", into="t", mid=127, at=(low[2].x + low[2].w / 2 + 8, 172))
+    fig.key(270, "our code", "model call", "store")
+    fig.save(CH5 / "flows.svg")
 
 
-def ch5_pipeline() -> None:
-    fig = Figure(640, 232, "Vector search in two parts. Once, ahead of time: the pages are cut into chunks, a "
-                           "model turns each chunk into a vector, and the vectors are kept as the rows of a "
-                           "matrix. For each question: the same model turns the question into a vector, the "
-                           "matrix is multiplied by it to give one score per chunk, and the chunks with the "
-                           "highest scores are returned")
-    def stage(y, title, about, steps, accent_at=None):
-        fig.text(0, y, title, weight=600)
-        fig.text(0, y + 18, about, size=SMALL, fill=GREY)
-        x = 0
-        cy = y + 52
-        for i, (label, note) in enumerate(steps):
-            hot = i == accent_at
-            w = max(text_width(label, SIZE, 600), text_width(note, SMALL)) + 26
-            fig.rect(x + 0.75, cy - 22, w, 44, fill=WHITE if hot else FILL, stroke=ACCENT if hot else INK)
-            fig.text(x + w / 2, cy - 3, label, weight=600, anchor="middle", fill=ACCENT if hot else INK)
-            fig.text(x + w / 2, cy + 14, note, size=SMALL, fill=GREY, anchor="middle")
-            x += w
-            if i < len(steps) - 1:
-                fig.arrow(x + 4, cy, x + 22, cy, stroke=GREY, sw=1)
-                x += 26
-
-    stage(14, "Once, ahead of time", "about two minutes for our handbook",
-          [("311 pages", "the handbook"), ("4,296 chunks", "cut at headings"),
-           ("the model", "text to 384 numbers"), ("a matrix", "4,296 rows of 384")])
-    stage(132, "For each question", "a few thousandths of a second",
-          [("a question", "plain words"), ("the same model", "it must be the same"),
-           ("multiply", "one score per chunk"), ("top 5 chunks", "highest scores")], accent_at=1)
-    fig.save(CH5 / "pipeline.svg")
+def ch5_space() -> None:
+    fig = Figure(700, 268, "The question, Can I get my money back, at the centre, with five sentences around it. The closer a sentence, "
+                           "the higher its score. The sentence about refunds is closest at 0.74, though it shares no word with the "
+                           "question. Then invoices 0.60, a customer's email 0.55, passwords 0.50 and trials 0.48")
+    cx, cy, scale = 330, 134, 300
+    for r in (0.26, 0.4, 0.52):
+        fig.parts.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{n(r * scale)}" ry="{n(r * scale * 0.72)}" fill="none" stroke="{RULE}" stroke-dasharray="2 4"/>')
+    fig.parts.append(f'<circle cx="{cx}" cy="{cy}" r="5" fill="{INK}"/>')
+    fig.text(cx, cy + 22, "Can I get my money back?", weight=600, anchor="middle", size=13)
+    rows = [(0.74, -35, "A refund must be requested within 45 days", True), (0.60, 40, "An invoice can be downloaded", False),
+            (0.55, 128, "Do not share a customer\u2019s email", False), (0.50, 205, "Reset the password", False), (0.48, -95, "The trial ends after 30 days", False)]
+    for score, angle, label, hot in rows:
+        r = (1 - score) * scale
+        x, y = cx + r * math.cos(math.radians(angle)), cy + r * 0.72 * math.sin(math.radians(angle))
+        color = ACCENT if hot else INK
+        if hot:
+            fig.wire([(cx + 6, cy - 4), (x - 4, y + 3)], stroke=ACCENT)
+        fig.parts.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="4.5" fill="{color if hot else WHITE}" stroke="{color}" stroke-width="1.5"/>')
+        right = math.cos(math.radians(angle)) > -0.2
+        fig.text(x + (10 if right else -10), y + 4, f"{score:.2f}  {label}", size=12.5, fill=color, weight=600 if hot else 400, anchor="start" if right else "end")
+    fig.save(CH5 / "space.svg")
 
 
 def ch5_chunks() -> None:
-    fig = Figure(640, 252, "One long page cut three ways, with the passage that answers a question marked. "
-                           "Left whole, the model reads only the first 512 tokens, and the answers to 33 of our "
-                           "60 questions lie in the part it never reads. Cut into equal windows of 128 tokens, "
-                           "6 of 60 answers are cut in two. Cut at the page's own headings, every answer stays "
-                           "in one piece")
-    x0, w, h = 0.75, 440, 26
-    answer_at, answer_w = 250, 30
-    note_x = x0 + w + 16
-
-    def strip(y, title, cuts, read_to=None):
-        fig.text(0, y, title, weight=600)
+    fig = Figure(700, 252, "One long page cut three ways, with the passage that answers a question marked. Left whole, the model reads only "
+                           "the first 512 tokens and never reaches the answer. Cut into equal windows, a cut can fall inside the answer. "
+                           "Cut at the page's own headings, the answer stays in one piece")
+    x0, w, h = 1, 470, 26
+    def strip(y, title, about, cuts, note, *under, read_to=None):
+        fig.text(1, y, title, weight=600), fig.text(9 + text_width(title, SIZE, 600), y, about, size=12, fill=GREY)
         top = y + 10
-        fig.rect(x0, top, w, h, fill=FILL if read_to is None else WHITE, stroke=INK,
-                 dash=None if read_to is None else "4 3")
-        if read_to is not None:
-            fig.rect(x0, top, read_to, h, fill=FILL, stroke=INK)
+        fig.rect(x0, top, w, h, fill=FILL if read_to is None else WHITE, dash=None if read_to is None else "4 3")
+        if read_to:
+            fig.rect(x0, top, read_to, h)
         for cut in cuts:
-            fig.line(x0 + cut, top, x0 + cut, top + h, stroke=INK, sw=1.5)
-        fig.rect(x0 + answer_at, top + 7, answer_w, h - 14, fill=ACCENT, stroke=None)
+            fig.line(x0 + cut, top, x0 + cut, top + h)
+        fig.rect(x0 + 262, top + 7, 34, h - 14, fill=ACCENT, stroke=None)
+        fig.text(494, top + 11, note, weight=600, size=13)
+        fig.lines(494, top + 27, under, size=12, fill=GREY, leading=15)
         return top
-
-    top = strip(14, "Left whole", [], read_to=44)
-    fig.text(4, top + h + 16, "read", size=SMALL, fill=GREY)
-    fig.text(52, top + h + 16, "never read: past the model's 512 tokens", size=SMALL, fill=GREY)
-    fig.text(note_x, top + 12, "27 of 60 answers", weight=600)
-    fig.text(note_x, top + 28, "were read at all", size=SMALL, fill=GREY)
-
-    top = strip(96, "Equal windows of 128 tokens", [i * 44 for i in range(1, 10)])
-    fig.text(4, top + h + 16, "a cut can fall inside the answer", size=SMALL, fill=GREY)
-    fig.text(note_x, top + 12, "54 of 60 answers", weight=600)
-    fig.text(note_x, top + 28, "in one piece", size=SMALL, fill=GREY)
-
-    top = strip(178, "Cut at the page's headings", [58, 96, 170, 236, 318, 352, 405])
-    fig.text(4, top + h + 16, "sections of different lengths, each about one subject", size=SMALL, fill=GREY)
-    fig.text(note_x, top + 12, "60 of 60 answers", weight=600)
-    fig.text(note_x, top + 28, "in one piece", size=SMALL, fill=GREY)
+    top = strip(14, "Not cut", "one vector for the page", [], "The answer is not in the index", "the model stopped at 512 tokens", read_to=46)
+    fig.text(6, top + h + 16, "read", size=12, fill=GREY), fig.text(54, top + h + 16, "dropped without an error", size=12, fill=GREY)
+    top = strip(100, "Equal windows", "cut every N tokens", [i * 47 - 4 for i in range(1, 10)], "The answer may be cut in two", "half in one chunk, half in the next")
+    strip(182, "At the headings", "cut where the author did", [58, 96, 170, 240, 330, 372, 425], "The answer is whole", "and the chunk is about one thing")
     fig.save(CH5 / "chunks.svg")
 
 
-def ch5_kinds() -> None:
-    fig = Figure(640, 178, "Share of questions whose answer was among the top 10 chunks, by kind of question: "
-                           "100% when the question used the page's words, 100% for questions about exceptions, "
-                           "87% for questions quoting an exact string, and 30% when the question was written "
-                           "in other words than the page")
-    rows = [("page's own words", 100), ("an exception", 100), ("an exact string", 87), ("other words", 30)]
-    ys = bar_chart(fig, "Answer among the top 10 chunks, by kind of question (60 questions)", rows)
-    left, unit = 130, 4.2
-    y = ys["other words"]
-    fig.rect(left, y, 30 * unit, 16, fill=ACCENT, stroke=None)
-    fig.text(left + 30 * unit + 12, y + 12.5, "14 of 20 paraphrased questions missed",
-             size=SMALL, fill=ACCENT, weight=600)
-    fig.save(CH5 / "kinds.svg")
+def ch5_opposite() -> None:
+    fig = Figure(700, 176, "A page says: Do not, then a list that begins with Promise a refund. Cut between the two, the second chunk says the "
+                           "opposite of the page. Kept together, it says what the page says")
+    def paper(x, y, w, rows, label, accent=False):
+        h = 18 * len(rows) + 14
+        fig.rect(x, y, w, h, fill=WHITE, stroke=ACCENT if accent else INK)
+        fig.lines(x + 10, y + 20, rows, size=12.5, leading=18, fill=ACCENT if accent else INK)
+        fig.text(x, y - 7, label, size=12, fill=ACCENT if accent else GREY)
+        return Node(x, y, w, h, y + h / 2)
+    page = paper(1, 44, 196, ["\u2026", "Do not:", "- Promise a refund", "- Manually transfer\u2026"], "the page")
+    a = paper(262, 20, 180, ["\u2026", "Do not:"], "chunk 1")
+    b = paper(262, 110, 180, ["- Promise a refund", "- Manually transfer\u2026"], "chunk 2, returned alone", accent=True)
+    c = paper(508, 62, 180, ["Do not:", "- Promise a refund", "- Manually transfer\u2026"], "one rule added: keep a lead-in")
+    fig.link(page, a, shift=0), fig.link(page, b, accent=True)
+    fig.text(508, 152, "a line ending in \u201c:\u201d stays with", size=12, fill=GREY), fig.text(508, 167, "what it introduces", size=12, fill=GREY)
+    fig.save(CH5 / "opposite.svg")
 
 
-# ---------------------------------------------------------------------------
+def ch5_store() -> None:
+    fig = Figure(700, 330, "Inside a vector store. Each row holds an id, the page, the text, a fingerprint of the text, the vector and the name of "
+                           "the model that made it. When pages change, every chunk's fingerprint is compared with the store. Same: keep the "
+                           "row. New: embed it and write it. No longer on the page: delete the row")
+    p = fig.node(1, 50, 92, 50, "Pages", "as they are now", kind="page")
+    c = fig.node(122, 50, 118, 50, "Cut, and hash", "one hash per chunk")
+    d = fig.diamond(338, 75, 134, 84, "hash in the", "store?")
+    fig.link(p, c), fig.link(c, d)
+    keep = fig.node(462, 1, 108, 38, "Keep the row")
+    new = fig.node(462, 56, 108, 38, "Embed it", kind="model")
+    gone = fig.node(462, 111, 108, 38, "Delete it", accent=True)
+    fig.wire([(338, 31), (338, 20), (460, 20)], "yes", at=(372, 15))
+    fig.link(d, new, "no")
+    fig.wire([(338, 119), (338, 130), (460, 130)], "in the store, not on the page", stroke=ACCENT, at=(290, 146))
+    t = fig.table(120, 176, 330, "chunk", [("id", "page + position"), ("page, heading", "to link back to the source"), ("text", "what the model will read"),
+                                           ("hash", "has the text changed?"), ("embedding", "384 numbers"), ("embed_model", "refuse a question from another model")], accent=("embed_model",))
+    side = 634
+    fig.wire([(572, 20), (side, 20), (side, 250), (452, 250)])
+    fig.wire([(572, 75), (side, 75), (side, 90)], None)
+    fig.wire([(572, 130), (side, 130), (side, 145)], None, stroke=ACCENT)
+    fig.text(468, 268, "write", size=12, fill=GREY)
+    q = fig.node(1, 216, 96, 48, "Search", "filter, compare")
+    fig.link(q, t, both=True, shift=q.cy - t.cy)
+    fig.save(CH5 / "store.svg")
+
+
+def ch5_buckets() -> None:
+    fig = Figure(700, 262, "An approximate index groups vectors into buckets of neighbours. The question is compared only with the vectors in the "
+                           "nearest bucket. A close chunk just across the border is in a bucket that was not opened, so it is missed")
+    import random
+    pick = random.Random(4)
+    centres = [(80, 70), (212, 62), (352, 80), (70, 190), (205, 190), (345, 196)]
+    # The borders between buckets: straight lines, drawn by hand to sit halfway between the centres.
+    fig.rect(1, 1, 428, 250, fill=WHITE, stroke=RULE)
+    fig.rect(142, 130, 134, 121, fill=FILL, stroke=None)
+    for line in ((142, 1, 142, 251), (276, 1, 276, 251), (1, 130, 429, 130)):
+        fig.line(*line, stroke=RULE)
+    for cx, cy in centres:
+        for _ in range(11):
+            x, y = cx + pick.uniform(-54, 54), cy + pick.uniform(-46, 46)
+            if abs(x - 262) + abs(y - 150) > 44:
+                fig.parts.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="3" fill="{RULE}"/>')
+    for x, y in ((240, 146), (246, 172), (262, 176)):
+        fig.parts.append(f'<circle cx="{x}" cy="{y}" r="4" fill="{INK}"/>')
+    fig.parts.append(f'<circle cx="290" cy="146" r="4.5" fill="{ACCENT}"/>')
+    fig.parts.append(f'<circle cx="262" cy="150" r="6" fill="{WHITE}" stroke="{INK}" stroke-width="2"/>')
+    fig.wire([(456, 60), (270, 146)], stroke=INK), fig.lines(462, 57, ["the question"], size=12.5, weight=600)
+    fig.wire([(456, 120), (296, 145)], stroke=ACCENT)
+    fig.lines(462, 116, ["a close chunk, just across", "the border: never compared"], size=12.5, weight=600, fill=ACCENT, leading=16)
+    fig.wire([(456, 200), (252, 175)], stroke=INK)
+    fig.lines(462, 196, ["found: the shaded bucket is", "the only one opened"], size=12.5, weight=600, leading=16)
+    fig.save(CH5 / "buckets.svg")
+
+
+def ch5_grow() -> None:
+    fig = Figure(700, 226, "What to store vectors in, by size. Up to about 100,000 chunks: a matrix in memory, 3 milliseconds a search. When "
+                           "documents change, many users read or you need filters: Postgres with pgvector, exact search. When exact search is "
+                           "too slow, from about a million chunks: add an approximate index such as HNSW and measure what it misses")
+    cards = [(1, "Matrix in memory", "numpy", {}, ["100,000 chunks: 154 MB,", "3 ms a search", "", "a tool, a prototype, a batch job"]),
+             (242, "Database, exact", "Postgres + pgvector", STORE, ["1 million chunks: 1.5 GB,", "30 ms a scan on one laptop", "", "updates, filters, many users"]),
+             (483, "Database + index", "HNSW", {"kind": "store", "accent": True}, ["tens of millions of chunks", "", "", "fast, and it can miss results"])]
+    last = None
+    for x, name, note, options, rows in cards:
+        b = fig.node(x, 34, 200, 66, name, note, **options)
+        fig.lines(x, 128, rows, size=12.5, leading=17, fill=GREY)
+        if last:
+            fig.link(last, b)
+        last = b
+    fig.text(221, 20, "when documents change", size=12, fill=GREY, anchor="middle")
+    fig.text(462, 20, "when you have measured that exact is too slow", size=12, fill=ACCENT, anchor="middle")
+    fig.save(CH5 / "grow.svg")
+
+
+# =============================================================================
 # Chapter 6
-# ---------------------------------------------------------------------------
+# =============================================================================
 
 CH6 = ROOT / "book" / "part-2-retrieval" / "02-better-retrieval" / "images"
 CH7 = ROOT / "book" / "part-2-retrieval" / "03-rag-pipeline-end-to-end" / "images"
+
+
+def ch6_pipeline() -> None:
+    fig = Figure(700, 300, "The search this chapter builds. The question goes to a small model that writes three other wordings. Each of the four "
+                           "queries is searched by meaning and by words, inside a filter. The result lists are fused into one. If a person "
+                           "reads the first result, a re-ranker reorders the top 50. Each part fixes one kind of miss")
+    q = fig.node(1, 96, 82, 52, "Question", kind="page")
+    r = fig.node(120, 96, 104, 52, "2. Rewrite", "3 wordings", kind="model")
+    fig.zone(256, 30, 170, 178, "3. Filter")
+    v = fig.node(270, 62, 142, 50, "Vector search", "chapter 5")
+    k = fig.node(270, 144, 142, 50, "1. Keyword search", "BM25")
+    f = fig.node(462, 96, 78, 52, "Fuse", "by rank")
+    z = fig.node(574, 58, 125, 52, "4. Re-rank", "reorder the first 50", kind="model")
+    o = fig.node(574, 142, 125, 52, "Top results", kind="page")
+    fig.link(q, r), fig.link(r, v), fig.link(r, k), fig.link(v, f, shift=-10), fig.link(k, f, shift=10)
+    fig.link(f, z, shift=0, mid=557), fig.link(f, o, mid=557), fig.link(z, o, out="b", into="t")
+    fig.text(1, 250, "What each part fixes", weight=600, size=13)
+    notes = [("1", "exact codes and names"), ("2", "other words for the same thing"), ("3", "wrong product, year or reader"), ("4", "right chunk, wrong order")]
+    for i, (num, note) in enumerate(notes):
+        x, y = 1 + (i % 2) * 300, 272 + (i // 2) * 19
+        fig.text(x, y, num, size=12.5, weight=600), fig.text(x + 16, y, note, size=12.5, fill=GREY)
+    fig.save(CH6 / "pipeline.svg")
+
+
+def ch6_inverted() -> None:
+    fig = Figure(700, 232, "A keyword index is a map from each word to the chunks that contain it. For the question, What is the "
+                           "customer_log_requests ticket tag for, the word customer_log_requests is in 1 chunk and weighs 7.96, tag is in 62 "
+                           "and weighs 4.23, ticket is in 969 and weighs 1.49, and the is in 3,392 and weighs 0.24. The weights are added up "
+                           "for each chunk")
+    fig.text(1, 14, "Word in the question", weight=600), fig.text(232, 14, "Chunks that contain it", weight=600)
+    fig.text(470, 14, "Weight", weight=600), fig.text(566, 14, "Score of a chunk", weight=600)
+    rows = [("customer_log_requests", 1, "7.96", True), ("tag", 62, "4.23", False), ("ticket", 969, "1.49", False), ("the", 3392, "0.24", False)]
+    for i, (word, count, weight, hot) in enumerate(rows):
+        y = 28 + i * 46
+        color = ACCENT if hot else INK
+        a = Node(1, y, 184, 32, y + 16)
+        fig.rect(1, y, 184, 32, fill=WHITE if hot else FILL, stroke=color)
+        fig.text(11, y + 20.5, word, size=12.5, mono=True, fill=color)
+        fig.wire([(187, y + 16), (228, y + 16)], stroke=color)
+        shown = 1 if count == 1 else 3 if count == 62 else 5 if count == 969 else 7
+        for j in range(shown):
+            fig.rect(232 + j * 18, y + 9, 14, 14, fill=ACCENT if hot else FILL, stroke=color, sw=1)
+        fig.text(232 + shown * 18 + 5, y + 20.5, f"{count:,}", size=12.5, fill=color if hot else GREY)
+        fig.text(470, y + 20.5, weight, size=13, weight=600, fill=color, mono=False)
+        fig.path(f"M506 {y + 16}H532", stroke=RULE, sw=1)
+    fig.path("M532 44V182", stroke=RULE, sw=1)
+    fig.wire([(532, 113), (562, 113)])
+    fig.lines(568, 104, ["add the weights of", "the words it holds"], size=12.5, leading=17, fill=GREY)
+    fig.text(1, 224, "A rare word decides the result. Nobody had to list \u201cthe\u201d as a word to ignore.", size=12, fill=GREY)
+    fig.save(CH6 / "inverted.svg")
 
 
 def ch6_fusion() -> None:
@@ -1175,47 +1259,87 @@ def ch6_fusion() -> None:
     fig.save(CH6 / "fusion.svg")
 
 
-def ch6_pipeline() -> None:
-    fig = Figure(640, 118, "The pipeline this chapter builds, with the time each step takes for one question. "
-                           "A language model writes three variants of the question, about 1.3 seconds. Each of the "
-                           "four questions is searched by meaning and by words, a few thousandths of a second, "
-                           "and its two lists are fused. The four fused lists are fused again into one. A re-ranker reads the question with each of the first 50 "
-                           "chunks, about one second. The top 5 are returned")
-    steps = [("a question", "as asked"), ("3 variants", "1.3 s"), ("2 searches", "a few ms"),
-             ("fuse", "to one list"), ("re-rank 50", "about 1 s"), ("top 5", "returned")]
-    fig.text(0, 14, "For each question", weight=600)
-    fig.text(0, 32, "the two steps in orange take almost all of the time", size=SMALL, fill=GREY)
-    x, cy = 0, 70
-    for i, (label, note) in enumerate(steps):
-        hot = i in (1, 4)
-        w = max(text_width(label, SIZE, 600), text_width(note, SMALL)) + 22
-        fig.rect(x + 0.75, cy - 22, w, 44, fill=WHITE if hot else FILL, stroke=ACCENT if hot else INK)
-        fig.text(x + w / 2, cy - 3, label, weight=600, anchor="middle", fill=ACCENT if hot else INK)
-        fig.text(x + w / 2, cy + 14, note, size=SMALL, fill=GREY, anchor="middle")
-        x += w
-        if i < len(steps) - 1:
-            fig.arrow(x + 3, cy, x + 15, cy, stroke=GREY, sw=1)
-            x += 18
-    fig.save(CH6 / "pipeline.svg")
+def ch6_rewrite() -> None:
+    fig = Figure(700, 262, "Query rewriting on a real question. The user writes, a customer who launched our image from Amazon's store has "
+                           "outgrown the bundled headcount. A small model writes three versions that say AWS Marketplace, included user count "
+                           "and seat expansion, which are the words of the page. All four are searched and the lists are fused")
+    fig.rect(1, 92, 186, 74, fill=WHITE)
+    fig.lines(11, 112, ["\u2026launched our image from", "Amazon\u2019s store has outgrown", "the bundled headcount\u2026"], size=12.5, leading=17)
+    fig.text(1, 84, "the question", size=12, fill=GREY)
+    m = fig.node(219, 104, 84, 50, "Rewrite", "small model", kind="model", accent=True)
+    fig.wire([(189, 129), (217, 129)])
+    rows = [("the question, unchanged", False), ("\u2026purchased through the AWS Marketplace, more seats\u2026", True),
+            ("\u2026exceeded their included user count\u2026", True), ("\u2026owns seat expansion requests\u2026", True)]
+    for i, (text, new) in enumerate(rows):
+        y = 8 + i * 60
+        rows_ = [text] if text_width(text, 12.5) < 190 else [text[:text.rfind(" ", 0, 32)], text[text.rfind(" ", 0, 32) + 1:]]
+        fig.rect(340, y, 206, 44, fill=WHITE, stroke=ACCENT if new else INK)
+        fig.lines(350, y + (27 if len(rows_) == 1 else 19), rows_, size=12.5, leading=16, fill=ACCENT if new else INK)
+        if new:
+            fig.wire([(305, 129), (321, 129), (321, y + 22), (338, y + 22)], stroke=ACCENT)
+        fig.wire([(548, y + 22), (570, y + 22), (570, 119), (594, 119)])
+    fig.wire([(94, 74), (94, 30), (338, 30)])
+    f = fig.node(596, 88, 103, 62, "Search each,", "then fuse")
+    fig.save(CH6 / "rewrite.svg")
 
 
-def ch6_steps() -> None:
-    fig = Figure(640, 284, "Two charts of the same four pipelines on the 74 held-back questions. First result is "
-                           "the answer: 47% by meaning alone, 58% with word search fused in, 65% with three "
-                           "variants of the question, 72% with a re-ranker. Paraphrased questions with the answer "
-                           "in the top 10: 20%, then 10% with word search fused in, 55% with three variants, "
-                           "and 40% after the re-ranker")
-    names = ["by meaning", "+ words, fused", "+ three variants", "+ re-ranker"]
-    bar_chart(fig, "The first result is the answer (74 held-back questions)",
-              list(zip(names, [47, 58, 65, 72])), left=140)
-    ys = bar_chart(fig, "Paraphrased questions: answer in the top 10 (20 of the 74)",
-                   list(zip(names, [20, 10, 55, 40])), left=140, top=176)
-    for name, value, note in (("+ words, fused", 10, "word search pushed answers out"),
-                              ("+ re-ranker", 40, "so did the re-ranker")):
-        y = ys[name]
-        fig.rect(140, y, value * 4.2, 16, fill=ACCENT, stroke=None)
-        fig.text(140 + value * 4.2 + 12, y + 12.5, note, size=SMALL, fill=ACCENT, weight=600)
-    fig.save(CH6 / "steps.svg")
+def ch6_rerank() -> None:
+    fig = Figure(700, 268, "Why a re-ranker is slower and sharper. An embedding model reads the question and the chunk separately, and we compare "
+                           "two vectors. The chunk vectors are made ahead of time, so 4,308 chunks take milliseconds. A re-ranker reads the "
+                           "question and one chunk together and returns a score. Nothing can be made ahead of time, so 50 chunks take about "
+                           "a second")
+    fig.text(1, 14, "Embedding search", weight=600), fig.text(134, 14, "reads them apart", size=12, fill=GREY)
+    q = fig.node(1, 30, 80, 34, "Question", kind="page"); c = fig.node(1, 78, 80, 34, "Chunk", kind="page")
+    a = fig.node(116, 30, 74, 34, "Model", kind="model"); b = fig.node(116, 78, 74, 34, "Model", kind="model")
+    fig.cells(228, 41, [grey(x) for x in (0.2, 0.7, 0.4, 0.9, 0.1)]), fig.cells(228, 89, [grey(x) for x in (0.3, 0.6, 0.5, 0.8, 0.2)])
+    fig.link(q, a), fig.link(c, b), fig.wire([(192, 47), (225, 47)]), fig.wire([(192, 95), (225, 95)])
+    s = fig.node(346, 51, 96, 40, "Compare")
+    fig.wire([(296, 47), (320, 47), (320, 64), (344, 64)]), fig.wire([(296, 95), (320, 95), (320, 78), (344, 78)])
+    fig.lines(470, 62, ["chunk vectors are made ahead of time", "all 4,308 chunks: a few ms"], size=12.5, leading=18, fill=GREY)
+    fig.text(116, 128, "done once, when indexing", size=12, fill=GREY)
+    fig.text(1, 172, "Re-ranker", weight=600, fill=ACCENT), fig.text(76, 172, "reads them together", size=12, fill=GREY)
+    q = fig.node(1, 188, 80, 34, "Question", kind="page"); c = fig.node(1, 230, 80, 34, "Chunk", kind="page")
+    m = fig.node(148, 196, 116, 60, "Model", "sees both texts", kind="model", accent=True)
+    fig.link(q, m, shift=-12), fig.link(c, m, shift=12)
+    s = fig.node(346, 206, 96, 40, "One score")
+    fig.link(m, s)
+    fig.lines(470, 217, ["nothing can be made ahead of time", "50 chunks: about 1 s on a laptop"], size=12.5, leading=18, fill=ACCENT)
+    fig.save(CH6 / "rerank.svg")
+
+
+def ch6_filter() -> None:
+    fig = Figure(700, 190, "The same question with a filter on category. Filter after the search: ten results come back, six are from other "
+                           "categories and are dropped, four remain. Filter before the search: ten results, all from the right category")
+    def cells(x, y, keep):
+        for i in range(10):
+            fig.rect(x + i * 15, y, 12, 18, fill=ACCENT if i in keep else WHITE, stroke=ACCENT if i in keep else RULE, sw=1.25)
+    for y, title, first, second, keep, result, hot in (
+            (24, "After", "Search all", "Drop the rest", {0, 3, 4, 8}, "4 results", False),
+            (118, "Before", "Keep the category", "Search those", set(range(10)), "10 results", True)):
+        fig.text(1, y - 8, title, weight=600, fill=ACCENT if hot else INK)
+        a = fig.node(1, y, 140, 46, first, "4,308 chunks" if not hot else "130 of 4,308 chunks", accent=hot)
+        b = fig.node(196, y, 128, 46, second, "from the top 10" if not hot else "take the top 10")
+        fig.link(a, b)
+        cells(372, y + 14, keep)
+        fig.wire([(326, y + 23), (366, y + 23)])
+        fig.text(548, y + 28, result, weight=600, fill=ACCENT if hot else INK)
+    fig.save(CH6 / "filter.svg")
+
+
+def ch6_order() -> None:
+    fig = Figure(700, 216, "Who reads the results decides the last step. A person reads the first one or two: add a re-ranker, which puts the "
+                           "best result first. A model reads the first twenty: skip the re-ranker and send more chunks, because what matters is "
+                           "that the answer is among them")
+    f = fig.node(1, 84, 110, 50, "Fused list", "best first")
+    d = fig.diamond(216, 109, 130, 84, "Who reads", "the results?")
+    fig.link(f, d)
+    a = fig.node(360, 16, 130, 54, "Re-rank 50", "about 1 s", kind="model")
+    b = fig.node(540, 16, 159, 54, "A person", "reads one or two", kind="person")
+    fig.wire([(216, 65), (216, 43), (358, 43)], "a search page", at=(232, 37)), fig.link(a, b, shift=0, ashift=b.cy - a.cy)
+    a = fig.node(360, 148, 130, 54, "Send the first 20", "no extra wait")
+    b = fig.node(540, 148, 159, 54, "A language model", "reads all of them", kind="model")
+    fig.wire([(216, 153), (216, 175), (358, 175)], "a RAG prompt", at=(232, 192)), fig.link(a, b)
+    fig.save(CH6 / "order.svg")
 
 
 # =============================================================================
@@ -1691,8 +1815,8 @@ FIGURES = [book_parts,
            ch2_prompt, ch2_loop, ch2_small_model,
            ch3_questions, ch3_parses, ch3_constrained, ch3_repair,
            ch4_architecture, ch4_cost,
-           ch5_scores, ch5_pipeline, ch5_chunks, ch5_kinds,
-           ch6_fusion, ch6_pipeline, ch6_steps,
+           ch5_flows, ch5_space, ch5_chunks, ch5_opposite, ch5_store, ch5_buckets, ch5_grow,
+           ch6_pipeline, ch6_inverted, ch6_fusion, ch6_rewrite, ch6_rerank, ch6_filter, ch6_order,
            ch7_basic, ch7_prompt, ch7_hybrid, ch7_rewrite, ch7_rerank, ch7_grounded, ch7_cite, ch7_filter,
            ch7_choose, ch7_debug, ch7_production,
            ch8_context, ch8_components, ch8_filing, ch8_sequence, ch8_data, ch8_filter, ch8_failures,
